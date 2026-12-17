@@ -1,0 +1,18 @@
+READ-ONLY check against PulseChain mainnet, 2026-12-17 (eth_call simulations; nothing was sent).
+Script: live_room_cover.js
+
+Room "KING STU QING" 0xb91892d4d500551fcb6408144a0ba0eb9f00a042
+  owner(): itself | GWAT false | NoCROWS false | BouncerDivisor 32
+  owners: YUE contract true, CHO true | wallet false, LAU false, MAP false, SEI false, CHAN false
+  KING STU supply 5892 | wallet holds 5892 | room holds 0 | bouncer threshold 184.125
+
+Simulated from wallet 0x765414e37D836d3EFDe7613d2C576D063A8340BE:
+  setCoverCharge(1 KING STU)  OK
+  setGuestlist(LAU)           OK
+  setStaff(wallet, true)      OK
+  Withdraw(KING STU, 0)       REVERT 0x0be6bab5 = OwnableUnauthorizedAccount
+
+Source (solidity/dysnomia/domain/dan/03_qing.sol):
+  Join: if CoverCharge > 0 and the pass has expired, CoverCharge of the room's Asset moves from the joiner to the room contract; pass lasts 1 day.
+  Admitted()/cover is checked only in Chat(); no other contract in solidity/dysnomia calls Admitted or Join.
+  Withdraw is onlyOwners.
