@@ -1,0 +1,17 @@
+gate (ours) 0x1f4Ec14E7e563bD60198Cc4ddEBe72E35f002880 bound to market token 0xfd76a9D069518973df56E121Ed91c0BD9B685f9C (made by the live PKMinter)
+[ok]   escrow bound to this gate  gas 31579
+[ok]   market token: gate gets level 5  gas 46880
+[ok]   Ben registers in the market: ha()  gas 43477
+       levels: market creator 255 | relay 5 | gate 5 | Ann 1 | Ben 1
+[ok]   market creator lends Ben 100 AFF (rehearsal only)  gas 52183
+[ok]   Ann stakes 100 AFF  gas 498469
+[ok]   Ben stakes 100 AFF  gas 336632
+[ok]   market creator declares on the token: 180 to the winner  gas 69505
+[ok]   relay accepts the duel  gas 126305
+[ok]   Ann: CHEON.Su(Zurich room)  gas 623940
+[ok]   Ben: CHEON.Su(Zurich room)  gas 623940
+       read from the chain: Ben wins (2458485565694387693 vs 965525697973268569)
+[ok]   relay posts the result through the market token; escrow settles  gas 239497
+       TTDATA recorded on the market token: true
+[ok]   relay hands the 20 cut to the market creator  gas 30295
+RESULT (AFF): Ann -100.0 | Ben +80.0 | market creator +20.0 | relay +0.0 | escrow +0.0 | market token +0.0

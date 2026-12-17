@@ -101,6 +101,13 @@ locally; the relay and both players are anvil throwaway accounts. Outputs are th
    refuses a stake from an unregistered wallet. Duel again 180 / 20. A second wallet registered its own
    world token the same way (same code, level 255 on its own token, level 0 on the host's).
 
+4. `check_pkminter_live.js` + `rehearse_live_pkminter.js` - the dev's **PKMinter is live on mainnet** at
+   `0x9f4E1471e614747A9a56A33eb0338671ebA1dE2B` (13,956 bytes, same size as the repo build; 84 bytes differ).
+   From the host wallet, `New(name, symbol, 1, [signer], nonce, [signature])` made a PK token parented to the
+   host's LAU (2,083,710 gas, no WM), level 255, registered to the host. The duel ran again with that token as
+   the market's mailbox: 180 / 20. This is the cheapest route: about 7.04M gas for the whole host setup, and
+   no PKMinter of our own is needed. The host wallet already has level 1 on the dev's own "PKI Tester" token.
+
 Findings:
 - The second player's Su result changed after the first player played (both runs), so the winner was not
   the one a simulation named before anyone moved.

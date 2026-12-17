@@ -1,0 +1,19 @@
+PKMinter 0x9f4E1471e614747A9a56A33eb0338671ebA1dE2B: 13956 bytes on mainnet (fork block)
+  repo build runtime: 4.5 bytes | identical to live: false
+  has     New(string,string,uint8,address[],bytes32,bytes[])
+  has     MRPK()
+  has     Type()
+  has     Cho()
+  has     TreasuryTokens(address)
+  has     GetTreasuryTokenOwner(address)
+  has     Transfer(address,address)
+  Type "PKMinter" | Cho 0xB6be11F0A788014C1F68C92F8D6CcC1AbF78F2aB | its own 40-signer token 0x3827e9035D94Ad636d006288683ADE2294f210a5
+  that token: "PKI Tester" | Creator 0x0474606332105A1dA6FC8EF7De2470551D389Cb9 | your level on it 1
+
+[ok] your wallet: PKMinter.New("KING STU MARKET", "KSM", 1 signer)  gas 2083710
+     PK token 0xfd76a9D069518973df56E121Ed91c0BD9B685f9C | 7672 bytes | Parent 0x27A28FFb75CF6E92f54C10b2684f4A2d9767c38b (your LAU: true) | Creator 0x765414e37D836d3EFDe7613d2C576D063A8340BE | your level 255 | registered to 0x765414e37D836d3EFDe7613d2C576D063A8340BE
+     levels: relay 5 | a player after ha() 1 | declaration stored in _ho: 180.0
+     relay posts bytes to the token: TTDATA events emitted 1
+     player (level 1) posts bytes: blocked
+live PKMinter vs the one built from the repo and deployed on the copy: 13956 bytes, 84 bytes differ
+PK token made by the live PKMinter vs the repo-built one used in the first rehearsed duel: 7672 bytes, 75 bytes differ
