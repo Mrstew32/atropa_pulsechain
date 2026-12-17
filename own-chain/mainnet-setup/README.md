@@ -1,3 +1,107 @@
+# Hosting a duel market: start here
+
+Three pages, all in this folder. Each one only asks your wallet to confirm transactions; none of them
+handles a private key.
+
+| Page | Who opens it | What it is for |
+|---|---|---|
+| `setup.html` | you, once, with your main wallet | builds the market: 7 transactions |
+| `relay.html` | you, with your main wallet or your relay wallet | runs the market day to day |
+| `play.html` | players | joining, loading a LAU, staking, moving, refunds |
+
+## How the game works
+
+1. Two players each put the same stake into the escrow (the dev's `CABSMarketMachine`, unmodified). Example:
+   100 each, pot 200.
+2. You, the host, have a promise on record for that duel: "the winner is paid 180". That is 90% of the pot.
+3. Your relay accepts the duel. From that block the players have a set number of blocks to move.
+4. Each player makes one move: a single `CHEON.Su` call in the room (the Zurich room unless you choose
+   another). The dev's live contracts work out a score for that move, called Charge.
+5. Your relay posts the result. In that same transaction the escrow pays the winner 180 and the 10% fee
+   of 20 lands on the relay wallet, which sends it on to your main wallet.
+6. If only one player moved in time, that player wins. A tie, no moves, or a move the page could not
+   confirm means nothing is posted, and both players take their full stake back after the refund window.
+   No fee is taken on a refund.
+
+Where the score comes from: a player's Charge is worked out from what their LAU holds, not their wallet.
+
+- It is always below the amount of Fomalhaute in the LAU.
+- With none of the room's own token in the LAU it is 1. With an empty LAU it is 0.
+- It also depends on how much Eris the room holds, and it shifts every time anyone plays, so two moves
+  never score quite the same.
+
+None of World, VITUS, H2O or GWAT is used. The moves run on the dev's contracts that are already live;
+the only things that get deployed are the dev's Z-Machine and escrow (unmodified) and our gate.
+
+## How to host
+
+**You need two wallets.** Your main wallet is the market creator. A second wallet is the relay: it needs PLS
+for gas and must never play. Your main wallet needs its own LAU already (the market token is parented to it).
+
+**1. Build the market (once).** Serve this folder on your own computer and open the setup page:
+
+    cd own-chain/mainnet-setup
+    python3 -m http.server 8080
+
+Open `http://localhost:8080/setup.html`, connect your main wallet on PulseChain, fill in the market name,
+symbol, relay wallet address and refund window, and send the seven steps in order. Download
+`addresses.json` at the end and keep it. The gate address in it is what everything else uses.
+
+**2. Put the player page online.** Copy these three files to any static web host (GitHub Pages, Cloudflare
+Pages, Netlify, your own server): `play.html`, `duel-common.js`, `ethers.umd.min.js`. Nothing runs on the
+server; the page talks to the player's wallet and to the public PulseChain RPC. The link players need is
+
+    https://<your site>/play.html?gate=<your gate address>
+
+The relay desk shows this link for you once it is connected. If you change the room or the move window on
+the desk, the link carries those too, and players must use the matching link.
+
+**3. Declare promises ahead.** Open `relay.html` with your main wallet and declare a few promises for the
+stake size you expect. One promise is used up per duel. Without a matching promise the relay cannot accept.
+
+**4. Run the desk.** Open `relay.html` with the relay wallet and leave it open while people play. Nothing
+happens on its own: for each duel you press Accept when both stakes are in, Post when the moves are in
+(or the deadline has passed), and Send cut. If the desk is not attended, duels wait, and after the refund
+window players take their stakes back.
+
+**5. What players do.** They open your link. The page walks a new player through creating a LAU, setting a
+username, entering the game and registering on your market, then lets them load their LAU, start or match
+a duel, move, and take a refund. To score more than 1 they need Fomalhaute and the room's own token inside
+their LAU. In the rehearsal the host handed these out; on mainnet the Zurich room sells its token for
+1,000,000 Zů each, and Fomalhaute has to come from someone who holds it.
+
+## What it costs in gas
+
+Measured on the local mainnet copy. PLS figures use the gas price read from mainnet at one moment
+(626,077 gwei); it moves.
+
+| Who | What | Gas | About |
+|---|---|---|---|
+| Host | build the market, once (7 transactions) | 7,039,929 | 4,400 PLS |
+| Host | each duel: promise + accept + post + send cut | 436,771 | 273 PLS |
+| Player | get ready, once (LAU, username, enter, register) | 13,984,808 | 8,760 PLS |
+| Player | start a duel (approve + stake) | 545,398 | 341 PLS |
+| Player | match a duel (approve + join) | 388,349 | 243 PLS |
+| Player | one move | 638,240 | 400 PLS |
+
+Your cut is 10% of the pot, paid in the stake token. Each duel costs you about 273 PLS of gas whatever the
+stake, so set a minimum stake where the cut is worth more than that.
+
+## Before real stakes
+
+- The gate is ours, new and unaudited. Keep stakes small.
+- The relay is trusted. It decides what result is posted. The gate only checks that the poster is an
+  approved relay, is not one of the players, and names one of the two who staked.
+- The player who moves second can see the first player's score first. There is no rule for this yet.
+- Never register (`ha()`) on your own market from your main wallet or relay wallet: it drops that wallet
+  to level 1. The player page refuses to do it for those wallets.
+- A staked game where the host keeps a cut can count as gambling depending on where you and your players
+  live. Check before you open it to the public.
+- The market token is a register and a message board for the market. It never holds stakes and is not
+  something to sell.
+- Tested only on a local copy of mainnet with stand-in wallets. Not yet tried with a real wallet extension
+  or on mainnet. Do a first duel yourself with two small wallets before sharing the link.
+
 # Market setup page
 
 `setup.html` sets up one market on PulseChain from your own wallet. Each step is a transaction you
@@ -109,8 +213,9 @@ output in `test_relay_page.out.txt`): 44 checks, all passed.
 - Duel 105, never accepted: the page will not accept it once it is too close to its refund time. Refunded in full.
 - After a reload every duel shows its final state and nothing is left to send.
 
-Against real mainnet, read-only (`../mainnet-rehearsal/relay_reads_on_mainnet.js`): the page's own reading code
-found a real past `Su` transaction, replayed it and confirmed it against what the chain stored.
+Against real mainnet, read-only (`../mainnet-rehearsal/relay_reads_on_mainnet.js`): the reading code both pages
+share (`duel-common.js`) found a real past `Su` transaction, replayed it and confirmed it against what the
+chain stored.
 
 Not tested: a real wallet extension, and a real duel on mainnet.
 
@@ -120,7 +225,43 @@ Not tested: a real wallet extension, and a real duel on mainnet.
   relay, is not a player, and that the winner is one of the two who staked.
 - The second player to move can see the first player's score before moving. That is still open; keep stakes small.
 - A player in two duels at once can have one move count for both.
-- There is no player page yet. Players register with `ha()` on the market token, approve the gate for the
-  stake, call `stake` or `join` on the gate, and after the duel is accepted call `CHEON.Su(room)`.
+- Players use `play.html` (below). By hand it is: `ha()` on the market token, approve the gate for the
+  stake, `stake` or `join` on the gate, and after the duel is accepted `CHEON.Su(room)`.
 - Whether a cut has been sent on is remembered only in the browser that sent it.
 - Post before the refund time. After it, anyone can send both stakes back instead.
+
+# Player page
+
+`play.html` is what players open. It takes the gate address (and the room and move window, if you changed
+them) from the link. It reads the chain with the same code as the relay desk (`duel-common.js`), so a
+player sees the same moves and scores you do.
+
+- **Get ready** - a checklist that shows only the next step: create a LAU (or paste one you own), set a
+  username (12 characters at most), enter the game, register on the market. A wallet that is the host or
+  the relay is told it cannot play and is not offered the register button.
+- **Your strength** - what the LAU and the wallet hold of the room token and Fomalhaute, the Charge a move
+  would score right now, and buttons to move tokens into the LAU and back out.
+- **Start a duel** - opponent's wallet address, stake token, stake. The page approves the gate if needed
+  and stakes.
+- **Your duels** - match a challenge, move once the duel is accepted, see both scores, and take the stake
+  back after the refund window if no result was posted.
+
+## What was tested
+
+Same local mainnet copy and market as the relay desk test, in headless Chromium with stand-in wallets
+(`../mainnet-rehearsal/test_play_page.js`, output in `test_play_page.out.txt`): 40 checks, all passed.
+
+- Normal mode refuses any chain that is not 369. A link with no gate address is refused.
+- Host and relay wallets cannot register or start a duel, and their levels are unchanged afterwards.
+- A brand-new wallet got ready through the page in 4 transactions (13,984,808 gas). The new LAU is
+  remembered across a reload.
+- Empty LAU: Charge 0. Tokens in the wallet did not change it. After moving them into the LAU the Charge
+  was above 0 and below the LAU's Fomalhaute. Taking tokens back out works; taking out too much is refused.
+- A duel played through the pages: each player's page showed the same score the mined move returned, the
+  relay desk read the same two scores, and the result was winner +80, loser -100, host +20, relay 0, with
+  nothing left in the escrow or gate.
+- One player moves, the other does not: the late player's page removes the move button after the deadline
+  and the mover wins.
+- Opponent never matches: the player takes the full stake back after the refund window.
+
+`play_page_mid_duel.png` is the page partway through a duel. Not tested: a real wallet extension, and real mainnet.

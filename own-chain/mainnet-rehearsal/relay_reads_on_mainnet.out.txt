@@ -5,4 +5,5 @@ addresses the page found by walking the dev's contracts: CHAN 0xe250bf9729076B14
 [PASS] over a 3,050-block window the search returns that wallet's first Su in that room: block 28295216 (the same one)
 [PASS] a Su in a different room is not counted
 [PASS] score of that real move: Charge 1 - replay confirmed against what the chain stored: true
+[PASS] the rule function gives: winA winB tie waiting forfeitB none unconfirmed
 RESULT: all passed

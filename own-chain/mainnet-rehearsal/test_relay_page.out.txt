@@ -15,18 +15,18 @@
 [PASS] accept is disabled while there is no promise
        No unused promise of 180 Ⓐ yet. The market creator has to declare one before the relay can accept.
 [PASS] market creator page offers to declare the promise for this duel
-       creator: Promise declared: 180 Ⓐ to the winner. Tx 0x16466222d0fc45f445aed1632e5b7bf140dac203c82000eba73a5723d701a114
+       creator: Promise declared: 180 Ⓐ to the winner. Tx 0x3cc964336fc756ba0a1899f51f59da01da185e9ae25600e58db105188da9e1ce
 [PASS] outsider page shows the duel with no buttons
 [PASS] accept is enabled once the promise exists
-       relay: Accepted at block 28331846. Tell both players to move before block 28331886. Tx 0xd3c3212a1800116baccb1a449f7ae0549bfbe974425ded96b704e3ed48937f77
+       relay: Accepted at block 28331217. Tell both players to move before block 28331257. Tx 0x85d2f7f6b57df0c6f803316c1b3de12f330c463ab0f7972f8d73cb65e195dd1f
 [PASS] duel is accepted and waiting for moves; no post button: true
 [PASS] one player moved, deadline not reached: still waiting, no post button
-[PASS] Ann: page read Charge 1914566656849207049 from her FIRST move; the mined transaction returned 1914566656849207049 (her second move returned 1479879013474860813 and is ignored)
-[PASS] Ben: page read Charge 8495441334980006489; the mined transaction returned 8495441334980006489
+[PASS] Ann: page read Charge 1453828103497166561 from her FIRST move; the mined transaction returned 1453828103497166561 (her second move returned 18839961508654997 and is ignored)
+[PASS] Ben: page read Charge 2718096991350711373; the mined transaction returned 2718096991350711373
 [PASS] page decides a win; true winner is Ben
-       Will be posted: {"game":"world-duel","market":"KSM","duel":"101","room":"0xb0Ba7D36B7F0505879179ecE7401F24eB653c6E1","rule":"first-su/40","player":"0x3C44CdDdB6a900fa2b585dd299e03d12FA4293BC","lau":"0x16CED579604c2F4B165Bbc5Ea2Ef95B6ede7B15b","outcome":"win","score":["8495441334980006489","1914566656849207049"],"su":["0x1a3baa2187cf3573b7f82f023c7bdbfa6db4177683ebf62ab11cf51078fc2e36","0x4f526137a8f4ef04bbf98a7217b4c7229093b2b775d7ae087ba80fa2ce4c0506"],"pay":{"token":"Ⓐ","amount":"180"}}
+       Will be posted: {"game":"world-duel","market":"KSM","duel":"101","room":"0xb0Ba7D36B7F0505879179ecE7401F24eB653c6E1","rule":"first-su/40","player":"0x3C44CdDdB6a900fa2b585dd299e03d12FA4293BC","lau":"0x16CED579604c2F4B165Bbc5Ea2Ef95B6ede7B15b","outcome":"win","score":["2718096991350711373","1453828103497166561"],"su":["0x4a6fa5483d752fd49d45eda6560e30315dd113aeeabf8ce5a5d40c75af850dfc","0x74557684e4fabd6b612a2e36149cd1a85dbe56e1ea7b6deedda961cbe9407ebf"],"pay":{"token":"Ⓐ","amount":"180"}}
 [PASS] a player's page has no post button
-       relay: Result posted and paid. Tx 0x799404b25aae38ad050bcec5082cffa222a32b2ba86529a7df00b0f4de8289ea
+       relay: Result posted and paid. Tx 0x855ccd8d8c119c2298e8cc60f9c0347342ee7b1fd26d985d9ba0aaabaa298ac6
        after posting (AFF): Ann -100 | Ben +80 | creator +0 | relay +20 | escrow +0 | gate +0 | token +0
 [PASS] Ben +80, Ann -100, cut 20 sits with the relay, nothing left in escrow, gate or market token
 [PASS] relay page offers to send the cut on
@@ -38,24 +38,24 @@
 [PASS] promises card -> "Unused promises: 3 x 180. Used so far: 1."
 [PASS] relay can accept straight away using a promise declared ahead
 [PASS] before the deadline: waiting for Ben
-[PASS] after the deadline: Ann wins by forfeit; Ben's late move (block 28331904) is not counted
+[PASS] after the deadline: Ann wins by forfeit; Ben's late move (block 28331275) is not counted
        after posting (AFF): Ann +80 | Ben -100 | creator +0 | relay +20 | escrow +0 | gate +0 | token +0
 [PASS] Ann +80, Ben -100, cut 20 with the relay
 
 == D. duel 103: nobody moves ==
 [PASS] after the deadline: no result, no post button, refund not open yet
-       [detail] duel 103: state 3 decision none | load: Read up to block 28331953. | buttons []
+       [detail] duel 103: state 3 decision none | load: Read up to block 28331324. | buttons []
          100 Ⓐ each. Pot 200 Ⓐ: 180 Ⓐ to the winner, 20 Ⓐ cut.
          Player A 0x70997970C51812dc3A010C7d01b50e0d17dc79C8 vs player B 0x3C44CdDdB6a900fa2b585dd299e03d12FA4293BC
-         Accepted in block 28331911. Move deadline: block 28331951 (passed).
+         Accepted in block 28331282. Move deadline: block 28331322 (passed).
          Player A 0x709979...dc79C8 has not moved.
          Player B 0x3C44Cd...4293BC has not moved.
          Nobody moved. No result will be posted.
-         The stakes can be refunded from about block 28332208.
+         The stakes can be refunded from about block 28331579.
 
 == E. duel 104: a move the page cannot confirm ==
-[PASS] a Fomalhaute transfer into Ben's LAU and Ben's move landed in the same block (28331960), transfer first
-[PASS] page refuses to use it: replay says 789892822417532837, the mined transaction returned 7789892822417532837 -> "NOT confirmed: a balance the score depends on changed in the same block"
+[PASS] a Fomalhaute transfer into Ben's LAU and Ben's move landed in the same block (28331331), transfer first
+[PASS] page refuses to use it: replay says 431653281071228413, the mined transaction returned 9431653281071228413 -> "NOT confirmed: a balance the score depends on changed in the same block"
 [PASS] Ann's ordinary move in the same duel is still read correctly
 
 == F. duel 105 is never accepted; then time passes beyond the refund window ==

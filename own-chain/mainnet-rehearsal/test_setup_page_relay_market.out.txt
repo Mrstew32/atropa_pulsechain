@@ -1,16 +1,16 @@
 A) normal mode on a non-mainnet chain -> "Switch your wallet to PulseChain (chain id 369) and connect again." | step buttons enabled: 0
 B) before connecting: step buttons enabled: 0
-   connect -> Wallet connected. LAU 0x27A28FFb75CF6E92f54C10b2684f4A2d9767c38b. Balance 185864554 PLS. REHEARSAL CHAIN - not mainnet.
-   token -> Token 0xeBb4f7DEDAd3608e09DEe587acAC0E1B94f8Cb52 - you are level 255. Tx 0xe929551fc59ae116cc82a658102cc7060240b6d07520abb7b9da22321c329d27
-   zmachine -> Z-Machine 0xaAc06ADD50dDB93578E42F0A8Bbc3f56c98BdCA3. Tx 0x6cbc36b6745a5e6df4942ea06388511a54416a3afac6279f4f22ac16e5b77ac6
-   cabs -> Escrow 0x319Dd3D04df2293cf39EfBe8d9588517B1156cf9. Tx 0x5e00b442f1ac3afbbf5c6b2a8933558a683cd44ea62378b98804e61580f136af
-   gate -> Gate 0x1f4Ec14E7e563bD60198Cc4ddEBe72E35f002880, refund window 300 blocks. Tx 0x84308bc9a45948e75f05523640af30f2fdc50ada3a733a23514ddbbbd541d6c7
-   bound -> Escrow now reads results from the gate. Tx 0xe7fd3a3f2e6bfdf629aa077ba52fb5aa2c64f10b7edb55fa37e2dda68605a623
+   connect -> Wallet connected. LAU 0x27A28FFb75CF6E92f54C10b2684f4A2d9767c38b. Balance 185868681 PLS. REHEARSAL CHAIN - not mainnet.
+   token -> Token 0xfd76a9D069518973df56E121Ed91c0BD9B685f9C - you are level 255. Tx 0x63cd24c3e7122703467827d3319ffe973c318f752ec671c85d762a5d348a1b29
+   zmachine -> Z-Machine 0x7D6aAEaf34d1ae1FE795F8Ea55a8774AF407eB16. Tx 0xcbed6b5d6bd04926295733e971001bbd48935548ee7ac25f713ff0439defc881
+   cabs -> Escrow 0xAf4f14682c231cd7eE44127E2c141A4ab207D3e7. Tx 0x3a1e90c32864ea9cbe316f055723d5104dcf112a177437291a8e7c2bbc045c34
+   gate -> Gate 0x5c20738f4905bd0fff2f79d1B5dab600f61aE953, refund window 300 blocks. Tx 0xa3f7d5b23b58ca57264ba79c67f946ede4399f21bff70d080631b0366cf2ac11
+   bound -> Escrow now reads results from the gate. Tx 0x5a78ca6d8581405ee0c7e41c85729e1ff6282c23e96f20ce4f3f3746d681e1ba
    relayLevel with no relay address -> Not done: Enter the relay wallet address first.
    relayLevel with the host's own address -> Not done: The relay must be a different wallet from this one.
-   relayLevel -> Relay 0x15d34AAf54267DB7D7c367839AAf71A00a2C6A65 is level 5. Tx 0x17d70be95c7c9a3ccf9938935b5554813d2189853556c6ee98f1f55cbc5989c3
-   gateLevel -> Gate is level 5. Tx 0xa1ce10a280e07b2e3ae8282c8ac3a8e92feeb078a384eccdcbe6557953372dc2
-   summary: Market token0xeBb4f7DEDAd3608e09DEe587acAC0E1B94f8Cb52 | Escrow0x319Dd3D04df2293cf39EfBe8d9588517B1156cf9 | Gate0x1f4Ec14E7e563bD60198Cc4ddEBe72E35f002880 | Z-Machine0xaAc06ADD50dDB93578E42F0A8Bbc3f56c98BdCA3 | Relay wallet0x15d34AAf54267DB7D7c367839AAf71A00a2C6A65 | Refund window300 blocks | Market creator0x765414e37D836d3EFDe7613d2C576D063A8340BE | Chain id31337
-   host transactions sent by the page: 7 | total gas 7039917
+   relayLevel -> Relay 0x15d34AAf54267DB7D7c367839AAf71A00a2C6A65 is level 5. Tx 0x51604198c0a6e7f3bf631f09ff496e393a4016b9f1212ae197999c208fad5572
+   gateLevel -> Gate is level 5. Tx 0x4b5cd0324ed78634f11aa1b41d5bcba96a43d3753f886bb6654bb30b431f3b76
+   summary: Market token0xfd76a9D069518973df56E121Ed91c0BD9B685f9C | Escrow0xAf4f14682c231cd7eE44127E2c141A4ab207D3e7 | Gate0x5c20738f4905bd0fff2f79d1B5dab600f61aE953 | Z-Machine0x7D6aAEaf34d1ae1FE795F8Ea55a8774AF407eB16 | Relay wallet0x15d34AAf54267DB7D7c367839AAf71A00a2C6A65 | Refund window300 blocks | Market creator0x765414e37D836d3EFDe7613d2C576D063A8340BE | Chain id31337
+   host transactions sent by the page: 7 | total gas 7039929
 C) after reload: steps shown as done: 7 of 7 | buttons enabled: 0
 page errors: none

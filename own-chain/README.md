@@ -132,7 +132,10 @@ and sends the cut on. Rehearsed on a local mainnet copy (fork block 28331186) th
 forfeit, no moves, a move that could not be confirmed, and one never accepted. 44 checks passed
 (`mainnet-rehearsal/test_relay_page.out.txt`). Its reading code was also run read-only against real mainnet
 (`mainnet-rehearsal/relay_reads_on_mainnet.out.txt`). Rules, method and limits are in `mainnet-setup/README.md`.
-There is no player page yet.
+`mainnet-setup/play.html` is the page players open: it walks a new wallet through LAU, username, entering the
+game and registering on the market, shows what a move would score, and handles staking, moving and refunds.
+40 checks passed on the same local copy (`mainnet-rehearsal/test_play_page.out.txt`). The top of
+`mainnet-setup/README.md` explains in plain terms how the game works, how to host it and what it costs.
 
 ## TSFI2 engine build (Linux, native)
 

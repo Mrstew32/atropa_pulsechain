@@ -1,0 +1,300 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Duel - PulseChain</title>
+<style>
+  :root { color-scheme: light dark; --bg:#f6f5f1; --card:#ffffff; --ink:#1c1b19; --dim:#6a665e; --line:#dcd8cf; --ok:#1f7a45; --bad:#a3271c; --warn:#8a5a00; --btn:#22313f; --btnink:#ffffff; }
+  @media (prefers-color-scheme: dark) { :root { --bg:#16171a; --card:#1f2125; --ink:#ecebe7; --dim:#9c9a94; --line:#33363c; --ok:#58c98a; --bad:#f08a7e; --warn:#e2b45a; --btn:#d9dde2; --btnink:#16171a; } }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--bg); color:var(--ink); font:16px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  main { max-width: 860px; margin: 0 auto; padding: 28px 18px 60px; }
+  h1 { font-size: 1.55rem; margin: 0 0 4px; }
+  h2 { font-size: 1.05rem; margin: 0 0 10px; }
+  h3 { font-size: 1rem; margin: 0 0 6px; }
+  p { margin: 0 0 10px; }
+  ul { margin: 0 0 4px; padding-left: 20px; }
+  li { margin: 0 0 6px; }
+  .dim { color: var(--dim); }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:16px 18px; margin:14px 0; }
+  .warn { border-left: 4px solid var(--warn); }
+  label { display:block; font-size:.9rem; color:var(--dim); margin: 10px 0 3px; }
+  input, select { width:100%; padding:9px 10px; border:1px solid var(--line); border-radius:7px; background:transparent; color:inherit; font:inherit; }
+  select option { color:#1c1b19; }
+  .row { display:grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .row3 { display:grid; grid-template-columns: 2fr 1fr 1fr; gap: 12px; }
+  @media (max-width: 600px) { .row, .row3 { grid-template-columns: 1fr; } }
+  button { font:inherit; padding:9px 14px; border-radius:7px; border:0; background:var(--btn); color:var(--btnink); cursor:pointer; }
+  button:disabled { opacity:.4; cursor:not-allowed; }
+  summary { cursor:pointer; color:var(--dim); font-size:.9rem; }
+  .st { font-size:.88rem; overflow-wrap:anywhere; margin-top:8px; }
+  .ok { color: var(--ok); } .bad { color: var(--bad); }
+  code { font: .86em ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; overflow-wrap:anywhere; }
+  .item, .duel { border-top:1px solid var(--line); padding:12px 0; }
+  .item:first-child, .duel:first-child { border-top:0; padding-top:4px; }
+  .line { font-size:.92rem; overflow-wrap:anywhere; margin:2px 0; }
+  .acts { margin-top:10px; display:flex; flex-wrap:wrap; gap:8px; align-items:end; }
+  .acts input { width:auto; flex:1 1 140px; }
+  .tag { display:inline-block; font-size:.78rem; padding:1px 8px; border-radius:20px; border:1px solid var(--line); color:var(--dim); margin-left:8px; vertical-align:middle; }
+  .head { display:flex; align-items:center; gap:12px; flex-wrap:wrap; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Duel</h1>
+  <p class="dim">Two players stake the same amount, each makes one move, and the higher score takes the pot less the host's cut. Every step is a transaction you confirm in your own wallet. This page never sees your key.</p>
+
+  <div class="card warn">
+    <h2>Before you play</h2>
+    <ul>
+      <li>Your stake goes into an escrow contract through a gate contract that is new and has not been audited. Only stake what you can afford to lose.</li>
+      <li>The winner is paid 90% of the pot. The host keeps 10%.</li>
+      <li>Your move is one <code>CHEON.Su</code> call in the room. Your score (Charge) comes from what your LAU holds, and it shifts whenever anyone plays. Only your first move after the duel is accepted counts.</li>
+      <li>The higher Charge wins. If only one player moves before the deadline, that player wins. A tie, or no moves, means no result and both stakes can be taken back after the refund window.</li>
+      <li>The host's relay posts the result. The player who moves second can see the first player's score before moving.</li>
+    </ul>
+  </div>
+
+  <div class="card">
+    <h2>1. Connect</h2>
+    <details id="settings">
+      <summary>Market settings (these come from the host's link)</summary>
+      <label for="gate">Gate address</label><input id="gate" placeholder="0x...">
+      <div class="row">
+        <div><label for="room">Room (QING address)</label><input id="room"></div>
+        <div><label for="window">Move window in blocks</label><input id="window" type="number" min="10"></div>
+      </div>
+      <label for="rpc">Read-only RPC</label><input id="rpc">
+    </details>
+    <p style="margin-top:14px"><button id="connect">Connect wallet</button> <span id="who" class="dim"></span></p>
+    <div id="pre" class="st"></div>
+  </div>
+
+  <div class="card" id="readyCard" hidden>
+    <h2>2. Get ready</h2>
+    <p class="dim">Joining the game for the first time takes three transactions and about 14 million gas in all. Registering on this market is one small transaction.</p>
+    <div id="ready"></div>
+    <div id="st-ready" class="st"></div>
+  </div>
+
+  <div class="card" id="strengthCard" hidden>
+    <h2>3. Your strength in this room</h2>
+    <p class="dim">Your Charge is a scrambled number that always lands below the amount of Fomalhaute your LAU holds, and it needs some of the room's own token in your LAU to be more than 1. Only what is inside your LAU counts, not what is in your wallet.</p>
+    <div id="strength"></div>
+    <div class="row3">
+      <div><label for="mtok">Token</label><select id="mtok"></select></div>
+      <div><label for="mamt">Amount</label><input id="mamt" type="number" min="0" step="any"></div>
+      <div class="acts" style="margin-top:0"><button id="b-dep" disabled>Put into my LAU</button></div>
+    </div>
+    <p style="margin-top:10px"><button id="b-wd" disabled>Take the same amount out of my LAU</button></p>
+    <div id="st-move" class="st"></div>
+  </div>
+
+  <div class="card" id="startCard" hidden>
+    <h2>4. Start a duel</h2>
+    <label for="opp">Opponent's wallet address</label><input id="opp" placeholder="0x...">
+    <div class="row">
+      <div><label for="stoken">Stake token address</label><input id="stoken"></div>
+      <div><label for="stake">Stake (each player puts in this much)</label><input id="stake" type="number" min="0" step="any" value="100"></div>
+    </div>
+    <p style="margin-top:12px"><button id="start" disabled>Stake and name my opponent</button></p>
+    <div id="st-start" class="st"></div>
+  </div>
+
+  <div class="card">
+    <div class="head"><h2 style="margin:0">Your duels</h2><button id="refresh" disabled>Refresh</button><span id="load" class="dim"></span></div>
+    <div id="duels" style="margin-top:10px"><p class="dim">Connect a wallet to see your duels.</p></div>
+  </div>
+</main>
+
+<script src="ethers.umd.min.js"></script>
+<script src="duel-common.js"></script>
+<script>
+"use strict";
+let store = {}, gateR, gateW, tokenR, P = null;
+let busy = false, acting = false, loads = 0;
+const finalView = {}, note = {};
+const skey = () => "duel-play:" + chainId + ":" + G.gate.toLowerCase() + ":" + wallet.toLowerCase();
+const lkey = () => "duel-play:lau:" + chainId + ":" + wallet.toLowerCase();   // a LAU made here but not yet entered into the game
+const save = () => localStorage.setItem(skey(), JSON.stringify(store));
+const ZERO = ethers.ZeroAddress;
+const LAU_ABI = ["function Type() view returns (string)", "function owner(address) view returns (bool)", "function Withdraw(address what, uint256 amount)"];
+const isMyLau = async (a) => { try { const c = new ethers.Contract(a, LAU_ABI, rp); return (await c.Type()) === "LAU" && (await c.owner(wallet)); } catch (e) { return false; } };
+
+// ---- reading the chain -------------------------------------------------------------------------------------------
+async function readPlayer() {
+  const p = { lau: await new ethers.Contract(LIVE.CHO, ["function GetUserTokenAddress(address) view returns (address)"], rp).GetUserTokenAddress(wallet) };
+  p.entered = p.lau !== ZERO; if (!p.entered) { const saved = localStorage.getItem(lkey()); p.lau = saved && ethers.isAddress(saved) && (await isMyLau(saved)) ? saved : null; }
+  p.username = ""; if (p.lau) { try { p.username = await new ethers.Contract(p.lau, ["function Username() view returns (string)"], rp).Username(); } catch (e) {} }
+  p.yue = await new ethers.Contract(G.chan, ["function Yan(address) view returns (address)"], rp).Yan(wallet); p.hasYue = p.yue !== ZERO;
+  p.level = Number(await tokenR._hu(wallet)); p.ready = p.entered && p.hasYue && p.level === 1;
+  p.room = await tokenInfo(G.room); p.fomal = await tokenInfo(G.fomal); const bal = (t, w) => new ethers.Contract(t, ERC_ABI, rp).balanceOf(w);
+  p.roomWallet = await bal(G.room, wallet); p.fomWallet = await bal(G.fomal, wallet); if (p.lau) { p.roomLau = await bal(G.room, p.lau); p.fomLau = await bal(G.fomal, p.lau); }
+  if (p.entered && p.hasYue) { try { p.sim = SU.decodeFunctionResult("Su", await rp.call({ from: wallet, to: LIVE.CHEON, data: SU.encodeFunctionData("Su", [G.room]) }))[0]; } catch (e) { p.simErr = short(e); } }
+  try { const r = new ethers.Contract(G.room, ["function Asset() view returns (address)", "function GetMarketRate(address) view returns (uint256)", "function balanceOf(address) view returns (uint256)"], rp); const asset = await r.Asset();
+    p.sale = { asset, rate: await r.GetMarketRate(asset), stock: await r.balanceOf(G.room), info: await tokenInfo(asset) }; } catch (e) {}
+  return p;
+}
+async function view(id, head, H) {
+  if (finalView[id]) return finalView[id]; if (store.skip[id]) return null;
+  const d = await gateR.duels(BigInt(id)); const v = { id, n: label(id), state: Number(d.state), a: d.a, b: d.b, token: d.token, stake: d.stake, lockA: Number(d.lockA), pay: d.pay, lauA: d.lauA, lauB: d.lauB, winner: d.winner };
+  if (v.state === 0) return null;
+  if (!eq(v.a, wallet) && !eq(v.b, wallet)) { store.skip[id] = 1; return null; }   // somebody else's duel
+  v.me = eq(v.a, wallet) ? "A" : "B"; v.opp = v.me === "A" ? v.b : v.a;
+  v.tok = await tokenInfo(v.token); v.potPay = v.stake * 18n / 10n; v.cut = v.stake * 2n - v.potPay; v.refundFrom = v.lockA + G.timeout;
+  if (v.state <= 3 && head >= v.refundFrom) { try { await gateR.refund.staticCall(BigInt(id)); v.canRefund = true; } catch (e) { v.canRefund = false; } }
+  if (v.state === 3) {
+    if (!store.acc[id]) { const lg = await findLog("DuelOpened", id, v.lockA, Math.min(head, v.refundFrom)); if (!lg) throw new Error("accept event not found for duel " + v.n); store.acc[id] = lg.blockNumber; }
+    v.acceptBlock = store.acc[id]; v.window = G.window; v.room = G.room; await readMoves(v, H); v.mine = v["move" + v.me]; v.theirs = v["move" + (v.me === "A" ? "B" : "A")];
+  }
+  if (v.state >= 4) finalView[id] = v;
+  return v;
+}
+async function load() {
+  if (!G || busy) return; busy = true; const L = $("load"); L.className = "dim"; L.textContent = "Reading the chain...";
+  try {
+    const head = await rp.getBlockNumber(); const H = Math.max(0, head - conf());
+    await scanDuels(store, head); store.skip = store.skip || {}; store.acc = store.acc || {};
+    P = await readPlayer(); const views = [];
+    for (const id of store.ids) { let v; try { v = await view(id, head, H); } catch (e) { v = { id, n: label(id), error: short(e) }; } if (v) views.push(v); }
+    save(); render(views.reverse(), head, H);
+    L.className = "ok"; L.textContent = "Read up to block " + head + ".";
+  } catch (e) { L.className = "bad"; L.textContent = "Could not read the chain: " + short(e); }
+  busy = false; loads++; document.body.dataset.loads = String(loads);
+}
+
+// ---- actions (each one is a transaction the connected wallet confirms) ---------------------------------------------
+const settle = async () => { while (busy) await new Promise(r => setTimeout(r, 150)); };   // let a refresh that is already running finish first
+const paint = (sid) => { const s = $(sid); if (s && note[sid]) { s.className = note[sid].cls; s.textContent = note[sid].text; } };
+async function act(sid, what, fn) {
+  if (acting) return; acting = true; const say = (t) => { note[sid] = { cls: "st dim", text: t }; paint(sid); };
+  say(what + ": waiting for your wallet, then for the transaction to be mined..."); document.querySelectorAll("button").forEach(b => { if (b.id !== "connect" && b.id !== "refresh") b.disabled = true; });
+  try { note[sid] = { cls: "st ok", text: await fn(say) }; } catch (e) { note[sid] = { cls: "st bad", text: what + " was not done: " + short(e) }; }
+  acting = false; await settle(); await load();
+}
+async function approveFor(token, amount, say) {   // lets the gate take the stake; skipped when it is already allowed
+  const erc = new ethers.Contract(token, ERC_ABI, signer); if ((await erc.allowance(wallet, G.gate)) >= amount) return;
+  say("Step 1 of 2: allow the gate to take your stake. Waiting for your wallet..."); await (await erc.approve(G.gate, amount)).wait(); say("Step 2 of 2: waiting for your wallet...");
+}
+const doLau = () => act("st-ready", "Create LAU", async () => {
+  const name = $("lauName").value.trim(), sym = $("lauSym").value.trim(); if (!name || !sym) throw new Error("Enter a name and a symbol for your LAU.");
+  const f = new ethers.Contract(LIVE.LAUFACTORY, ["function New(string name, string symbol) returns (address)"], signer); let predicted = null; try { predicted = await f.New.staticCall(name, sym); } catch (e) {}
+  const rc = await (await f.New(name, sym)).wait(); let lau = null;
+  for (const a of [predicted, ...new Set(rc.logs.map(l => l.address))]) if (a && (await isMyLau(a))) { lau = ethers.getAddress(a); break; }
+  if (!lau) throw new Error("The transaction went through but the new LAU could not be found. Tx " + rc.hash);
+  localStorage.setItem(lkey(), lau); return "LAU created at " + lau + ". Tx " + rc.hash; });
+const doUseLau = () => act("st-ready", "Use LAU", async () => { const a = $("lauPaste").value.trim(); if (!ethers.isAddress(a) || !(await isMyLau(a))) throw new Error("That address is not a LAU owned by this wallet."); localStorage.setItem(lkey(), ethers.getAddress(a)); return "Using LAU " + ethers.getAddress(a) + "."; });
+const doName = () => act("st-ready", "Username", async () => { const u = $("uname").value.trim(); if (!u || u.length > 12) throw new Error("A username is 1 to 12 characters.");
+  const rc = await (await new ethers.Contract(P.lau, ["function Username(string newUsername)"], signer).Username(u)).wait(); return "Username set to " + u + ". Tx " + rc.hash; });
+const doYue = () => act("st-ready", "Enter the game", async () => { const u = P.username || "Player";
+  const rc = await (await new ethers.Contract(LIVE.SEI, ["function Start(address LauToken, string YueName, string YueSymbol)"], signer).Start(P.lau, u + " YUE", u.replace(/[^A-Za-z0-9]/g, "").slice(0, 6).toUpperCase() || "YUE")).wait(); return "You are in the game. Tx " + rc.hash; });
+const doReg = () => act("st-ready", "Register", async () => { if (Number(await tokenR._hu(wallet)) !== 0) throw new Error("This wallet already has a level on this market.");
+  const rc = await (await new ethers.Contract(G.token, TT_ABI, signer).ha()).wait(); return "Registered on " + G.name + ". Tx " + rc.hash; });
+const moveAmount = () => { const t = $("mtok").value === "fomal" ? { addr: G.fomal, info: P.fomal } : { addr: G.room, info: P.room }; let a; try { a = ethers.parseUnits(String($("mamt").value).trim(), t.info.decimals); } catch (e) { throw new Error("Enter an amount."); } if (a <= 0n) throw new Error("Enter an amount."); return { ...t, a }; };
+const doDeposit = () => act("st-move", "Put into LAU", async () => { const m = moveAmount(); if (m.a > (await new ethers.Contract(m.addr, ERC_ABI, rp).balanceOf(wallet))) throw new Error("Your wallet does not hold that much " + m.info.symbol + ".");
+  const rc = await (await new ethers.Contract(m.addr, ERC_ABI, signer).transfer(P.lau, m.a)).wait(); return amt(m.a, m.info.decimals) + " " + m.info.symbol + " moved into your LAU. Tx " + rc.hash; });
+const doWithdraw = () => act("st-move", "Take out of LAU", async () => { const m = moveAmount(); if (m.a > (await new ethers.Contract(m.addr, ERC_ABI, rp).balanceOf(P.lau))) throw new Error("Your LAU does not hold that much " + m.info.symbol + ".");
+  const rc = await (await new ethers.Contract(P.lau, LAU_ABI, signer).Withdraw(m.addr, m.a)).wait(); return amt(m.a, m.info.decimals) + " " + m.info.symbol + " moved back to your wallet. Tx " + rc.hash; });
+const doStart = () => act("st-start", "Stake", async (say) => {
+  const opp = $("opp").value.trim(), tok = $("stoken").value.trim(); if (!ethers.isAddress(opp) || eq(opp, wallet)) throw new Error("Enter your opponent's wallet address.");
+  if (!ethers.isAddress(tok) || (await rp.getCode(tok)) === "0x") throw new Error("The stake token address is not a contract on this chain.");
+  const info = await tokenInfo(ethers.getAddress(tok)); let stake; try { stake = ethers.parseUnits(String($("stake").value).trim(), info.decimals); } catch (e) { throw new Error("Enter the stake as a number."); }
+  if (stake <= 0n || stake % 10n !== 0n) throw new Error("That stake cannot be split 90/10 exactly.");
+  if (stake > (await new ethers.Contract(tok, ERC_ABI, rp).balanceOf(wallet))) throw new Error("Your wallet does not hold " + amt(stake, info.decimals) + " " + info.symbol + ".");
+  const oppLevel = Number(await tokenR._hu(opp)); if (oppLevel > 1) throw new Error("That address is the host or a relay on this market. It cannot play.");
+  await approveFor(tok, stake, say); await scanDuels(store, await rp.getBlockNumber());
+  let n = store.ids.length + 1; while (Number((await gateR.duels(BASE + BigInt(n))).state) !== 0) n++;
+  const id = BASE + BigInt(n); await gateW.stake.staticCall(id, opp, tok, stake); const rc = await (await gateW.stake(id, opp, tok, stake)).wait();
+  return "Duel " + n + " started: " + amt(stake, info.decimals) + " " + info.symbol + " staked. Tell your opponent to open this page and match it." + (oppLevel === 0 ? " They are not registered on this market yet, so they have to register first." : "") + " Tx " + rc.hash; });
+const doJoin = (v) => act("st-" + v.n, "Match the stake", async (say) => { if (v.stake > (await new ethers.Contract(v.token, ERC_ABI, rp).balanceOf(wallet))) throw new Error("Your wallet does not hold " + amt(v.stake, v.tok.decimals) + " " + v.tok.symbol + ".");
+  await approveFor(v.token, v.stake, say); await gateW.join.staticCall(BigInt(v.id)); const rc = await (await gateW.join(BigInt(v.id))).wait(); return "Stake matched. The host's relay accepts the duel next. Tx " + rc.hash; });
+const doMove = (v) => act("st-" + v.n, "Move", async () => { const rc = await (await new ethers.Contract(LIVE.CHEON, ["function Su(address Qing)"], signer).Su(G.room)).wait(); return "Your move is in (block " + rc.blockNumber + "). Tx " + rc.hash; });
+const doRefund = (v) => act("st-" + v.n, "Refund", async () => { await gateW.refund.staticCall(BigInt(v.id)); const rc = await (await gateW.refund(BigInt(v.id))).wait(); return "Both stakes sent back. Tx " + rc.hash; });
+
+// ---- drawing -----------------------------------------------------------------------------------------------------
+function render(views, head, H) {
+  const can = !acting; const button = (id, text, on, fn) => { const b = el("button", "", text); b.id = id; b.disabled = !on || !can; b.onclick = fn; return b; };
+  // 2. get ready
+  $("readyCard").hidden = false; const R = $("ready"); R.textContent = ""; const host = P.level > 1;
+  const item = (done, title, detail) => { const d = el("div", "item"); const h = el("div", "line"); h.appendChild(el("strong", "", title)); h.appendChild(el("span", "tag", done ? "done" : "to do")); d.appendChild(h); if (detail) d.appendChild(el("div", "line dim", detail)); R.appendChild(d); return d; };
+  const i1 = item(!!P.lau, "A LAU (your player token)", P.lau ? P.lau : "Costs about 11 million gas.");
+  if (!P.lau) { const a = el("div", "acts"); const n = el("input"); n.id = "lauName"; n.placeholder = "Name"; n.maxLength = 30; const s = el("input"); s.id = "lauSym"; s.placeholder = "Symbol"; s.maxLength = 10; a.appendChild(n); a.appendChild(s); a.appendChild(button("b-lau", "Create my LAU", true, doLau)); i1.appendChild(a);
+    const b = el("div", "acts"); const x = el("input"); x.id = "lauPaste"; x.placeholder = "Or paste a LAU you already own"; b.appendChild(x); b.appendChild(button("b-uselau", "Use it", true, doUseLau)); i1.appendChild(b); }
+  const i2 = item(!!P.username, "A username on your LAU", P.username || "1 to 12 characters.");
+  if (P.lau && !P.username) { const a = el("div", "acts"); const u = el("input"); u.id = "uname"; u.placeholder = "Username"; u.maxLength = 12; a.appendChild(u); a.appendChild(button("b-name", "Set username", true, doName)); i2.appendChild(a); }
+  const i3 = item(P.entered && P.hasYue, "Entered the game", P.entered && P.hasYue ? "Your YUE: " + P.yue : "Creates your YUE. Costs about 3 million gas.");
+  if (!(P.entered && P.hasYue) && P.lau && P.username) { const a = el("div", "acts"); a.appendChild(button("b-yue", "Enter the game", true, doYue)); i3.appendChild(a); }
+  const i4 = item(P.level === 1, "Registered on this market", host ? "This wallet is level " + P.level + " on this market: it is the host or a relay. It cannot play here, and it must not register." : P.level === 1 ? "Level 1." : "One small transaction.");
+  if (P.level === 0) { const a = el("div", "acts"); a.appendChild(button("b-reg", "Register on " + G.name, true, doReg)); i4.appendChild(a); }
+  paint("st-ready");
+  // 3. strength
+  $("strengthCard").hidden = !P.lau; if (P.lau) { const S = $("strength"); S.textContent = ""; const f = (x, i) => amt(x, i.decimals) + " " + i.symbol;
+    S.appendChild(el("div", "line", "In your LAU: " + f(P.roomLau, P.room) + " (room token) and " + f(P.fomLau, P.fomal) + " (Fomalhaute)."));
+    S.appendChild(el("div", "line dim", "In your wallet: " + f(P.roomWallet, P.room) + " and " + f(P.fomWallet, P.fomal) + "."));
+    const sim = el("div", "line", P.sim !== undefined ? "If you moved right now your Charge would be " + P.sim.toString() + "." : P.entered && P.hasYue ? "A move would fail right now: " + (P.simErr || "unknown reason") + "." : "Enter the game to see your Charge."); sim.id = "sim"; if (P.sim !== undefined) sim.dataset.charge = P.sim.toString(); S.appendChild(sim);
+    if (P.sale && P.sale.rate > 0n) S.appendChild(el("div", "line dim", "The room sells its own token for " + amt(P.sale.rate, P.sale.info.decimals) + " " + P.sale.info.symbol + " each (" + amt(P.sale.stock, P.room.decimals) + " left), through Purchase on the room contract."));
+    const sel = $("mtok"), keep = sel.value; sel.textContent = ""; for (const [k, i] of [["room", P.room], ["fomal", P.fomal]]) { const o = el("option", "", i.symbol + (k === "room" ? " (room token)" : " (Fomalhaute)")); o.value = k; sel.appendChild(o); } if (keep) sel.value = keep;
+    $("b-dep").disabled = !can; $("b-wd").disabled = !can; paint("st-move"); }
+  // 4. start
+  $("startCard").hidden = !P.ready; $("start").disabled = !P.ready || !can; paint("st-start");
+  // duels
+  const box = $("duels"); box.textContent = "";
+  if (!views.length) box.appendChild(el("p", "dim", "No duels with this wallet yet."));
+  let finals = 0;
+  for (const v of views) {
+    if (v.error) { const X = el("div", "duel"); X.id = "d-" + v.n; X.dataset.state = "unread"; X.appendChild(el("h3", "", "Duel " + v.n)); X.appendChild(el("div", "line bad", "Could not read this duel from the chain: " + v.error)); box.appendChild(X); continue; }
+    if (v.state >= 4 && ++finals > 15) continue;
+    const f = (x) => amt(x, v.tok.decimals) + " " + v.tok.symbol; const D = el("div", "duel"); D.id = "d-" + v.n; D.dataset.state = String(v.state); if (v.decision) D.dataset.decision = v.decision.kind;
+    const h = el("h3", "", "Duel " + v.n); h.appendChild(el("span", "tag", STATE[v.state])); D.appendChild(h);
+    D.appendChild(el("div", "line", f(v.stake) + " each. The winner gets " + f(v.potPay) + ". The host keeps " + f(v.cut) + "."));
+    D.appendChild(el("div", "line dim", "You against " + v.opp)); const acts = el("div", "acts");
+    if (v.state === 1 && v.me === "B") { D.appendChild(el("div", "line", "Your opponent has staked and named you. Match the stake to play.")); if (P.ready) acts.appendChild(button("join-" + v.n, "Match the stake (" + f(v.stake) + ")", true, () => doJoin(v))); else D.appendChild(el("div", "line bad", "Finish getting ready above first.")); }
+    if (v.state === 1 && v.me === "A") D.appendChild(el("div", "line", "Waiting for your opponent to match the stake." + (head < v.refundFrom ? " If they never do, you can take your stake back from about block " + v.refundFrom + "." : "")));
+    if (v.state === 2) D.appendChild(el("div", "line", "Both stakes are in the escrow. Waiting for the host's relay to accept the duel."));
+    if (v.state === 3) {
+      D.appendChild(el("div", "line", "Accepted in block " + v.acceptBlock + ". Move before block " + v.deadline + (v.left > 0 ? " (" + v.left + " blocks left, " + mins(v.left) + ")." : " (passed).")));
+      const ml = (who, mv) => !mv ? who + " not moved." : who + " moved in block " + mv.block + ": " + (mv.score.charge === undefined ? "score unreadable" : "Charge " + mv.score.charge.toString()) + (mv.score.ok ? "." : " - not confirmed: " + mv.score.why + ".");
+      const mine = el("div", "line", ml("You have", v.mine).replace("You have moved", "You moved")); mine.id = "mine-" + v.n; if (v.mine && v.mine.score.charge !== undefined) mine.dataset.charge = v.mine.score.charge.toString(); D.appendChild(mine);
+      const theirs = el("div", "line", ml("Your opponent has", v.theirs).replace("opponent has moved", "opponent moved")); theirs.id = "theirs-" + v.n; if (v.theirs && v.theirs.score.charge !== undefined) theirs.dataset.charge = v.theirs.score.charge.toString(); D.appendChild(theirs);
+      const k = v.decision.kind, won = v.decision.winner === v.me;
+      const text = k === "win" ? (won ? "You have the higher Charge. The host's relay posts the result and you are paid." : "Your opponent has the higher Charge.") : k === "forfeit" ? (won ? "Your opponent did not move in time. You win once the relay posts the result." : "You did not move in time. Your opponent wins.")
+        : k === "tie" ? "Tie. No result will be posted." : k === "none" ? "Nobody moved in time. No result will be posted." : k === "unconfirmed" ? "A move could not be confirmed, so no result will be posted." : v.mine ? "Waiting for your opponent to move." : "It is your move.";
+      const out = el("div", "line " + (k === "waiting" ? "dim" : (k === "win" || k === "forfeit") && won ? "ok" : "bad"), text); out.id = "out-" + v.n; D.appendChild(out);
+      if (k === "tie" || k === "none" || k === "unconfirmed") D.appendChild(el("div", "line dim", "Both stakes can be taken back from about block " + v.refundFrom + "."));
+      if (!v.mine && H < v.deadline) { if (P.sim !== undefined) D.appendChild(el("div", "line dim", "Your Charge right now would be " + P.sim.toString() + ". It can change before your move lands.")); acts.appendChild(button("move-" + v.n, "Make my move", P.entered && P.hasYue, () => doMove(v))); }
+    }
+    if (v.state === 4) { const won = eq(v.winner, wallet); const r = el("div", "line " + (won ? "ok" : "bad"), won ? "You won. You were paid " + f(v.pay) + "." : "You lost this one. Your opponent was paid " + f(v.pay) + "."); r.id = "out-" + v.n; D.appendChild(r); }
+    if (v.state === 5) D.appendChild(el("div", "line", "No result. Both stakes were sent back and no fee was taken."));
+    if (v.state <= 3 && v.canRefund) acts.appendChild(button("refund-" + v.n, "Take both stakes back (refund)", true, () => doRefund(v)));
+    if (acts.children.length) D.appendChild(acts);
+    const st = el("div", "st"); st.id = "st-" + v.n; D.appendChild(st); box.appendChild(D); paint("st-" + v.n);
+  }
+}
+
+// ---- connecting --------------------------------------------------------------------------------------------------
+$("connect").onclick = async () => {
+  const pre = $("pre"); pre.className = "st dim"; pre.textContent = "Connecting..."; G = null; signer = null; $("refresh").disabled = true;
+  for (const o of [tokCache, moveCache, finalView, note]) for (const k of Object.keys(o)) delete o[k];
+  for (const c of ["readyCard", "strengthCard", "startCard"]) $(c).hidden = true;
+  try {
+    const m = await openMarket($("gate").value.trim(), $("room").value.trim(), Number($("window").value), $("rpc").value.trim());
+    $("who").textContent = wallet + " on chain " + chainId; G = m.g; signer = m.s; gateR = m.gateR; tokenR = m.tokenR; gateW = new ethers.Contract(G.gate, GATE_ABI, signer);
+    store = JSON.parse(localStorage.getItem(skey()) || "{}");
+    pre.className = "st ok"; pre.textContent = "Market " + G.name + " (" + G.symbol + "), hosted by " + G.creator + ". If no result is posted you can take your stake back after " + G.timeout + " blocks (" + mins(G.timeout) + "). Moves are due within " + G.window + " blocks (" + mins(G.window) + ") of a duel being accepted." + (chainId === 31337n ? " REHEARSAL CHAIN - not mainnet." : "");
+    $("refresh").disabled = false; await load();
+  } catch (e) { G = null; if (wallet) $("who").textContent = wallet + " on chain " + chainId; pre.className = "st bad"; pre.textContent = short(e); $("settings").open = true; }
+};
+$("refresh").onclick = () => load();
+$("b-dep").onclick = doDeposit; $("b-wd").onclick = doWithdraw; $("start").onclick = doStart;
+
+// ---- page start --------------------------------------------------------------------------------------------------
+(() => {
+  $("gate").value = Q.get("gate") || ""; $("room").value = Q.get("room") || LIVE.ZURICH; $("window").value = Q.get("window") || 360; $("stoken").value = LIVE.AFFECTION;
+  $("rpc").value = URL_RPC || DEFAULT_RPC; if (!Q.get("gate")) $("settings").open = true;
+  if (window.ethereum && window.ethereum.on) { window.ethereum.on("accountsChanged", () => location.reload()); window.ethereum.on("chainChanged", () => location.reload()); }
+  setInterval(() => { if (G && !acting && document.visibilityState === "visible") load(); }, 30000);
+})();
+</script>
+</body>
+</html>

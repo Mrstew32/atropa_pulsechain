@@ -1,7 +1,7 @@
-// READ-ONLY against real PulseChain mainnet. Runs the relay page's own reading code (taken straight out of relay.html) on a real past CHEON.Su transaction,
+// READ-ONLY against real PulseChain mainnet. Runs the pages' own reading code (duel-common.js, shared by relay.html and play.html) on a real past CHEON.Su transaction,
 // to check that the public RPC answers everything the page asks of it. Sends nothing.
 const { ethers } = require("ethers"); const fs = require("fs"); const vm = require("vm");
-const HTML = process.argv[2] || "/home/user/atropa_pulsechain/own-chain/mainnet-setup/relay.html"; const src = fs.readFileSync(HTML, "utf8").match(/<script>\n"use strict";([\s\S]*?)<\/script>/)[1];
+const COMMON = process.argv[2] || "/home/user/atropa_pulsechain/own-chain/mainnet-setup/duel-common.js"; const src = fs.readFileSync(COMMON, "utf8");   // the reading code both pages share
 const stub = () => new Proxy({ value: "", dataset: {}, appendChild() {} }, { get: (t, k) => t[k], set: (t, k, v) => ((t[k] = v), true) });
 const ctx = { ethers, console, URLSearchParams, setTimeout, setInterval: () => 0, location: { search: "" }, localStorage: { getItem: () => null, setItem() {}, length: 0, key: () => null }, window: {},
   document: { getElementById: stub, createElement: stub, querySelectorAll: () => [], body: { dataset: {} }, visibilityState: "visible" } };
@@ -27,5 +27,7 @@ let fails = 0; const check = (ok, t) => { if (!ok) fails++; console.log(`${ok ? 
   const none = await run(`return firstSu("t3", "${PLAYER}", ${N}, ${N} + 5, "0xb0Ba7D36B7F0505879179ecE7401F24eB653c6E1");`); check(none === null, "a Su in a different room is not counted");
   const sc = await run(`return scoreOf({ hash: "${HASH}", block: ${N}, data: SU.encodeFunctionData("Su", ["${ROOM}"]) }, "${PLAYER}", "${lau}", "${ROOM}");`);
   check(sc.ok === true, `score of that real move: Charge ${sc.charge} - replay confirmed against what the chain stored: ${sc.ok}${sc.why ? " (" + sc.why + ")" : ""}`);
+  const d = await run(`const m = (c, ok) => ({ score: { charge: c, ok } }); return [decide(m(5n, true), m(3n, true), false), decide(m(3n, true), m(5n, true), true), decide(m(4n, true), m(4n, true), true), decide(m(4n, true), null, false), decide(null, m(4n, true), true), decide(null, null, true), decide(m(9n, false), m(1n, true), true)].map(x => x.kind + (x.winner || "")).join(" ");`);
+  check(d === "winA winB tie waiting forfeitB none unconfirmed", `the rule function gives: ${d}`);
   console.log(`RESULT: ${fails ? fails + " failed" : "all passed"}`); process.exit(fails ? 1 : 0);
 })().catch(e => { console.error("FAILED:", e.shortMessage || e.message); process.exit(1); });
