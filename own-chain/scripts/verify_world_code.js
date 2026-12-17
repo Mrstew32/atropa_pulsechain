@@ -1,0 +1,11 @@
+const { ethers } = require("ethers"); const fs=require("fs"); const crypto=require("crypto");
+(async()=>{ const p=new ethers.JsonRpcProvider("http://127.0.0.1:8545");
+ const j=JSON.parse(fs.readFileSync(process.argv[2],"utf8")); let rt=null; for(const k of Object.keys(j.contracts)) if(k.endsWith(":WORLD")) rt="0x"+j.contracts[k]["bin-runtime"];
+ const W="0x84eA74d481Ee0A5332c457a4d796187F6Ba67fEB";
+ const live=await p.getCode(W); const h=x=>crypto.createHash("sha256").update(x.toLowerCase()).digest("hex").slice(0,16);
+ console.log("on-chain W code :", (live.length-2)/2+"B", "sha256:", h(live));
+ console.log("compiled runtime:", (rt.length-2)/2+"B", "sha256:", h(rt));
+ console.log("BYTE-IDENTICAL  :", live.toLowerCase()===rt.toLowerCase());
+ for (const [n,a] of [["scaffold I","0x00000000000000000000000000000000000C0DE1"],["scaffold R","0x00000000000000000000000000000000000C0DE2"]]) console.log(n,"code now:", await p.getCode(a), "(0x = removed)");
+ console.log("W nonce:", await p.getTransactionCount(W), "(2 = created exactly one child, VITUS)");
+})();

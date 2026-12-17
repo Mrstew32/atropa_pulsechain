@@ -1,0 +1,100 @@
+# own-chain kit
+
+Everything needed to bring back the private chain built in this session. It is a local chain
+(chain-id 31337) running the dev's contracts compiled from this repo. Nothing here was ever sent to
+PulseChain mainnet, and no file outside this folder was changed.
+
+## Restart the chain
+
+Needs Foundry `anvil` 1.5.x.
+
+```
+gunzip -k own-chain/state/state_latest.json.gz
+anvil --host 127.0.0.1 --port 8545 --chain-id 31337 --hardfork shanghai \
+      --gas-limit 30000000 --code-size-limit 49152 \
+      --load-state own-chain/state/state_latest.json
+```
+
+`--code-size-limit 49152` is required: the dev's `zmachineParser.yul` is 25,535 bytes, over the standard
+24,576-byte limit. Every address is in `state/addresses.json`. Check it came back with
+`node own-chain/scripts/verify_state.js http://127.0.0.1:8545` (needs `ethers` v6).
+
+Save again after any new work: call the `anvil_dumpState` RPC, gunzip the hex it returns, and store the
+JSON. anvil is a development node. Do not expose it to other people: anyone who can reach it can rewrite
+any contract or balance.
+
+## What is on the chain
+
+| Piece | Source | Notes |
+|---|---|---|
+| Tower (VMREQ ... CHEON) | dev, unmodified | deployed with the dev's `scripts/deploy_dysnomia_system.js` |
+| ZI, PANG, RING, META | dev, unmodified | ordinary deployments |
+| WORLD + VITUS | dev, unmodified | placed by the chain operator, see below |
+| WM, WITHOUT, CROWS, CALL, AFFECTION | live mainnet bytecode | placed at their hardcoded addresses; balances are this chain's own |
+| Math library at `0xB680...f05D` | clone of this chain's VMREQ | the dev's PK token hardcodes that address |
+| PKMinter + PK token ("PKI Tester") | dev, unmodified | the mailbox: levels, promise, `TTDATA` |
+| CABSMarketMachine | dev, unmodified | the escrow, fixed 10% fee |
+| zmachine.yul, zmachineParser.yul, WinchesterMQ.yul | dev, unmodified | game layer |
+| DuelGate | **ours, new** | `contracts/DuelGate.sol` |
+
+Compiler: solc 0.8.21, `--optimize --optimize-runs=200 --evm-version=shanghai` (the repo's own recipe).
+Yul files: `solc --strict-assembly --evm-version shanghai` as in the dev's scripts.
+
+## What was proven (logs in `logs/`)
+
+1. **World cannot be deployed by a normal transaction** (`world_revert_trace.txt`). Its constructor
+   creates VITUS, and VITUS calls back into World before World has code.
+2. **World placed without changing it** (`scripts/hosted_world.js`, `scripts/host.yul`). The operator
+   puts World's code at its address while the real constructor runs, then sets the final code. The result
+   is byte-identical to the compiled source. Only possible on a chain you operate.
+3. **`cheon.su -> World.Code -> VITUS`** (`code_proof_4.log`). A player minted 18,281 wei of VITUS.
+   The player must deploy their own YUE and a CHAN owner registers it with `CHAN.AddYue`; a YUE made by
+   `SEI.Start` is rejected because RING is not one of its owners.
+4. **Duel payout 100 + 100 -> 180 winner, 20 cut** (`duel_180_20.log`). Stakes sit in the dev's escrow,
+   the owner's promise and the result go through the dev's PK token, only the approved relay can post.
+   `duel_build.log` is the first version (190/10) and also holds the setup of escrow, mailbox and players.
+5. **Dev's Z-Machine + message-queue test passes** (`dev_test_zmachine_mq.log`).
+
+## Known limits
+
+- The duel score is typed in by the relay script. No game produces it yet.
+- The relay is trusted to name the winner.
+- The escrow pays its fee to whoever sends the settlement, so the cut lands in the relay wallet and the
+  relay forwards it to the owner.
+- AFF and the power tokens here are this chain's own balances, not mainnet tokens.
+- `solidity/bin/folklore.yul` does not compile as committed (invalid `else` at lines 721, 740, 948).
+  `notes/bridge_harness/fix_else.py` is the syntax-only rewrite used for an earlier local test.
+- `World._cauda` is never written, so GWAT and the WAR rewards stay dead even with World in place.
+- Only CHEON and CHOA match mainnet bytecode; the rest of the tower in this repo is a later revision.
+- Minted VITUS lands in the player's YUE; withdrawing it is untested.
+
+## Scripts
+
+Saved exactly as they were run, so the paths at the top of each (`/home/user/atropa_pulsechain`, the
+compiler location) need adjusting on another machine. Run order from an empty chain:
+dev's `scripts/deploy_dysnomia_system.js` -> `assemble_tail.js` -> `hosted_world.js` ->
+`fetch_live_code.js` (+ `live_externals.json`) -> `code_proof_4.js` -> `duel_build.js` -> `duel_180_20.js`.
+`duel_build.js` was written for the first DuelGate version; its setup half is still what creates the
+escrow, mailbox and players, but its duel half does not match the current `DuelGate.sol`.
+
+## TSFI2 engine build (Linux, native)
+
+From `tsfi2-deepseek/`, with `-Werror` relaxed on the command line (no repo file edited):
+
+```
+PK='-DTSFI_PROVENANCE_KEY=\"SIG_2026_USLM_AFFIRMED\"'
+CF="-Wall -Wextra -Wno-error -std=c11 -D_POSIX_C_SOURCE=200809L -Iinc -I../inc -Isrc -Iplugins -Iplugins/vulkan -Iplugins/window_inc -Iplugins/window_src -Iassets/sd_cpp/include -Isrc/firmware -O3 -g -march=native -flax-vector-conversions -fstack-protector-strong -D_FORTIFY_SOURCE=3 -fPIC $PK"
+make -j"$(nproc)" tsfi2 libtsfi2.so CFLAGS="$CF"
+gcc -O2 -fPIC -c -o /tmp/ce_memory_shim.o ../own-chain/tsfi2-build/ce_memory_shim.c
+LF="-L/usr/local/lib -ljpeg -rdynamic -lwayland-client -lvulkan -Wl,-z,noexecstack -lm -lrt -lpthread -ldl -lstdc++ -lasound -lssl -lcrypto -lpulse-simple -lpulse /tmp/ce_memory_shim.o"
+make -j"$(nproc)" VPATH=src bin/cics_cli CFLAGS="$CF" LDFLAGS="$LF"
+```
+
+If the system Vulkan headers are too old, append `tsfi2-build/vulkan_core_shim_appended.h` to
+`/usr/include/vulkan/vulkan_core.h`. `bin/cics_cli write tsq NAME VALUE` only round-trips key names under
+6 characters and values of about 60 characters or less.
+
+## notes/
+
+Earlier write-ups from the same work: the live contract map, the CABS bridge test, the dungeon demo
+transcript, the spin-off design. `notes/bridge_harness/*.cjs` contain only the public anvil test keys.

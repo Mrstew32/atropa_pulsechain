@@ -1,0 +1,23 @@
+===== BRIDGE PROOF-OF-SIM (local anvil) =====
+accounts: deployer=0xf39Fd6e51aad88F6F4ce6aB8827279cffFb92266  A(depositor)=0x70997970C51812dc3A010C7d01b50e0d17dc79C8  B(recipient)=0x3C44CdDdB6a900fa2b585dd299e03d12FA4293BC  S(settler)=0x90F79bf6EB2c4f870365E785982E1f101E93b906
+  deployed folklore.yul (dev code, syntax-compile-fixed) -> 0x5FbDB2315678afecb367f032d93F642f64180aa3
+  deployed zmachine.yul (dev code, unmodified) -> 0xe7f1725E7734CE288F8367e1Bb143E90bb3F0512
+  zmachine.bindFolkloreAddress(folklore) OK  [permissionless call]
+  deployed CABSMarketMachine (dev code, unmodified) -> 0xCf7Ed3AccA5a467e9e704C703E8D87F634fB0Fc9
+  deployed reward token DEV -> 0xDc64a140Aa3E981100a9becA4E685f962f0cF6C9
+
+----- STAGE -----
+  A staged 1000 DEV: recipient=B, obj=80, prop=36(reg 55050), target=1 -> tradeId=1
+  after stage: A=0 B=0 S=0 CABSvault=1000
+
+----- ARM 1: BASELINE (no gameplay) -----
+  getObjectProperty(80,36,A)=0  evaluateAndSettle(static)=false => NO payout (gated)
+
+----- ARM 2: SPOOF (poke own register, zero gameplay) -----
+  A called folklore.poke(55050,1) [no auth]; getObjectProperty now=1
+  S settled -> B +900 DEV, S(diyat) +100 DEV, CABSvault=0
+
+----- ARM 3: REFUND (timeout returns funds) -----
+  staged 500 (unmatchable), refundEscrow(2) -> A net 0 (expect 0)
+
+===== all assertions passed =====
