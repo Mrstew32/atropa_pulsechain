@@ -1,0 +1,31 @@
+READ-ONLY checks against PulseChain mainnet, 2026-12-17 (eth_call simulations and log reads; nothing was sent).
+Scripts: live_zuo_where.js, live_venues.js, live_my_venue.js, live_open_venue.js
+
+Wallet 0x765414e37D836d3EFDe7613d2C576D063A8340BE | LAU 0x27A28FFb75CF6E92f54C10b2684f4A2d9767c38b | YUE 0x424d379CFEe2b79b9D66bf9f94cC51AE0165554B
+
+qZu "Zurich QING" 0xb0Ba7D36B7F0505879179ecE7401F24eB653c6E1 (the genesis QING; RING calls it Phobos)
+  held: wallet 0.209125228569260063 | LAU 0.0095347 | YUE 0
+Fomalhaute (live) 0x7aE73C498A308247BE73688c09c96B3fd06dDB84
+  held: wallet 4728.179852109528630263 | LAU 0.00953468 | YUE 0
+
+Venue qZu: Entropy 258612290046862 | cover charge 0 | CHO held 0.003813875908228726 | admitted true | bouncer(wallet) true
+  CHEON.Su simulated from the wallet: OK  Charge 1151159201370333  Hypobar 54224  Epibar 901
+  XIA.Charge simulated: OK  7606928266718573
+  META.Beat simulated: OK  Dione 14  Charge 166647788121012  Deimos 11112006825558016  Yeo 108
+Venue qILLINOIS 0xD127839B83cBf537c29B7d268c135f745a0Da2E8: Entropy 393752164582214 | cover charge 0 | CHO held 0.020022827036401623
+  CHEON.Su: OK  Charge 1  Hypobar 26  Epibar 222 | XIA.Charge: OK 1 | META.Beat: OK  Dione 50  Charge 0  Deimos 2662500000000000000  Yeo 1590
+RING.Eta simulated: OK  Phoebe 14  Iota 138791459732085057  Chao 1151159201370333  Charge 2714746675985877
+
+Venue already built on the wallet's own YUE token:
+  0xb91892d4d500551fcb6408144a0ba0eb9f00a042  "KING STU QING"
+  Entropy 231515256883518 | cover charge 0 | supply 3182 | CHO held 0
+  wallet: bouncer true, owner false, q-token in wallet 0, in LAU 0, admitted true
+  CHEON.Su: OK  Charge 1  Hypobar 0  Epibar 222 | XIA.Charge: OK 1 | META.Beat: OK  Dione 0  Charge 0  Deimos 0  Yeo 0
+
+Opening venues (MAP 0xD3a7A95012Edd46Ea115c693B74c5e524b3DdA75):
+  NewQing events since block 20,000,000: 945 | first at block 22813947, latest at block 28271510, head 28329025
+  MAP.New simulated from an unrelated wallet (0x...dEaD):
+    Qzuki 0xCDE8f5008c313820B558AdDFcD8628e20cc1c2fe      -> OK, would create a venue
+    Qzuki Ape 0xB024349a5Ffa700bc81bD389f7818D60b3837C79  -> OK, would create a venue
+    WPLS, INC, DAI from ETH                              -> QingAlreadyExists (0xc0136ba1)
+    PLSX -> revert 0xd80c0864 (not decoded) | QZULU-Common -> revert with no data
