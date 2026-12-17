@@ -1,0 +1,16 @@
+market built by the page: token 0xeBb4f7DEDAd3608e09DEe587acAC0E1B94f8Cb52 | escrow 0x4986429b5104aa26eCBF304D2c099373e88bC302 | gate 0x850341720c41e13D6e1bc897cac4200BB875D8B3
+[ok]   Ann registers in the market: ha()  gas 43477
+[ok]   Ben registers in the market: ha()  gas 43477
+[ok]   Ann stakes 100 AFF  gas 515569
+[ok]   Ben stakes 100 AFF  gas 341432
+[ok]   market creator declares on the token: 180 to the winner  gas 69517
+[ok]   relay accepts the duel  gas 126305
+[ok]   Ann: CHEON.Su(Zurich room)  gas 623940
+[ok]   Ben: CHEON.Su(Zurich room)  gas 623940
+       read from the chain: Ann wins (3993830039201370333 vs 363273889602453853)
+[blocked] Ben posts a result -> not an approved relay
+[blocked] outsider posts a result -> not an approved relay
+[!! NOT BLOCKED] market creator (not a relay) posts a result
+[ok]   relay posts the result through the market token; escrow settles  gas 239370
+[ok]   relay hands the 20 cut to the market creator  gas 30295
+RESULT (AFF): Ann +80.0 | Ben -100.0 | market creator +20.0 | relay +0.0 | escrow +0.0 | market token +0.0 | blocked 2/3

@@ -118,6 +118,14 @@ Findings:
 `contracts/DuelGate.sol` is now the version with the registration check; `contracts/DuelGate_v2_no_registration.sol`
 is the version the own-chain scripts (`duel_180_20.js`) were run with.
 
+## Mainnet setup page (`mainnet-setup/`)
+
+`mainnet-setup/setup.html` is the page the market creator opens with their own wallet to do the host setup
+in seven confirmed transactions (register the market token with the live PKMinter, deploy the dev's
+Z-Machine and escrow, deploy our gate, bind, set relay and gate levels). Tested end to end on the local
+mainnet copy; see `mainnet-setup/README.md`. The Z-Machine is not on mainnet: every address the repo and
+Clad's update name for it is empty there (`scripts/live_zmachine_check.js`).
+
 ## TSFI2 engine build (Linux, native)
 
 From `tsfi2-deepseek/`, with `-Werror` relaxed on the command line (no repo file edited):
