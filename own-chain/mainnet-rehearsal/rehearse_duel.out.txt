@@ -1,0 +1,55 @@
+== 1. two new players join through the live contracts ==
+[ok]   Ann: LAU factory New("Ann")  gas 10924647 (from the first run)
+[ok]   Ann: sets a username on the LAU  gas 160459
+[ok]   Ann: SEI.Start (enters the game, creates their YUE)  gas 2856328
+       Ann: wallet 0x70997970C51812dc3A010C7d01b50e0d17dc79C8 | LAU 0xD9F3B993B761bF5B3e6E447a2356A2f08a4b3B78 (registered: true) | YUE 0xaDe9E84705829BA2Aaf5eF67C519Be76f532780F | own YUE tokens in wallet 420.0
+       Ann with nothing in the LAU, Su simulated: Charge 0  Hypobar 54146  Epibar 0
+[ok]   Ben: LAU factory New("Ben")  gas 10924456
+[ok]   Ben: sets a username on the LAU  gas 160459
+[ok]   Ben: SEI.Start (enters the game, creates their YUE)  gas 2856328
+       Ben: wallet 0x3C44CdDdB6a900fa2b585dd299e03d12FA4293BC | LAU 0x16CED579604c2F4B165Bbc5Ea2Ef95B6ede7B15b (registered: true) | YUE 0x85c2B958F6b9212ef015a02e64Ce4c7B815896F5 | own YUE tokens in wallet 2130.0
+       Ben with nothing in the LAU, Su simulated: Charge 0  Hypobar 54146  Epibar 0
+
+== 2. the host hands each player a starter pack (into their LAU) ==
+[ok]   host -> Ann's LAU: 0.02 qZu, 5 Fomalhaute, 1 Eris, 1 Fornax
+[ok]   host -> Ben's LAU: 0.03 qZu, 7 Fomalhaute, 1 Eris, 2 Fornax
+[ok]   host lends Ann 100 AFF for the stake (rehearsal only; real players bring their own)  gas 52195
+[ok]   host lends Ben 100 AFF for the stake (rehearsal only; real players bring their own)  gas 52183
+       Ann predicted by simulation: Charge 3989029366152496677  Hypobar 54146  Epibar 48880
+       Ben predicted by simulation: Charge 1343732960157995129  Hypobar 54146  Epibar 12344
+
+== 3. the duel ==
+[ok]   Ann approves + stakes 100 AFF  gas 505273
+[ok]   Ben approves + stakes 100 AFF  gas 331136
+       pot: escrow holds 200.0 AFF | gate holds 0.0 | PK token holds 0.0
+[ok]   host (level 255) records the promise on the PK token: 180 to the winner  gas 69505
+[ok]   relay (level 5) accepts the duel  gas 126305
+       both players call the live CHEON.Su in the Zurich room:
+[ok]   Ann: CHEON.Su(Zurich room)  gas 658140
+       Ann actual (read back from the mined transaction): Charge 3989029366152496677  Hypobar 54146  Epibar 48880 | bars stored on their YUE: 54146 / 48880 | own YUE tokens gained 1.0
+[ok]   Ben: CHEON.Su(Zurich room)  gas 658140
+       Ben actual (read back from the mined transaction): Charge 2920280115971645841  Hypobar 54146  Epibar 5482 | bars stored on their YUE: 54146 / 5482 | own YUE tokens gained 1.0
+       simulation before the duel predicted both results exactly: false
+       relay's reading from the chain: Ann wins (3989029366152496677 vs 2920280115971645841)
+       TSFI2 queue record DUEL3: winner LAU 0xD9F3B993B761bF5B3e6E447a2356A2f08a4b3B78
+[blocked] Ben posts their own result -> not an approved relay
+[blocked] Ann posts their own win -> not an approved relay
+[blocked] outsider posts a result -> not an approved relay
+[blocked] relay posts a pay figure of 200 -> pay figure does not match the promise
+[blocked] host's own LAU named as winner (did not stake) -> LAU is not one of the two who staked
+[blocked] Ben pulls the stake back early -> Escrow lock period active
+[ok]   relay posts the result through the PK token; escrow settles  gas 252916
+       TTDATA on the PK token: {"game":"world-duel","room":"Zurich","player":"Ann","lau":"0xD9F3B993B761bF5B3e6E447a2356A2f08a4b3B78","score":["3989029366152496677","2920280115971645841"],"su":["0xa1853941730517a7f21b392facb776b36a...
+[ok]   relay hands the 20 cut to the host  gas 30295
+[blocked] relay posts the same duel again -> duel not open
+
+== RESULT (AFF) ==
+ Ann       +80.0
+ Ben       -100.0
+ host      +20.0
+ relay     +0.0
+ escrow    +0.0
+ gate      +0.0
+ PK token  +0.0
+ cheating attempts blocked: 7/7
+ gas: Ann 15104847 | Ben 14930519 | host 173883 | relay 409516

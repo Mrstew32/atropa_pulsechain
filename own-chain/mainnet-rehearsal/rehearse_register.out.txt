@@ -1,0 +1,49 @@
+== 1. host registers the world's PK token through the dev's live PersonalMinter ==
+[ok]   host approves 1 WM to the PersonalMinter  gas 29789
+[ok]   host: PersonalMinter.New("KING STU WORLD", "KSW", 1, parent = AFF)  gas 2385754
+       world token 0x1298148391BFD52da53bC9ED6e61aa20f6d4B863 "KING STU WORLD" (KSW) | 10300 bytes | Creator 0x765414e37D836d3EFDe7613d2C576D063A8340BE | host level 255
+       registered in the PersonalMinter to: 0x765414e37D836d3EFDe7613d2C576D063A8340BE | cost 1.0 WM | host received 1.0 KSW
+
+== 2. gate (with the registration check) bound to that token ==
+[ok]   DuelGate (ours) deployed 0x36B10156488cBADae5a18c56Ba2CEf16a9E526cd  gas 1902743
+[ok]   escrow bound to the new gate  gas 31591
+[ok]   world token: host gives the relay level 5  gas 47269
+[ok]   world token: host gives the gate level 5  gas 47269
+
+== 3. players register in the host's world ==
+[ok]   host lends Ben 100 AFF for the stake (rehearsal only)  gas 52183
+[blocked] Ann stakes before registering -> register in this world's PK token first
+[ok]   Ann registers: ha() on the world token  gas 43528
+[ok]   Ben registers: ha() on the world token  gas 43528
+       levels now: host 255 | relay 5 | gate 5 | Ann 1 | Ben 1 | outsider 0
+[blocked] Ann (level 1) raises herself to relay level -> FuckOff(0x70997970C51812dc3A010C7d01b50e0d17dc79C8)
+[blocked] Ann (level 1) writes a promise that counts -> (empty revert data)
+       warning check (tried and rolled back): if the host calls ha(), the host's level becomes 1; level now 255
+
+== 4. duel in the host's world ==
+[ok]   Ann stakes 100 AFF  gas 498800
+[ok]   Ben stakes 100 AFF  gas 336963
+       pot: escrow holds 200.0 AFF | world token holds 0.0
+[ok]   host records the promise on the world token: 180 to the winner  gas 70171
+[ok]   relay accepts the duel  gas 127329
+       before anyone plays, simulation says: Ann 83149400728696961 | Ben 589940742268687317 -> Ben would win
+[ok]   Ben: CHEON.Su(Zurich room)  gas 623940
+       Ben actual: Charge 589940742268687317  (same as simulated)
+[ok]   Ann: CHEON.Su(Zurich room)  gas 623940
+       Ann actual: Charge 838215985012530889  (DIFFERENT from the simulation made before the other player moved)
+       relay's reading from the chain: Ann wins (838215985012530889 vs 589940742268687317)
+[blocked] Ben posts their own result -> not an approved relay
+[blocked] outsider posts a result -> not an approved relay
+[ok]   relay posts the result through the world token; escrow settles  gas 226152
+       result recorded as TTDATA on the world token: true
+[ok]   relay hands the 20 cut to the host  gas 30295
+       RESULT (AFF): Ann +80.0 | Ben -100.0 | host +20.0 | relay +0.0 | escrow +0.0 | gate +0.0 | world token +0.0
+
+== 5. a second person registers their own world the same way ==
+[ok]   host gives Ben 1 WM (rehearsal only)  gas 52318
+[ok]   Ben approves 1 WM to the PersonalMinter  gas 46889
+[ok]   Ben: PersonalMinter.New("BEN WORLD", "BW", 1, parent = AFF)  gas 2380882
+       Ben's world token 0xf64790954061088ba5c4C5BA0f3305aE6ad91c2f | same code as the host's: true | Ben level 255 | host level there 0 | registered to 0x3C44CdDdB6a900fa2b585dd299e03d12FA4293BC
+
+cheating attempts blocked: 5/5
+gas: host 4619087 | Ann 1166268 | Ben 3432202 | relay 383776

@@ -57,7 +57,8 @@ Yul files: `solc --strict-assembly --evm-version shanghai` as in the dev's scrip
 
 ## Known limits
 
-- The duel score is typed in by the relay script. No game produces it yet.
+- On the own chain the duel score is typed in by the relay script. In the mainnet rehearsal it is the
+  Charge returned by each player's `CHEON.Su`, read by the relay from the mined transactions.
 - The relay is trusted to name the winner.
 - The escrow pays its fee to whoever sends the settlement, so the cut lands in the relay wallet and the
   relay forwards it to the owner.
@@ -80,6 +81,35 @@ dev's `scripts/deploy_dysnomia_system.js` -> `assemble_tail.js` -> `hosted_world
 `fetch_live_code.js` (+ `live_externals.json`) -> `code_proof_4.js` -> `duel_build.js` -> `duel_180_20.js`.
 `duel_build.js` was written for the first DuelGate version; its setup half is still what creates the
 escrow, mailbox and players, but its duel half does not match the current `DuelGate.sol`.
+
+## Mainnet rehearsal (`mainnet-rehearsal/`)
+
+Run on a **local copy of PulseChain mainnet** (anvil `--fork-url https://rpc.pulsechain.com --chain-id 31337`,
+fork block 28329150). Nothing was sent to the real chain. The host is wallet `0x7654...40BE`, impersonated
+locally; the relay and both players are anvil throwaway accounts. Outputs are the `*.out.txt` files.
+
+1. `rehearse_deploy.js` - the host deploys the dev's `PKMinter`, `zmachine.yul` and `CABSMarketMachine`
+   (unmodified) and our `DuelGate`. All went through: 11,431,499 gas in total.
+2. `rehearse_duel.js` - two new players join through the live LAU factory and `SEI.Start` (a username of
+   at most 12 characters must be set on the LAU first), the host puts a starter pack in each LAU
+   (qZu, Fomalhaute, Eris, Fornax), each stakes 100 AFF, both send a real `CHEON.Su(Zurich room)`, the relay
+   reads both results from the mined transactions, and the escrow pays 180 / 20. 7/7 cheating attempts blocked.
+   A new player with an empty LAU scores Charge 0.
+3. `rehearse_register.js` - the host registers the world's PK token through the dev's **live PersonalMinter**
+   (`0x394c3D5990cEfC7Be36B82FDB07a7251ACe61cc7`, `New(name, symbol, initialMint, parent)`, cost 1 WM,
+   2,385,754 gas) instead of deploying a PKMinter. Players register with `ha()` (level 1); the gate now
+   refuses a stake from an unregistered wallet. Duel again 180 / 20. A second wallet registered its own
+   world token the same way (same code, level 255 on its own token, level 0 on the host's).
+
+Findings:
+- The second player's Su result changed after the first player played (both runs), so the winner was not
+  the one a simulation named before anyone moved.
+- `ha()` sets the caller's level to 1 whatever it was. A host who calls it on their own token drops from 255 to 1.
+- Host setup through the PersonalMinter route: about 7.37M gas (approve, New, zmachine, escrow, gate, three settings).
+- A brand-new player needs about 13.9M gas once (LAU 10.9M, username 0.16M, Start 2.86M).
+
+`contracts/DuelGate.sol` is now the version with the registration check; `contracts/DuelGate_v2_no_registration.sol`
+is the version the own-chain scripts (`duel_180_20.js`) were run with.
 
 ## TSFI2 engine build (Linux, native)
 

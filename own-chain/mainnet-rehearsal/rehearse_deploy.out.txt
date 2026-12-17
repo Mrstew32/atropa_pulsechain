@@ -1,0 +1,16 @@
+host  0x765414e37D836d3EFDe7613d2C576D063A8340BE
+relay 0x15d34aaf54267db7d7c367839aaf71a00a2c6a65 (throwaway)
+fork block 28329150
+host LAU: 0x27A28FFb75CF6E92f54C10b2684f4A2d9767c38b | math library at 0xB680F0cc810317933F234f67EB6A9E923407f05D: 10162 bytes
+PKMinter creation code 33986 bytes
+[ok]   PKMinter(CHO) deployed 0x78eeaFC558bff7B99b41311E79801dc7821B1E80  gas 6563695  runtime 13956 bytes
+       PK token 0x64B15C23f3fEd88550c87d18c001a14DE75D3daE "PKI Tester" | Creator 0x765414e37D836d3EFDe7613d2C576D063A8340BE | host level 255 | runtime 7672 bytes
+[ok]   zmachine.yul deployed  gas 767851
+       at 0x7D6aAEaf34d1ae1FE795F8Ea55a8774AF407eB16  runtime 3203 bytes
+[ok]   CABSMarketMachine deployed 0xAf4f14682c231cd7eE44127E2c141A4ab207D3e7  gas 2143150  Type CABS_MARKET_MACHINE  runtime 8190 bytes
+[ok]   DuelGate (ours) deployed 0x5c20738f4905bd0fff2f79d1B5dab600f61aE953  gas 1814352  runtime 8143 bytes
+[ok]   escrow bound to the gate  gas 48679
+[ok]   PK token: host gives the relay level 5  gas 46892
+[ok]   PK token: host gives the gate level 5  gas 46880
+
+TOTAL gas for the host's setup: 11431499 | at today's mainnet gas price (699469.993604729 gwei) = 7995.990532422465958771 PLS

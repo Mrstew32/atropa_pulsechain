@@ -82,6 +82,7 @@ contract DuelGate {
         Duel storage d = duels[duelId];
         require(d.state == 0, "duel exists");
         require(opponent != address(0) && opponent != msg.sender, "bad opponent");
+        require(Mailbox._hu(msg.sender) >= 1, "register in this world's PK token first");   // ha() on the host's PK token
         require(amount > 0 && amount % 10 == 0, "bad stake");
         d.a = msg.sender; d.b = opponent; d.token = token; d.stake = amount; d.lockA = block.number; d.state = 1;
         d.tradeA = _intoEscrow(duelId, token, msg.sender, amount);
@@ -92,6 +93,7 @@ contract DuelGate {
         Duel storage d = duels[duelId];
         require(d.state == 1, "not joinable");
         require(msg.sender == d.b, "not the named opponent");
+        require(Mailbox._hu(msg.sender) >= 1, "register in this world's PK token first");   // ha() on the host's PK token
         d.state = 2;
         d.tradeB = _intoEscrow(duelId, d.token, msg.sender, d.stake);
     }
