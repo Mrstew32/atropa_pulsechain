@@ -1,0 +1,18 @@
+READ-ONLY check against PulseChain mainnet, 2026-12-17. Nothing was sent.
+
+Live YUE 0x424d379CFEe2b79b9D66bf9f94cC51AE0165554B
+  functions in the live bytecode that match the repo source: 34
+  selectors in the live bytecode with no match in the repo source: none
+  Origin: 0x765414e37D836d3EFDe7613d2C576D063A8340BE
+  that wallet is an owner of the YUE: false
+  Chan: 0xe250bf9729076B14A8399794B61C72d0F4AeFcd8
+  YUE token "KING STU": wallet holds 5892.0, the YUE contract itself holds 0.0
+
+Tokens held BY the YUE contract (explorer api.scan.pulsechain.com):
+  5.09   ILLINOIS   Illinois Coin        0x81A6923ca480FAda78CB15254c8D8Cc382D2fBC0  (no price listed)
+  0.1    qILLINOIS  Illinois Coin QING   0xD127839B83cBf537c29B7d268c135f745a0Da2E8  (no price listed)
+  0      CHOA       Dysnomia Chao        0x0f5a352fd4cA4850c2099C15B3600ff085B66197
+
+Withdraw path: CHAN.YueWithdraw -> YUE.Withdraw requires hasMint(token).
+hasMint checks selector 0x7a2dd71a ("Mint(address, uint256)" with a space);
+the real Mint(address,uint256) is 0x0f6798a5. See live_yue_probe.js and withdraw_test.log.
