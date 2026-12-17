@@ -126,6 +126,14 @@ Z-Machine and escrow, deploy our gate, bind, set relay and gate levels). Tested 
 mainnet copy; see `mainnet-setup/README.md`. The Z-Machine is not on mainnet: every address the repo and
 Clad's update name for it is empty there (`scripts/live_zmachine_check.js`).
 
+`mainnet-setup/relay.html` is the desk for running the market afterwards. The market creator wallet declares
+promises; the relay wallet accepts duels, reads both players' `Su` results from the chain, posts the result
+and sends the cut on. Rehearsed on a local mainnet copy (fork block 28331186) through five duels: a win, a
+forfeit, no moves, a move that could not be confirmed, and one never accepted. 44 checks passed
+(`mainnet-rehearsal/test_relay_page.out.txt`). Its reading code was also run read-only against real mainnet
+(`mainnet-rehearsal/relay_reads_on_mainnet.out.txt`). Rules, method and limits are in `mainnet-setup/README.md`.
+There is no player page yet.
+
 ## TSFI2 engine build (Linux, native)
 
 From `tsfi2-deepseek/`, with `-Werror` relaxed on the command line (no repo file edited):

@@ -1,0 +1,23 @@
+== first run, on the fresh local copy: both players join through the live contracts ==
+[ok]   Ann: LAU factory New  gas 10924576
+[ok]   Ann: sets a username  gas 160459
+[ok]   Ann: SEI.Start  gas 2856328
+[ok]   Ben: LAU factory New  gas 10924608
+[ok]   Ben: sets a username  gas 160459
+[ok]   Ben: SEI.Start  gas 2856328
+[ok]   host -> Ann's LAU: 0.02 qZu, 5 Fomalhaute, 1 Eris, 1 Fornax
+[ok]   host -> Ben's LAU: 0.03 qZu, 7 Fomalhaute, 1 Eris, 2 Fornax
+[ok]   host lends Ann 500 AFF for stakes (rehearsal only)  gas 52195
+[ok]   Ann registers in the market: ha()  gas 43477
+[ok]   host lends Ben 500 AFF for stakes (rehearsal only)  gas 52183
+[ok]   Ben registers in the market: ha()  gas 43477
+players: {"Ann":{"wallet":"0x70997970C51812dc3A010C7d01b50e0d17dc79C8","lau":"0xD9F3B993B761bF5B3e6E447a2356A2f08a4b3B78","yue":"0xaDe9E84705829BA2Aaf5eF67C519Be76f532780F"},"Ben":{"wallet":"0x3C44CdDdB6a900fa2b585dd299e03d12FA4293BC","lau":"0x16CED579604c2F4B165Bbc5Ea2Ef95B6ede7B15b","yue":"0x85c2B958F6b9212ef015a02e64Ce4c7B815896F5"}}
+
+== second run, same local copy, after the setup page built the market used for the final rehearsal: stake money and registration only ==
+[ok]   host -> Ann's LAU: 0.02 qZu, 5 Fomalhaute, 1 Eris, 1 Fornax
+[ok]   host -> Ben's LAU: 0.03 qZu, 7 Fomalhaute, 1 Eris, 2 Fornax
+[ok]   host lends Ann 500 AFF for stakes (rehearsal only)  gas 35095
+[ok]   Ann registers in the market: ha()  gas 43477
+[ok]   host lends Ben 500 AFF for stakes (rehearsal only)  gas 35083
+[ok]   Ben registers in the market: ha()  gas 43477
+players: {"Ann":{"wallet":"0x70997970C51812dc3A010C7d01b50e0d17dc79C8","lau":"0xD9F3B993B761bF5B3e6E447a2356A2f08a4b3B78","yue":"0xaDe9E84705829BA2Aaf5eF67C519Be76f532780F"},"Ben":{"wallet":"0x3C44CdDdB6a900fa2b585dd299e03d12FA4293BC","lau":"0x16CED579604c2F4B165Bbc5Ea2Ef95B6ede7B15b","yue":"0x85c2B958F6b9212ef015a02e64Ce4c7B815896F5"}}

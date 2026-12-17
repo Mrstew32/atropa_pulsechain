@@ -1,0 +1,20 @@
+{
+  "token": "0xeBb4f7DEDAd3608e09DEe587acAC0E1B94f8Cb52",
+  "name": "KING STU MARKET",
+  "symbol": "KSM",
+  "msg_token": "Token 0xeBb4f7DEDAd3608e09DEe587acAC0E1B94f8Cb52 - you are level 255. Tx 0xe929551fc59ae116cc82a658102cc7060240b6d07520abb7b9da22321c329d27",
+  "zmachine": "0xaAc06ADD50dDB93578E42F0A8Bbc3f56c98BdCA3",
+  "msg_zmachine": "Z-Machine 0xaAc06ADD50dDB93578E42F0A8Bbc3f56c98BdCA3. Tx 0x6cbc36b6745a5e6df4942ea06388511a54416a3afac6279f4f22ac16e5b77ac6",
+  "cabs": "0x319Dd3D04df2293cf39EfBe8d9588517B1156cf9",
+  "msg_cabs": "Escrow 0x319Dd3D04df2293cf39EfBe8d9588517B1156cf9. Tx 0x5e00b442f1ac3afbbf5c6b2a8933558a683cd44ea62378b98804e61580f136af",
+  "gate": "0x1f4Ec14E7e563bD60198Cc4ddEBe72E35f002880",
+  "timeout": "300",
+  "msg_gate": "Gate 0x1f4Ec14E7e563bD60198Cc4ddEBe72E35f002880, refund window 300 blocks. Tx 0x84308bc9a45948e75f05523640af30f2fdc50ada3a733a23514ddbbbd541d6c7",
+  "bound": true,
+  "msg_bound": "Escrow now reads results from the gate. Tx 0xe7fd3a3f2e6bfdf629aa077ba52fb5aa2c64f10b7edb55fa37e2dda68605a623",
+  "relay": "0x15d34AAf54267DB7D7c367839AAf71A00a2C6A65",
+  "relayLevel": true,
+  "msg_relayLevel": "Relay 0x15d34AAf54267DB7D7c367839AAf71A00a2C6A65 is level 5. Tx 0x17d70be95c7c9a3ccf9938935b5554813d2189853556c6ee98f1f55cbc5989c3",
+  "gateLevel": true,
+  "msg_gateLevel": "Gate is level 5. Tx 0xa1ce10a280e07b2e3ae8282c8ac3a8e92feeb078a384eccdcbe6557953372dc2"
+}

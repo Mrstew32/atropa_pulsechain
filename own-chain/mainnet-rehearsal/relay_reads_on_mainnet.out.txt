@@ -1,0 +1,8 @@
+addresses the page found by walking the dev's contracts: CHAN 0xe250bf9729076B14A8399794B61C72d0F4AeFcd8 | Fomalhaute 0x7aE73C498A308247BE73688c09c96B3fd06dDB84 | Eris 0xE843765114992e18061498aeD708537cE9d924FA
+[PASS] public RPC is PulseChain mainnet (369)
+[PASS] first-block search works on old state: the dev's PKMinter first exists in block 26657637
+[PASS] move search finds the real Su transaction in block 28295216: 0x4ebf0f8530fa7a29334f253b9b0571c1165fdb2c8f31fa5ee0e41875b0cfe169
+[PASS] over a 3,050-block window the search returns that wallet's first Su in that room: block 28295216 (the same one)
+[PASS] a Su in a different room is not counted
+[PASS] score of that real move: Charge 1 - replay confirmed against what the chain stored: true
+RESULT: all passed

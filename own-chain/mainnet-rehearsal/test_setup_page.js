@@ -15,7 +15,7 @@ const shim = (host) => { window.ethereum = { isRehearsal: true, on() {}, removeL
   const ctx = await browser.newContext({ viewport: { width: 900, height: 1200 }, deviceScaleFactor: 2 }); const page = await ctx.newPage(); page.on("pageerror", e => errors.push(String(e))); page.on("console", m => { if (m.type() === "error") errors.push(m.text()); });
   await page.exposeFunction("__rpc", rpc); await page.addInitScript(shim, HOST); await page.goto(PAGE + "?rehearsal=1");
   console.log("B) before connecting: step buttons enabled:", await page.locator("ol.steps button:not([disabled])").count());
-  await page.fill("#name", "KING STU MARKET"); await page.fill("#symbol", "KSM"); await page.fill("#timeout", "8640");
+  await page.fill("#name", "KING STU MARKET"); await page.fill("#symbol", "KSM"); await page.fill("#timeout", process.env.REFUND_WINDOW || "8640");
   await page.click("#connect"); await page.waitForSelector("#pre.ok", { timeout: 60000 }); console.log("   connect ->", await page.textContent("#pre"));
   // relay left empty on purpose first: step 6 must refuse
   const g0 = BigInt((await rpc("eth_getBlockByNumber", ["latest", false])).result.number);
