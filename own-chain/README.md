@@ -66,7 +66,11 @@ Yul files: `solc --strict-assembly --evm-version shanghai` as in the dev's scrip
   `notes/bridge_harness/fix_else.py` is the syntax-only rewrite used for an earlier local test.
 - `World._cauda` is never written, so GWAT and the WAR rewards stay dead even with World in place.
 - Only CHEON and CHOA match mainnet bytecode; the rest of the tower in this repo is a later revision.
-- Minted VITUS lands in the player's YUE; withdrawing it is untested.
+- **YUE withdrawal does not work for any real token** (`logs/withdraw_test.log`). `YUE.Withdraw` requires
+  `hasMint(token)`, which looks for a function named `Mint(address, uint256)` with a space (selector
+  `0x7a2dd71a`; the real one is `0x0f6798a5`). No token has it, so every withdrawal reverts
+  `OnlyGameTokens`. The live mainnet YUE bytecode has the same selector. VITUS minted by `Code()` stays
+  in the player's YUE. `LAU.Withdraw` does work for the LAU's owner.
 
 ## Scripts
 
