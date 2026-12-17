@@ -1,0 +1,18 @@
+READ-ONLY check against PulseChain mainnet, 2026-12-17 (view calls; nothing was sent).
+Script: live_room_stock.js
+
+token        | wallet                  | LAU         | KING STU QING room | Zurich room (qZu)
+Eris         | 11935.12447661213305369 | 0.00025861  | 0                  | 0.009615671152389951
+Fornax       | 2050.0                  | 0.00953468  | 0                  | 14.002860405908228726
+Fomalhaute   | 4728.179852109528630263 | 0.00953468  | 0                  | 0.002860405908228726
+CHO          | 143.784878819127026154  | 0.00953468  | 0                  | 0.003813875908228726
+KING STU     | 5892.0                  | 0           | 0                  | 0
+
+KING STU QING room: room-token supply 3182, all 3182 held by the room itself, Entropy 231515256883518
+  GetMarketRate for Eris, Fornax, Fomalhaute, CHO, KING STU: all 0 (room token cannot be bought with any of them)
+Zurich room: room-token supply 547, 446.962745641581779818 held by the room itself, Entropy 258612290046862
+  GetMarketRate for the same five tokens: all 0
+
+Source: a visitor's Charge reads Eris held by the room (QI.ReactWaat), the visitor's own room-token balance in
+their own LAU (MAI.React), and the visitor's own Fomalhaute in their own LAU (XIA.Charge). The host's wallet is not read.
+Room tokens leave the room only through Purchase (needs a market rate; AddMarketRate is onlyOwners) or Withdraw (onlyOwners).
