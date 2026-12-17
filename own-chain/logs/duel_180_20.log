@@ -1,0 +1,39 @@
+gate (ours): 0x4A425525a8823301C5d8b660517e9402e32BA44F | escrow (dev): 0x1291Be112d480055DaFd8a610b7d1e203891C274 | PK mailbox (dev): 0x7046717d32AfcA450DC5D6e75724D4282DFAd16E
+[ok] escrow bound to the gate (owner)
+[ok] PK mailbox: owner grants the gate level 5
+
+STEP 1  stakes
+[ok] Ann approves + stakes 100 AFF
+[ok] Ben approves + stakes 100 AFF
+   pot: escrow holds 200.0 AFF | gate holds 0.0 | PK token holds 0.0
+STEP 2  promise
+[ok] owner (level 255) records on the PK token: ho(gate, 180)
+   promise on record: pot pays 180.0 to the winner
+[ok] relay (level 5) accepts the duel
+STEP 3  engine result
+   TSFI2 queue record DUEL2: winner LAU 0x3Ca8f9C04c7e3E1624Ac2008F92f6F366A869444, score 7 to 3
+   break-condition checks:
+[blocked] Ben posts his own result -> not an approved relay
+[blocked] Ann posts her own win -> not an approved relay
+[blocked] outsider posts a result -> not an approved relay
+[blocked] outsider writes into the PK mailbox -> FuckOff(0x9965507D1a55bcC2695C58ba16FB37d819B0A4dc)
+[blocked] relay posts a pay figure of 200 -> pay figure does not match the promise
+[blocked] relay names a LAU that did not stake -> LAU is not one of the two who staked
+[blocked] Ben pulls his stake back early -> Escrow lock period active
+[blocked] outsider settles the escrow directly -> false
+STEP 4  relay posts the result to the PK mailbox;  STEP 5  checks;  STEP 6  payout
+[ok] relay: post(result)
+   TTDATA: {"game":"world-duel","player":"Ann","lau":"0x3Ca8f9C04c7e3E1624Ac2008F92f6F366A869444","score":[7,3],"outcome":"win","pay":{"token":"AFF","amount":"180"}}
+[ok] relay hands the 20 cut to the owner
+[blocked] relay posts the same duel again -> duel not open
+
+RESULT
+ Ann       +80.0 AFF
+ Ben       -100.0 AFF
+ owner     +20.0 AFF
+ relay     +0.0 AFF
+ escrow    +0.0 AFF
+ gate      +0.0 AFF
+ PK token  +0.0 AFF
+ Ann received 180.0 from the pot. Cut 20.0 = 10% of the pot. Escrow's own fee ledger (account 2200): 30.0 total to date.
+ cheating attempts blocked: 9/9

@@ -1,0 +1,32 @@
+===============================================================
+STARTING INTEGRATED Z-MACHINE & WINCHESTER_MQ ROUTING TEST
+===============================================================
+Using Signer: 0xf39Fd6e51aad88F6F4ce6aB8827279cffFb92266
+Compiling and deploying WinchesterMQ controller...
+WinchesterMQ deployed at: 0x7969c5eD335650692Bc04293B07F5BF2e7A673C0
+Deploying MQ Virtual Disk Cartridge (LUN 1)...
+Compiling and deploying Z-Machine contract...
+Z-Machine deployed at: 0xc351628EB244ec633d5f21fBD6621e1a683B1181
+Compiling and deploying Z-Machine Parser contract...
+Z-Machine Parser deployed at: 0xFD471836031dc5108809D173A067e8486B9047A3
+Binding Parser address to Z-Machine...
+Parser address bound successfully.
+Simulating SASI Host selection & Write handshake to LUN 1, Sector 0 (Inbox)...
+Streaming 256-byte transaction payload containing command 'look'...
+SASI Write transaction complete.
+
+--- Daemon Processing Simulation ---
+Daemon read message magic: "MSGQ"
+Daemon extracted Z-Machine command: "look"
+Daemon executing Z-Machine parseCommand via contract call...
+Z-Machine returned output: "[ZMM] No contract bound to this room.
+
+[NPC] Active Process Card2 standing here."
+Daemon preparing Outbox message sector for player...
+Outbox write transaction complete.
+
+===============================================================
+SUCCESS: Player Outbox Sector read output: "[ZMM] No contract bound to this room.
+
+[NPC] Active Process Card2 standing here."
+===============================================================

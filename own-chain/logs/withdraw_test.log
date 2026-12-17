@@ -1,0 +1,35 @@
+== 1. LAU withdrawal (player pulls a token out of their own LAU) ==
+ LAU.Withdraw(Fornax, 1.0) by its owner: OK  gas=168330
+   LAU Fornax 1.0 -> 0.0 | wallet 0.0 -> 1.0
+   stranger calling LAU.Withdraw: blocked -> OwnableUnauthorizedAccount(0x9965507D1a55bcC2695C58ba16FB37d
+
+== 2. VITUS out of the player's YUE ==
+ VITUS in YUE: 18281 wei | YUE.hasMint(VITUS): false | VITUS is a CHAN owner: true
+[sim REVERT] VITUS.Withdraw(all) before opting in: PlayerMustOptIn(0x70997970C51812dc3A010C7d01b50e0d17dc79C8, 0x712516e61C8B383dF4A63CFe83d7701Bce54B03e, 0x212fdfCfCC22db97DeB3AC3260414909282BB4EE)
+ failing path:
+  VITUS.Withdraw(uint256)  <== execution reverted PlayerMustOptIn(0x70997970C51812dc3A010C7d01b50e0d17dc79C8, 0x712516e61C8B383dF4A63CFe83d7701Bce54B03e, 0x212fdfCfCC22db97DeB3AC3260414909282BB4EE)
+    CHAN.YueWithdraw(address,address,address,uint256)  <== execution reverted PlayerMustOptIn(0x70997970C51812dc3A010C7d01b50e0d17dc79C8, 0x712516e61C8B383dF4A63CFe83d7701Bce54B03e, 0x212fdfCfCC22db97DeB3AC3260414909282BB4EE)
+ player: CHAN.OptIn(VITUS, true) done; OptedIn: true
+[sim REVERT] VITUS.Withdraw(all) after opting in: OnlyGameTokens(0x212fdfCfCC22db97DeB3AC3260414909282BB4EE)
+ failing path:
+  VITUS.Withdraw(uint256)  <== execution reverted OnlyGameTokens(0x212fdfCfCC22db97DeB3AC3260414909282BB4EE)
+    CHAN.YueWithdraw(address,address,address,uint256)  <== execution reverted OnlyGameTokens(0x212fdfCfCC22db97DeB3AC3260414909282BB4EE)
+      PlayerYUE.Withdraw(address,address,uint256)  <== execution reverted OnlyGameTokens(0x212fdfCfCC22db97DeB3AC3260414909282BB4EE)
+        VITUS.0x7a2dd71a  <== execution reverted (empty revert data)
+
+== 3. other tokens out of the YUE (the YUE's own token, CHEON) ==
+   YUE token: YUE holds 0.0 | hasMint: false
+   CHEON: YUE holds 0.0 | hasMint: false
+   CHO: YUE holds 0.0 | hasMint: false
+[sim REVERT] CHAN.YueWithdraw(YUE, CHEON, player, 1 wei) by the chain owner, player opted in: OnlyGameTokens(0x09635F643e140090A9A8Dcd712eD6285858ceBef)
+ failing path:
+  CHAN.YueWithdraw(address,address,address,uint256)  <== execution reverted OnlyGameTokens(0x09635F643e140090A9A8Dcd712eD6285858ceBef)
+    PlayerYUE.Withdraw(address,address,uint256)  <== execution reverted OnlyGameTokens(0x09635F643e140090A9A8Dcd712eD6285858ceBef)
+      CHEON.0x7a2dd71a  <== execution reverted (empty revert data)
+[sim REVERT] CHAN.YueWithdraw(YUE, VITUS, player, 1 wei) by the chain owner, player opted in: OnlyGameTokens(0x212fdfCfCC22db97DeB3AC3260414909282BB4EE)
+ failing path:
+  CHAN.YueWithdraw(address,address,address,uint256)  <== execution reverted OnlyGameTokens(0x212fdfCfCC22db97DeB3AC3260414909282BB4EE)
+    PlayerYUE.Withdraw(address,address,uint256)  <== execution reverted OnlyGameTokens(0x212fdfCfCC22db97DeB3AC3260414909282BB4EE)
+      VITUS.0x7a2dd71a  <== execution reverted (empty revert data)
+
+(rolled back: true )

@@ -1,0 +1,51 @@
+operator: 0xf39Fd6e51aad88F6F4ce6aB8827279cffFb92266 | player: 0x70997970C51812dc3A010C7d01b50e0d17dc79C8
+snapshot id: 0x0
+
+== power tokens on our chain (operator's origin mints) ==
+ Fornax     0x75537828f2ce51be7289709686A69CbFDbB714F1  SHIO     operator=8.0  supply=14.0
+ Fomalhaute 0xE451980132E65465d0a498c53f0b5227326Dd73F  SHIO     operator=340.0  supply=352.0
+ Eris       0x5392A33F7F677f59e833FEBF4016cDDD88fF9E67  SHIO     operator=257.0  supply=265.0
+ Tethys     0x9A676e781A523b5d0C0e43731313A708CB607508  CHO      operator=3456.0  supply=3463.0
+ Tethys==CHO: true | Zuo(Phobos) QING: 0x2b961E3959b79326A8e7F64Ef0d2d825707669b5 == VOID_QING: true
+ QING own-token held by QING: 3304.0 | QING.Entropy: 54701191896385
+
+== player onboarding (all standard public entry points) ==
+[tx OK ] LAUFactory.New (player)  gas=10588090  logs=82
+[tx OK ] LAU.Username("PlayerOne")  gas=184759  logs=6
+[tx OK ] CHO.Enter(LAU) (player)  gas=500359  logs=6
+[tx OK ] player deploys own YUE -> 0x712516e61C8B383dF4A63CFe83d7701Bce54B03e
+[tx OK ] YUE.addOwner(CHAN) (player; mirrors SEI.Start)  gas=47869  logs=1
+[tx OK ] CHAN.AddYue(player, YUE) (operator)  gas=62309  logs=1
+ YUE owners -> player: true CHAN: true RING: false SEI: false
+ CHAN.Yan(player): 0x712516e61C8B383dF4A63CFe83d7701Bce54B03e | player YUE balance: 8810.0
+
+== funding (operator's own origin mints -> the player) ==
+[tx OK ] Fomalhaute 1 -> player LAU  gas=51536  logs=1
+[tx OK ] Fornax 1 -> player LAU  gas=51536  logs=1
+[tx OK ] CHO 1 -> player wallet  gas=51574  logs=1
+[tx OK ] CHO 1 -> Zuo QING (sets Dione)  gas=51574  logs=1
+[tx OK ] CHO.AddContractOwner(QING, operator)  gas=53876  logs=1
+[tx OK ] QING.Withdraw(QING token, prime wei) (operator)  gas=265922  logs=6
+[tx OK ] QING token (prime wei) -> player wallet  gas=46842  logs=1
+
+== the Code() path, simulated from the player ==
+ Waat: 233150864274095429962987854734321104669748139625256883503992542935364631816 | MAP.GetQing(Waat)==QING: true | Compliment: -2823302433890126481922884768621248619497418732417373885096009274813785616 -483042119410322808944028057526559756980300200431244506039697451940977003
+[sim OK] CHEON.Su(QING)
+   Su -> Charge 1 Hypobar 0 Epibar 2634
+[sim OK] RING.Eta()
+   Eta -> Phoebe 18281 Iota 760836479034694896 Chao 1 Charge 1
+[sim OK] META.Beat(Waat)
+   Beat -> Dione 18281 Charge 0 Deimos 808653337662311563 Yeo 0
+[sim OK] WORLD.Code(lat,lon,QING)
+
+== the real transaction ==
+[tx OK ] WORLD.Code(lat,lon,QING) (player)  gas=2913380  logs=113
+ tx: 0xf3a2dacfe90de13c296f0dc9e22d0436dc215b098c5c2230434e57d7e5e01eb5 block: 51
+ VITUS.balanceOf(player YUE): 0 -> 18281 wei   (minted 18281)
+ VITUS.totalSupply:           2012909580360389966772697473 -> 2012909580360389966772715754
+ WORLD.Bun(lat,lon,QING):     0 -> 0
+ WORLD.Buzz(lat,YUE,QING):    0 -> 808653337662311563
+ YUE.Bar(QING): Hypobar 0  Epibar 4175
+   VITUS Transfer 0x0000000000000000000000000000000000000000 -> 0x712516e61C8B383dF4A63CFe83d7701Bce54B03e  18281 wei
+
+RESULT: PASS - Code() minted VITUS to the player's YUE on our chain.

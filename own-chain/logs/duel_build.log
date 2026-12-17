@@ -1,0 +1,77 @@
+owner 0xf39Fd6e51aad88F6F4ce6aB8827279cffFb92266
+Ann   0x70997970C51812dc3A010C7d01b50e0d17dc79C8
+Ben   0x3C44CdDdB6a900fa2b585dd299e03d12FA4293BC
+relay 0x15d34AAf54267DB7D7c367839AAf71A00a2C6A65
+other 0x9965507D1a55bcC2695C58ba16FB37d819B0A4dc
+
+== 1. mailbox prerequisites ==
+ math library placed at 0xB680F0cc810317933F234f67EB6A9E923407f05D: clone of our VMREQ (8813 bytes, 18 storage slots); Random() -> 103436778021555
+[tx OK ] PKMinter(CHO) deployed 0x809d550fca64d94Bd9F66E60752A544199cfAC3D  gas=6523606
+ mailbox token (MRPK) 0x7046717d32AfcA450DC5D6e75724D4282DFAd16E  name="PKI Tester"  Creator=0xf39Fd6e51aad88F6F4ce6aB8827279cffFb92266  owner level=255  Parent LAU=0x8dAF17A20c9DBA35f005b6324F493785D239719d
+
+== 2. escrow + game contracts ==
+[tx OK ] zmachine.yul deployed 0x4c5859f0F772848b2D91F1D83E2Fe57935348029
+[tx OK ] CABSMarketMachine deployed 0x1291Be112d480055DaFd8a610b7d1e203891C274  Type=CABS_MARKET_MACHINE
+[tx OK ] DuelGate (ours) deployed 0x5f3f1dBD7B74C6B46e8c44f98792A1dAf8d69154
+[tx OK ] CABS.setBoundAddresses(folklore=0, zmachine=DuelGate) (owner)  gas=48691
+[tx OK ] mailbox.hu(relay, 5) (owner grants relay level)  gas=46892
+[tx OK ] mailbox.hu(DuelGate, 5) (so the gate can forward results)  gas=46892
+ JSON results start with bytes 0x7b22....; collides with a mailbox function selector: false
+
+== 3. players ==
+[tx OK ] Ben: LAUFactory.New  gas=10588207
+[tx OK ] Ben: LAU.Username("Ben")  gas=184687
+[tx OK ] Ben: CHO.Enter(LAU)  gas=500359
+ Ann LAU 0x3Ca8f9C04c7e3E1624Ac2008F92f6F366A869444 (the player who ran Code())
+ Ben LAU 0x7e2d5FCC5E02cBF2b9f860052C0226104E23F9c7
+ genesis allocation on OUR chain: Ann 1000.0 , Ben 1000.0 (not mainnet AFF; no market value)
+
+== 4. the duel (stake 100 each) ==
+[tx OK ] STEP 2  owner records the promise: mailbox.ho(DuelGate, 190)  gas=69529
+   promise #0 on record: 190.0
+[tx OK ] STEP 1a Ann approves escrow  gas=46953
+[tx OK ] STEP 1a Ann stakes 100 (pays Ben if Ann loses)  gas=333247
+[tx OK ] STEP 1b Ben approves escrow  gas=46953
+[tx OK ] STEP 1b Ben stakes 100 (pays Ann if Ben loses)  gas=281959
+   escrow now holds 200.0 AFF; CABS account 1200 (escrow) = 200.0; mailbox token holds 0.0 AFF
+   -- break-condition checks before the duel is opened --
+[blocked] Ben tries to open the duel himself  ->  not an approved relay
+[blocked] outsider tries to open the duel  ->  not an approved relay
+[tx OK ] relay opens the duel: DuelGate.open (checks both stakes + the promise)  gas=342207
+STEP 3  engine record on the TSFI2 queue (key DUEL1): {"w":"0x3Ca8f9C04c7e3E1624Ac2008F92f6F366A869444","s":[7,3]}
+   -- break-condition checks before the relay posts --
+[blocked] Ben posts his own result (claims Ben won)  ->  not an approved relay
+[tx OK ]    (Ben self-registers in the mailbox: ha() gives level 1)  gas=43477
+[blocked] Ben posts again with mailbox level 1  ->  not an approved relay
+[blocked] Ann posts her own (true) win  ->  not an approved relay
+[blocked] outsider posts a result  ->  not an approved relay
+[blocked] outsider writes straight into the mailbox  ->  FuckOff(0x9965507D1a55bcC2695C58ba16FB37d819B0A4dc)
+[blocked] Ben tries to give himself relay level: hu(Ben, 5)  ->  FuckOff(address)
+[blocked] relay posts a pay figure that differs from the promise (200)  ->  pay figure does not match the promise
+[blocked] relay names a LAU that did not stake  ->  LAU is not one of the two who staked
+[blocked] Ben refunds his stake early  ->  Escrow lock period active
+[blocked] outsider calls escrow.evaluateAndSettle directly -> returns false (no payout)
+[tx OK ] STEP 4+5+6  relay posts the result; gate checks; escrow pays  gas=199834
+   TTDATA event from the mailbox: {"game":"world-duel","duel":"1","player":"PlayerOne","lau":"0x3Ca8f9C04c7e3E1624Ac2008F92f6F366A869444","score":[7,3],"outcome":"win","pay":{"token":"AFF","amount":"190"}}
+   EscrowSettled: trade 2 -> 0x70997970C51812dc3A010C7d01b50e0d17dc79C8  paid 90.0  fee 10.0
+[blocked] relay posts the same duel a second time  ->  duel not open
+[blocked] Ann refunds her own stake before the timeout  ->  Escrow lock period active
+[tx OK ] (after 60 blocks) Ann takes her own untouched stake back: escrow.refundEscrow  gas=50550
+
+== 5. result ==
+ Ann       1000.0 ->   1090.0 AFF   (+90.0)
+ Ben       1000.0 ->    900.0 AFF   (-100.0)
+ relay        0.0 ->     10.0 AFF   (+10.0)
+ escrow       0.0 ->      0.0 AFF   (+0.0)
+ owner        0.0 ->      0.0 AFF   (+0.0)
+ mailbox token AFF balance: 0.0   CABS accounts: 1200 escrow=0.0  2200 accrued diyat=10.0
+ outcome on record: Ann=1 (1=won)  Ben=2 (2=lost)
+ break-condition attempts blocked: 14/14
+
+== 6. the dev's Z-Machine as-is (evidence for break condition 1) ==
+[tx OK ] outsider: zmachine.bindTokenAddress(50, AFF)  (no access check in the contract)  gas=43985
+[tx OK ] outsider: zmachine.uploadRomChunk(0, 32 bytes)  (no access check)  gas=66077
+   zmachine.getObjectProperty(50, 31, Ann) now reads Ann's AFF balance: 1090.0
+   same read through DuelGate (ids below 2^128 are forwarded): 1090.0
+
+RESULT: PASS - duel settled through the dev's escrow; every break-condition attempt was blocked.
