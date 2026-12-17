@@ -1,0 +1,17 @@
+15664938 decodeZString(uint256)
+1facf0c7 executeTokenPayment(address,address,uint256)
+2e0bc27a getRoomDna(?) — not found with common types
+50e819a9 executeTokenReward(address,address,uint256)
+51150e21 bindTokenAddress(uint256,address)
+5d5517bf getVectorScene(uint256)
+7e1ef7e9 bindParserAddress(address)
+b23e800d bindRoomDna(?) — not found with common types
+b4c9ac9b createRoom(uint256,bytes,uint256)
+d4115e5b crossoverRoomDna(?) — not found with common types
+e3bee5ab bindFolkloreAddress(address)
+e68d22f6 decryptInvisiclue(address,address,uint256)
+ee1db5af triggerZ6Sound(address,uint256,uint256)
+f1ba03f9 parseCommand(address,bytes)
+f5a83724 uploadRomChunk(uint256,bytes)
+ffb51b58 getObjectProperty(uint256,uint256,address)
+setup.html Z-Machine bytecode == zmachine.yul @ d25f529db (what sat at 0xcF77 and 0x3867): True (3220 bytes)

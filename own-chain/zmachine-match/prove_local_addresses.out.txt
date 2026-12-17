@@ -1,0 +1,5 @@
+Void feed (zmachine.html): 0xc3e53f4d16ae77db1c982e75a937b9f60fe63690 = contract #31 made by local test account 0 (0xf39Fd6e51aad88F6F4ce6aB8827279cffFb92266)
+zmachine (deployed_addresses_localhost.json): 0x386758f9cb9d24946fc33a194535176af7f9547d = contract #5836 made by local test account 0 (0xf39Fd6e51aad88F6F4ce6aB8827279cffFb92266)
+zmachineParser (deployed_addresses_localhost.json): 0xd6d5f47be1f2d427857e8d4835774d0e8c5e96be = contract #5837 made by local test account 0 (0xf39Fd6e51aad88F6F4ce6aB8827279cffFb92266)
+zmachine fallback (datamost.js): 0x023c5a87bfcc061a6c7810d081d65a3b276d689f = not a plain create from the 20 test accounts (nonce < 20000)
+zmachine fallback (ledger.html): 0xcf77747751a078ad59247d6ccf4415c98e3739f5 = not a plain create from the 20 test accounts (nonce < 20000)

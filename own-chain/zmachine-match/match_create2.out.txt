@@ -1,0 +1,4 @@
+52 distinct bytecodes
+MATCH 0xcF77 (ledger.html) = zmachine built from d25f529db/solc-0.8.21, d25f529db/solc-0.8.22, d25f529db/solc-0.8.23, d25f529db/solc-0.8.24, d25f529db/solc-0.8.25, d25f529db/solc-0.8.26, d25f529db/solc-0.8.27, d25f529db/solc-0.8.28, d25f529db/solc-0.8.29, d25f529db/solc-0.8.30, d25f529db/solc-0.8.31 | factory 0x5FbDB2315678afecb367f032d93F642f64180aa3 (contract #0 of test account 0)
+MATCH 0x023C (datamost.js) = zmachine built from 10986b258/solc-0.8.21, 10986b258/solc-0.8.22, 10986b258/solc-0.8.23, 10986b258/solc-0.8.24, 10986b258/solc-0.8.25, 10986b258/solc-0.8.26, 10986b258/solc-0.8.27, 10986b258/solc-0.8.28, 10986b258/solc-0.8.29, 10986b258/solc-0.8.30, 10986b258/solc-0.8.31 | factory 0x142a7D8c6578b9cae5ce3426d00bc119C3441A92 (contract #3836 of test account 0)
+done, matches: 2

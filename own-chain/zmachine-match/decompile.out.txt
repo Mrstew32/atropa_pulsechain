@@ -1,0 +1,59 @@
+
+== 0x023C5a87…689f (datamost.js): zmachine.yul @ 10986b258, runtime 23991 bytes, constructor sstore {0: 'CALLER'}
+   same bytes as git today: False (today 3203 bytes); functions only today: ['7e1ef7e9', 'e3bee5ab']; functions only here: []
+   15664938 decodeZString          (uint256) payable    name+args hash to selector: True
+   1facf0c7 executeTokenPayment    (address,uint256,uint256) payable    name+args hash to selector: False
+   2e0bc27a getRoomDna             (uint256) payable    name+args hash to selector: False
+   50e819a9 executeTokenReward     (address,uint256,uint256) payable    name+args hash to selector: False
+   51150e21 bindTokenAddress       (uint256,uint256) payable    name+args hash to selector: False
+   5d5517bf getVectorScene         (uint256) payable    name+args hash to selector: True
+   b23e800d bindRoomDna            (uint256,bytes) payable    name+args hash to selector: False
+   b4c9ac9b createRoom             (uint256,bytes,uint256) payable    name+args hash to selector: True
+   d4115e5b crossoverRoomDna       (uint256,uint256,uint256,uint256) payable    name+args hash to selector: False
+   e68d22f6 decryptInvisiclue      (address,uint256) payable    name+args hash to selector: False
+   ee1db5af triggerZ6Sound         (address,uint256,uint256) payable    name+args hash to selector: True
+   f1ba03f9 parseCommand           (uint256,uint256,uint256,uint256) payable    name+args hash to selector: False
+   f5a83724 uploadRomChunk         (uint256,uint256) payable    name+args hash to selector: False
+   ffb51b58 getObjectProperty      (uint256,uint256,uint256) payable    name+args hash to selector: False
+
+== 0xcF777477…39f5 (ledger.html): zmachine.yul @ d25f529db, runtime 3203 bytes, constructor sstore {0: 'CALLER'}
+   same bytes as git today: True (today 3203 bytes); functions only today: []; functions only here: []
+   15664938 decodeZString          (uint256) payable    name+args hash to selector: True
+   1facf0c7 executeTokenPayment    (address,uint256,uint256) payable    name+args hash to selector: False
+   2e0bc27a getRoomDna             (uint256) payable    name+args hash to selector: False
+   50e819a9 executeTokenReward     (address,uint256,uint256) payable    name+args hash to selector: False
+   51150e21 bindTokenAddress       (uint256,uint256) payable    name+args hash to selector: False
+   5d5517bf getVectorScene         (uint256) payable    name+args hash to selector: True
+   7e1ef7e9 bindParserAddress      (uint256) payable    name+args hash to selector: False
+   b23e800d bindRoomDna            (uint256,bytes) payable    name+args hash to selector: False
+   b4c9ac9b createRoom             (uint256,bytes,uint256) payable    name+args hash to selector: True
+   d4115e5b crossoverRoomDna       (uint256,uint256,uint256,uint256) payable    name+args hash to selector: False
+   e3bee5ab bindFolkloreAddress    (uint256) payable    name+args hash to selector: False
+   e68d22f6 decryptInvisiclue      (address,uint256) payable    name+args hash to selector: False
+   ee1db5af triggerZ6Sound         (address,uint256,uint256) payable    name+args hash to selector: True
+   f1ba03f9 parseCommand           () payable    name+args hash to selector: False
+   f5a83724 uploadRomChunk         (uint256,uint256) payable    name+args hash to selector: False
+   ffb51b58 getObjectProperty      (uint256,uint256,uint256) payable    name+args hash to selector: False
+
+== 0x386758F9…547d (localhost json): zmachine.yul @ d25f529db, runtime 3203 bytes, constructor sstore {0: 'CALLER'}
+   same bytes as git today: True (today 3203 bytes); functions only today: []; functions only here: []
+   15664938 decodeZString          (uint256) payable    name+args hash to selector: True
+   1facf0c7 executeTokenPayment    (address,uint256,uint256) payable    name+args hash to selector: False
+   2e0bc27a getRoomDna             (uint256) payable    name+args hash to selector: False
+   50e819a9 executeTokenReward     (address,uint256,uint256) payable    name+args hash to selector: False
+   51150e21 bindTokenAddress       (uint256,uint256) payable    name+args hash to selector: False
+   5d5517bf getVectorScene         (uint256) payable    name+args hash to selector: True
+   7e1ef7e9 bindParserAddress      (uint256) payable    name+args hash to selector: False
+   b23e800d bindRoomDna            (uint256,bytes) payable    name+args hash to selector: False
+   b4c9ac9b createRoom             (uint256,bytes,uint256) payable    name+args hash to selector: True
+   d4115e5b crossoverRoomDna       (uint256,uint256,uint256,uint256) payable    name+args hash to selector: False
+   e3bee5ab bindFolkloreAddress    (uint256) payable    name+args hash to selector: False
+   e68d22f6 decryptInvisiclue      (address,uint256) payable    name+args hash to selector: False
+   ee1db5af triggerZ6Sound         (address,uint256,uint256) payable    name+args hash to selector: True
+   f1ba03f9 parseCommand           () payable    name+args hash to selector: False
+   f5a83724 uploadRomChunk         (uint256,uint256) payable    name+args hash to selector: False
+   ffb51b58 getObjectProperty      (uint256,uint256,uint256) payable    name+args hash to selector: False
+
+== 0xD6D5f47b…96Be (localhost json): zmachineParser.yul @ 8ec83cdac, runtime 25535 bytes, constructor sstore {0: 'CALLER'}
+   same bytes as git today: True (today 25535 bytes); functions only today: []; functions only here: []
+   f1ba03f9 parseCommand           (uint256,uint256,uint256,uint256) payable    name+args hash to selector: False

@@ -1,0 +1,500 @@
+{
+ "0x023C5a87\u2026689f (datamost.js)": {
+  "source": "solidity/bin/zmachine.yul at 10986b258",
+  "runtime_bytes": 23991,
+  "constructor_stores": {
+   "0": "CALLER"
+  },
+  "identical_to_git_today": false,
+  "git_today_runtime_bytes": 3203,
+  "functions": [
+   {
+    "selector": "15664938",
+    "name": "decodeZString",
+    "arguments": "uint256",
+    "mutability": "payable",
+    "name_proven": true
+   },
+   {
+    "selector": "1facf0c7",
+    "name": "executeTokenPayment",
+    "arguments": "address,uint256,uint256",
+    "mutability": "payable",
+    "name_proven": false
+   },
+   {
+    "selector": "2e0bc27a",
+    "name": "getRoomDna",
+    "arguments": "uint256",
+    "mutability": "payable",
+    "name_proven": false
+   },
+   {
+    "selector": "50e819a9",
+    "name": "executeTokenReward",
+    "arguments": "address,uint256,uint256",
+    "mutability": "payable",
+    "name_proven": false
+   },
+   {
+    "selector": "51150e21",
+    "name": "bindTokenAddress",
+    "arguments": "uint256,uint256",
+    "mutability": "payable",
+    "name_proven": false
+   },
+   {
+    "selector": "5d5517bf",
+    "name": "getVectorScene",
+    "arguments": "uint256",
+    "mutability": "payable",
+    "name_proven": true
+   },
+   {
+    "selector": "b23e800d",
+    "name": "bindRoomDna",
+    "arguments": "uint256,bytes",
+    "mutability": "payable",
+    "name_proven": false
+   },
+   {
+    "selector": "b4c9ac9b",
+    "name": "createRoom",
+    "arguments": "uint256,bytes,uint256",
+    "mutability": "payable",
+    "name_proven": true
+   },
+   {
+    "selector": "d4115e5b",
+    "name": "crossoverRoomDna",
+    "arguments": "uint256,uint256,uint256,uint256",
+    "mutability": "payable",
+    "name_proven": false
+   },
+   {
+    "selector": "e68d22f6",
+    "name": "decryptInvisiclue",
+    "arguments": "address,uint256",
+    "mutability": "payable",
+    "name_proven": false
+   },
+   {
+    "selector": "ee1db5af",
+    "name": "triggerZ6Sound",
+    "arguments": "address,uint256,uint256",
+    "mutability": "payable",
+    "name_proven": true
+   },
+   {
+    "selector": "f1ba03f9",
+    "name": "parseCommand",
+    "arguments": "uint256,uint256,uint256,uint256",
+    "mutability": "payable",
+    "name_proven": false
+   },
+   {
+    "selector": "f5a83724",
+    "name": "uploadRomChunk",
+    "arguments": "uint256,uint256",
+    "mutability": "payable",
+    "name_proven": false
+   },
+   {
+    "selector": "ffb51b58",
+    "name": "getObjectProperty",
+    "arguments": "uint256,uint256,uint256",
+    "mutability": "payable",
+    "name_proven": false
+   }
+  ],
+  "missing_vs_today": [
+   "7e1ef7e9",
+   "e3bee5ab"
+  ],
+  "extra_vs_today": [],
+  "storage_slots": [
+   "00000000000000000000000000000000000000000000000000000000000f423f",
+   "00000000000000000000000000000000000000000000000000000000000f4240",
+   "00000000000000000000000000000000000000000000000000000000000f4241",
+   "00000000000000000000000000000000000000000000000000000000000f4242",
+   "00000000000000000000000000000000000000000000000000000000000f4243",
+   "00000000000000000000000000000000000000000000000000000000000f4244",
+   "00000000000000000000000000000000000000000000000000000000000f4245",
+   "00000000000000000000000000000000000000000000000000000000000f4246",
+   "00000000000000000000000000000000000000000000000000000000000f4247",
+   "00000000000000000000000000000000000000000000000000000000001e8480",
+   "00000000000000000000000000000000000000000000000000000000001e8481",
+   "00000000000000000000000000000000000000000000000000000000001e848a",
+   "00000000000000000000000000000000000000000000000000000000001e84b2",
+   "00000000000000000000000000000000000000000000000000000000001e84e3",
+   "00000000000000000000000000000000000000000000000000000000001e85de",
+   "00000000000000000000000000000000000000000000000000000000001e85df",
+   "00000000000000000000000000000000000000000000000000000000001e85e0",
+   "00000000000000000000000000000000000000000000000000000000002dc6c0",
+   "00000000000000000000000000000000000000000000000000000000002dc6c1",
+   "00000000000000000000000000000000000000000000000000000000002dc6ca",
+   "00000000000000000000000000000000000000000000000000000000002dc9e5",
+   "00000000000000000000000000000000000000000000000000000000002f4d60",
+   "00000000000000000000000000000000000000000000000000000000002f4d61",
+   "00000000000000000000000000000000000000000000000000000000002f4d62",
+   "00000000000000000000000000000000000000000000000000000000002f4d63",
+   "00000000000000000000000000000000000000000000000000000000002f4d64",
+   "00000000000000000000000000000000000000000000000000000000002f4d65",
+   "00000000000000000000000000000000000000000000000000000000002f4d66",
+   "00000000000000000000000000000000000000000000000000000000002f4d67",
+   "00000000000000000000000000000000000000000000000000000000002f4d68",
+   "00000000000000000000000000000000000000000000000000000000002f4dc4",
+   "00000000000000000000000000000000000000000000000000000000002f4dc5",
+   "00000000000000000000000000000000000000000000000000000000002f5148",
+   "00000000000000000000000000000000000000000000000000000000002f5149",
+   "000000000000000000000000000000000000000000000000000000000030d400",
+   "00000000000000000000000000000000000000000000000000000000003d0900"
+  ]
+ },
+ "0xcF777477\u202639f5 (ledger.html)": {
+  "source": "solidity/bin/zmachine.yul at d25f529db",
+  "runtime_bytes": 3203,
+  "constructor_stores": {
+   "0": "CALLER"
+  },
+  "identical_to_git_today": true,
+  "git_today_runtime_bytes": 3203,
+  "functions": [
+   {
+    "selector": "15664938",
+    "name": "decodeZString",
+    "arguments": "uint256",
+    "mutability": "payable",
+    "name_proven": true
+   },
+   {
+    "selector": "1facf0c7",
+    "name": "executeTokenPayment",
+    "arguments": "address,uint256,uint256",
+    "mutability": "payable",
+    "name_proven": false
+   },
+   {
+    "selector": "2e0bc27a",
+    "name": "getRoomDna",
+    "arguments": "uint256",
+    "mutability": "payable",
+    "name_proven": false
+   },
+   {
+    "selector": "50e819a9",
+    "name": "executeTokenReward",
+    "arguments": "address,uint256,uint256",
+    "mutability": "payable",
+    "name_proven": false
+   },
+   {
+    "selector": "51150e21",
+    "name": "bindTokenAddress",
+    "arguments": "uint256,uint256",
+    "mutability": "payable",
+    "name_proven": false
+   },
+   {
+    "selector": "5d5517bf",
+    "name": "getVectorScene",
+    "arguments": "uint256",
+    "mutability": "payable",
+    "name_proven": true
+   },
+   {
+    "selector": "7e1ef7e9",
+    "name": "bindParserAddress",
+    "arguments": "uint256",
+    "mutability": "payable",
+    "name_proven": false
+   },
+   {
+    "selector": "b23e800d",
+    "name": "bindRoomDna",
+    "arguments": "uint256,bytes",
+    "mutability": "payable",
+    "name_proven": false
+   },
+   {
+    "selector": "b4c9ac9b",
+    "name": "createRoom",
+    "arguments": "uint256,bytes,uint256",
+    "mutability": "payable",
+    "name_proven": true
+   },
+   {
+    "selector": "d4115e5b",
+    "name": "crossoverRoomDna",
+    "arguments": "uint256,uint256,uint256,uint256",
+    "mutability": "payable",
+    "name_proven": false
+   },
+   {
+    "selector": "e3bee5ab",
+    "name": "bindFolkloreAddress",
+    "arguments": "uint256",
+    "mutability": "payable",
+    "name_proven": false
+   },
+   {
+    "selector": "e68d22f6",
+    "name": "decryptInvisiclue",
+    "arguments": "address,uint256",
+    "mutability": "payable",
+    "name_proven": false
+   },
+   {
+    "selector": "ee1db5af",
+    "name": "triggerZ6Sound",
+    "arguments": "address,uint256,uint256",
+    "mutability": "payable",
+    "name_proven": true
+   },
+   {
+    "selector": "f1ba03f9",
+    "name": "parseCommand",
+    "arguments": "",
+    "mutability": "payable",
+    "name_proven": false
+   },
+   {
+    "selector": "f5a83724",
+    "name": "uploadRomChunk",
+    "arguments": "uint256,uint256",
+    "mutability": "payable",
+    "name_proven": false
+   },
+   {
+    "selector": "ffb51b58",
+    "name": "getObjectProperty",
+    "arguments": "uint256,uint256,uint256",
+    "mutability": "payable",
+    "name_proven": false
+   }
+  ],
+  "missing_vs_today": [],
+  "extra_vs_today": [],
+  "storage_slots": [
+   "00000000000000000000000000000000000000000000000000000000000f4240",
+   "00000000000000000000000000000000000000000000000000000000000f4241",
+   "00000000000000000000000000000000000000000000000000000000000f4242",
+   "00000000000000000000000000000000000000000000000000000000000f4243",
+   "00000000000000000000000000000000000000000000000000000000000f4244",
+   "00000000000000000000000000000000000000000000000000000000000f4245",
+   "00000000000000000000000000000000000000000000000000000000000f4246",
+   "00000000000000000000000000000000000000000000000000000000000f4247",
+   "00000000000000000000000000000000000000000000000000000000001e8480",
+   "00000000000000000000000000000000000000000000000000000000001e84e3",
+   "00000000000000000000000000000000000000000000000000000000002625a0",
+   "000000000000000000000000000000000000000000000000000000000027ac40",
+   "00000000000000000000000000000000000000000000000000000000002dc6c0",
+   "00000000000000000000000000000000000000000000000000000000002f4d60",
+   "00000000000000000000000000000000000000000000000000000000002f4d61",
+   "00000000000000000000000000000000000000000000000000000000002f4d62",
+   "00000000000000000000000000000000000000000000000000000000002f4d63",
+   "00000000000000000000000000000000000000000000000000000000002f4d64",
+   "00000000000000000000000000000000000000000000000000000000002f4d65",
+   "00000000000000000000000000000000000000000000000000000000002f4d66",
+   "00000000000000000000000000000000000000000000000000000000002f4d67",
+   "00000000000000000000000000000000000000000000000000000000002f4d68",
+   "000000000000000000000000000000000000000000000000000000000030d400",
+   "08000000000000000000000000000000000000000000000000000000000f423f"
+  ]
+ },
+ "0x386758F9\u2026547d (localhost json)": {
+  "source": "solidity/bin/zmachine.yul at d25f529db",
+  "runtime_bytes": 3203,
+  "constructor_stores": {
+   "0": "CALLER"
+  },
+  "identical_to_git_today": true,
+  "git_today_runtime_bytes": 3203,
+  "functions": [
+   {
+    "selector": "15664938",
+    "name": "decodeZString",
+    "arguments": "uint256",
+    "mutability": "payable",
+    "name_proven": true
+   },
+   {
+    "selector": "1facf0c7",
+    "name": "executeTokenPayment",
+    "arguments": "address,uint256,uint256",
+    "mutability": "payable",
+    "name_proven": false
+   },
+   {
+    "selector": "2e0bc27a",
+    "name": "getRoomDna",
+    "arguments": "uint256",
+    "mutability": "payable",
+    "name_proven": false
+   },
+   {
+    "selector": "50e819a9",
+    "name": "executeTokenReward",
+    "arguments": "address,uint256,uint256",
+    "mutability": "payable",
+    "name_proven": false
+   },
+   {
+    "selector": "51150e21",
+    "name": "bindTokenAddress",
+    "arguments": "uint256,uint256",
+    "mutability": "payable",
+    "name_proven": false
+   },
+   {
+    "selector": "5d5517bf",
+    "name": "getVectorScene",
+    "arguments": "uint256",
+    "mutability": "payable",
+    "name_proven": true
+   },
+   {
+    "selector": "7e1ef7e9",
+    "name": "bindParserAddress",
+    "arguments": "uint256",
+    "mutability": "payable",
+    "name_proven": false
+   },
+   {
+    "selector": "b23e800d",
+    "name": "bindRoomDna",
+    "arguments": "uint256,bytes",
+    "mutability": "payable",
+    "name_proven": false
+   },
+   {
+    "selector": "b4c9ac9b",
+    "name": "createRoom",
+    "arguments": "uint256,bytes,uint256",
+    "mutability": "payable",
+    "name_proven": true
+   },
+   {
+    "selector": "d4115e5b",
+    "name": "crossoverRoomDna",
+    "arguments": "uint256,uint256,uint256,uint256",
+    "mutability": "payable",
+    "name_proven": false
+   },
+   {
+    "selector": "e3bee5ab",
+    "name": "bindFolkloreAddress",
+    "arguments": "uint256",
+    "mutability": "payable",
+    "name_proven": false
+   },
+   {
+    "selector": "e68d22f6",
+    "name": "decryptInvisiclue",
+    "arguments": "address,uint256",
+    "mutability": "payable",
+    "name_proven": false
+   },
+   {
+    "selector": "ee1db5af",
+    "name": "triggerZ6Sound",
+    "arguments": "address,uint256,uint256",
+    "mutability": "payable",
+    "name_proven": true
+   },
+   {
+    "selector": "f1ba03f9",
+    "name": "parseCommand",
+    "arguments": "",
+    "mutability": "payable",
+    "name_proven": false
+   },
+   {
+    "selector": "f5a83724",
+    "name": "uploadRomChunk",
+    "arguments": "uint256,uint256",
+    "mutability": "payable",
+    "name_proven": false
+   },
+   {
+    "selector": "ffb51b58",
+    "name": "getObjectProperty",
+    "arguments": "uint256,uint256,uint256",
+    "mutability": "payable",
+    "name_proven": false
+   }
+  ],
+  "missing_vs_today": [],
+  "extra_vs_today": [],
+  "storage_slots": [
+   "00000000000000000000000000000000000000000000000000000000000f4240",
+   "00000000000000000000000000000000000000000000000000000000000f4241",
+   "00000000000000000000000000000000000000000000000000000000000f4242",
+   "00000000000000000000000000000000000000000000000000000000000f4243",
+   "00000000000000000000000000000000000000000000000000000000000f4244",
+   "00000000000000000000000000000000000000000000000000000000000f4245",
+   "00000000000000000000000000000000000000000000000000000000000f4246",
+   "00000000000000000000000000000000000000000000000000000000000f4247",
+   "00000000000000000000000000000000000000000000000000000000001e8480",
+   "00000000000000000000000000000000000000000000000000000000001e84e3",
+   "00000000000000000000000000000000000000000000000000000000002625a0",
+   "000000000000000000000000000000000000000000000000000000000027ac40",
+   "00000000000000000000000000000000000000000000000000000000002dc6c0",
+   "00000000000000000000000000000000000000000000000000000000002f4d60",
+   "00000000000000000000000000000000000000000000000000000000002f4d61",
+   "00000000000000000000000000000000000000000000000000000000002f4d62",
+   "00000000000000000000000000000000000000000000000000000000002f4d63",
+   "00000000000000000000000000000000000000000000000000000000002f4d64",
+   "00000000000000000000000000000000000000000000000000000000002f4d65",
+   "00000000000000000000000000000000000000000000000000000000002f4d66",
+   "00000000000000000000000000000000000000000000000000000000002f4d67",
+   "00000000000000000000000000000000000000000000000000000000002f4d68",
+   "000000000000000000000000000000000000000000000000000000000030d400",
+   "08000000000000000000000000000000000000000000000000000000000f423f"
+  ]
+ },
+ "0xD6D5f47b\u202696Be (localhost json)": {
+  "source": "solidity/bin/zmachineParser.yul at 8ec83cdac",
+  "runtime_bytes": 25535,
+  "constructor_stores": {
+   "0": "CALLER"
+  },
+  "identical_to_git_today": true,
+  "git_today_runtime_bytes": 25535,
+  "functions": [
+   {
+    "selector": "f1ba03f9",
+    "name": "parseCommand",
+    "arguments": "uint256,uint256,uint256,uint256",
+    "mutability": "payable",
+    "name_proven": false
+   }
+  ],
+  "missing_vs_today": [],
+  "extra_vs_today": [],
+  "storage_slots": [
+   "00000000000000000000000000000000000000000000000000000000000f423f",
+   "00000000000000000000000000000000000000000000000000000000001e8481",
+   "00000000000000000000000000000000000000000000000000000000001e848a",
+   "00000000000000000000000000000000000000000000000000000000001e84b2",
+   "00000000000000000000000000000000000000000000000000000000001e85de",
+   "00000000000000000000000000000000000000000000000000000000001e85df",
+   "00000000000000000000000000000000000000000000000000000000001e85e0",
+   "00000000000000000000000000000000000000000000000000000000001e85e8",
+   "00000000000000000000000000000000000000000000000000000000001e85e9",
+   "00000000000000000000000000000000000000000000000000000000001e85ea",
+   "00000000000000000000000000000000000000000000000000000000002dc6c1",
+   "00000000000000000000000000000000000000000000000000000000002dc6ca",
+   "00000000000000000000000000000000000000000000000000000000002dc9e5",
+   "00000000000000000000000000000000000000000000000000000000002f4dc4",
+   "00000000000000000000000000000000000000000000000000000000002f4dc5",
+   "00000000000000000000000000000000000000000000000000000000002f5148",
+   "00000000000000000000000000000000000000000000000000000000002f5149",
+   "00000000000000000000000000000000000000000000000000000000003d0900",
+   "00000000000000000000000000000000000000000000000000000000003d0901",
+   "00000000000000000000000000000000000000000000000000000000003d0902",
+   "00000000000000000000000000000000000000000000000000000000004f5881",
+   "00000000000000000000000000000000000000000000000000000000004f588a"
+  ]
+ }
+}
