@@ -1,0 +1,106 @@
+local copy of PulseChain mainnet, block 28340905
+
+== 1. her code as written ==
+[reverts, as expected] deploy her WORLD (it builds VITUS, which calls back into a World that has no code yet): (empty revert data)
+   where it fails: creating WORLD -> creating VITUS inside it reverts (execution reverted)
+[reverts, as expected] CHAN.addOwner(...) from the host wallet (VITUS, WAR and H2O each run this in her code): OwnableUnauthorizedAccount(0x765414e37D836d3EFDe7613d2C576D063A8340BE, 0x765414e37D836d3EFDe7613d2C576D063A8340BE, 0xe250bf9729076B14A8399794B61C72d0F4AeFcd8)
+   where it fails:
+    CHAN.addOwner(address)  <== execution reverted OwnableUnauthorizedAccount(0x765414e37D836d3EFDe7613d2C576D063A8340BE, 0x765414e37D836d3EFDe7613d2C576D063A8340BE, 0xe250bf9729076B14A8399794B61C72d0F4AeFcd8)
+[reverts, as expected] CHO.addOwner(...) from the host wallet (GWAT runs this in her code): OwnableUnauthorizedAccount(0x765414e37D836d3EFDe7613d2C576D063A8340BE, 0x765414e37D836d3EFDe7613d2C576D063A8340BE, 0xB6be11F0A788014C1F68C92F8D6CcC1AbF78F2aB)
+   where it fails:
+    CHO.addOwner(address)  <== execution reverted OwnableUnauthorizedAccount(0x765414e37D836d3EFDe7613d2C576D063A8340BE, 0x765414e37D836d3EFDe7613d2C576D063A8340BE, 0xB6be11F0A788014C1F68C92F8D6CcC1AbF78F2aB)
+
+== 2. our fixed copies, wired to her live CHEON, META and MAP ==
+[ok]   host deploys WORLD at 0x0c37633cf1f90fDabe9B410aa11db189999D78a8  gas 4625734
+[ok]   host: World.Genesis() builds VITUS (fix 1)  gas 1799217
+[ok]   host deploys WAR at 0xC29f3ce7FDc6e7E21B939ec65b36395b088C7754  gas 3837831
+[ok]   host: WAR.Genesis() builds H2O (fix 4)  gas 1705811
+[ok]   host deploys GWAT at 0x0FF8725B918D0136f00C060CbEbe8142Fe05D57a  gas 5618538
+       VITUS 0xE0AC1467B5741Ac2da3d31D8B20989FB2895bd7a | H2O 0x8eD72204b2471A6E8a51Ff909Fe395Ea7128cBfF
+[ok]   a second World.Genesis() is refused: GenesisDone(address)
+[ok]   a stranger cannot call World.Genesis(): OwnableUnauthorizedAccount(address,address,address)
+
+== 3. two new players join through the live contracts and get a starter pack ==
+[ok]   Ann: LAU factory New  gas 10924440
+[ok]   Ann: sets a username  gas 160459
+[ok]   Ann: SEI.Start (creates their YUE)  gas 2856328
+       Ann: wallet 0x70997970C51812dc3A010C7d01b50e0d17dc79C8 | LAU 0xD9F3B993B761bF5B3e6E447a2356A2f08a4b3B78 | YUE 0xaDe9E84705829BA2Aaf5eF67C519Be76f532780F | starter pack in the LAU (incl. 1 CHO and a little of each room's token)
+[ok]   Ben: LAU factory New  gas 10924624
+[ok]   Ben: sets a username  gas 160459
+[ok]   Ben: SEI.Start (creates their YUE)  gas 2856328
+       Ben: wallet 0x3C44CdDdB6a900fa2b585dd299e03d12FA4293BC | LAU 0x16CED579604c2F4B165Bbc5Ea2Ef95B6ede7B15b | YUE 0x85c2B958F6b9212ef015a02e64Ce4c7B815896F5 | starter pack in the LAU (incl. 1 CHO and a little of each room's token)
+
+== 4. land: claiming the room's own square (World.Code) ==
+  -- Zürich QING: square (289749667149…, 297133789743…), reach (Yeo) for Ann this block: 0
+       before: square Bun 0 | Ann Buzz 0 | Ben Buzz 0 | Tail(room,1) 0 | Tail(room,2) 0
+       Ann's Su here would give Charge 947496484145510517, Hypobar 54146; the square needs Charge >= 0
+[ok]   Ann: World.Code(Zurich room's square)  gas 2780000
+       after Ann: square Bun 54146 | Ann Buzz 11112006825558016 | Ben Buzz 0 | Tail(room,1) 11112006825558016 | Tail(room,2) 0
+       Ben's Su here would give Charge 6831529597586139609, Hypobar 54146; the square needs Charge >= 54146
+[ok]   Ben: World.Code(Zurich room's square)  gas 2680989
+       after Ben: square Bun 108292 | Ann Buzz 11112006825558016 | Ben Buzz 11112006825558016 | Tail(room,1) 11112006825558016 | Tail(room,2) 11112006825558016
+[ok]   a claim outside the room's reach is refused: OutOfRange(int256,int256,uint256)
+  -- MrStu QING: square (554593221821…, -12940668958…), reach (Yeo) for Ann this block: 1
+       before: square Bun 0 | Ann Buzz 0 | Ben Buzz 0 | Tail(room,1) 0 | Tail(room,2) 0
+       Ann's Su here would give Charge 708943524504272896, Hypobar 66; the square needs Charge >= 0
+[ok]   Ann: World.Code(MrStu room's square)  gas 2751767
+       after Ann: square Bun 66 | Ann Buzz 3274345789399515136 | Ben Buzz 0 | Tail(room,1) 3274345789399515136 | Tail(room,2) 0
+       Ben's Su here would give Charge 1610072316630532096, Hypobar 66; the square needs Charge >= 66
+[ok]   Ben: World.Code(MrStu room's square)  gas 2652818
+       after Ben: square Bun 132 | Ann Buzz 3274345789399515136 | Ben Buzz 3274345789399515136 | Tail(room,1) 3274345789399515136 | Tail(room,2) 3274345789399515136
+[ok]   a claim outside the room's reach is refused: OutOfRange(int256,int256,uint256)
+       VITUS now in Ann's YUE: 80
+       VITUS now in Ben's YUE: 80
+[known] VITUS.Withdraw cannot pull VITUS out of the YUE: OwnableUnauthorizedAccount(address,address,address)
+
+== 5. WAR.Faa: whoever calls it on a claimed spot gets H2O in their YUE, once per spot unless a later call beats the recorded Waat ==
+[ok]   Ben: WAR.Faa(Zurich room, position 1)  gas 1366496
+       Waat this call 20672823170442… | H2O paid to Ben's YUE: 210510926581651809 | WAR.CO2 6593522577301530249
+[ok]   Ben: WAR.Faa(Zurich room, position 1)  gas 1315208
+       Waat this call 24615277680558… | H2O paid to Ben's YUE: 170210799480535201 | WAR.CO2 7296101799598851566
+[ok]   Ann: WAR.Faa(Zurich room, position 1)  gas 1278670
+       Waat this call 12380507134923… | H2O paid to Ann's YUE: 0 | WAR.CO2 7296101799598851566
+[ok]   Ann: WAR.Faa(Zurich room, position 2)  gas 1349322
+       Waat this call 51572471014503… | H2O paid to Ann's YUE: 59105358864449536 | WAR.CO2 9778755122397039099
+       (unclaimed position: Faa(Zurich room, 3) returns 0, pays nothing)
+
+== 6. GWAT.Gwat: a player founds a sub-room off a room ==
+  -- off the Zurich room (supply 547.0; her rule needs at least 777 so the new room can list it at rate 1)
+       Ann: Gwat(Zurich room, 1) would revert: TokenMaximumRate(0xb0Ba7D36B7F0505879179ecE7401F24eB653c6E1, 703989703989703989)
+       Ann: Gwat(Zurich room, 2) would revert: TokenMaximumRate(0xb0Ba7D36B7F0505879179ecE7401F24eB653c6E1, 703989703989703989)
+       Ben: Gwat(Zurich room, 1) would revert: TokenMaximumRate(0xb0Ba7D36B7F0505879179ecE7401F24eB653c6E1, 703989703989703989)
+       Ben: Gwat(Zurich room, 2) would revert: TokenMaximumRate(0xb0Ba7D36B7F0505879179ecE7401F24eB653c6E1, 703989703989703989)
+  -- off the MrStu room (supply 2244.0; her rule needs at least 777 so the new room can list it at rate 1)
+[ok]   Ann: GWAT.Gwat(MrStu room, 1)  gas 4313032
+       new room 0xe22916375AB4057CC61F19ff82809ae8986Bd1b1: "AnnWorld's MrStu GWAT" (骨🕊️) | Waat mod Offset 6561232424141 | GWAT() true | Entropy 298981861149949 | Ann owns it: true | GWAT tokens to Ann: 26004.0
+       on GWAT's own map at that spot: true
+[ok]   Ann cannot found a second GWAT off the same room: YourGwatAlreadyExists(address,address)
+[known] Su inside the new GWAT room fails: require(false)
+[ok]   Ben: GWAT.Gwat(MrStu room, 1)  gas 4202863
+       new room 0xb6a61224Ea17Ed3ae0587b3cb6c0A630dD168870: "BenWorld's MrStu GWAT" (骨🕊️) | Waat mod Offset 152199596452863 | GWAT() true | Entropy 269612894086949 | Ben owns it: true | GWAT tokens to Ben: 33181.0
+       on GWAT's own map at that spot: true
+[ok]   Ben cannot found a second GWAT off the same room: YourGwatAlreadyExists(address,address)
+[known] Su inside the new GWAT room fails: require(false)
+
+== gas ==
+     4625734  host deploys WORLD
+     1799217  host: World.Genesis() builds VITUS (fix 1)
+     3837831  host deploys WAR
+     1705811  host: WAR.Genesis() builds H2O (fix 4)
+     5618538  host deploys GWAT
+    10924440  Ann: LAU factory New
+      160459  Ann: sets a username
+     2856328  Ann: SEI.Start (creates their YUE)
+    10924624  Ben: LAU factory New
+      160459  Ben: sets a username
+     2856328  Ben: SEI.Start (creates their YUE)
+     2780000  Ann: World.Code(Zurich room's square)
+     2680989  Ben: World.Code(Zurich room's square)
+     2751767  Ann: World.Code(MrStu room's square)
+     2652818  Ben: World.Code(MrStu room's square)
+     1366496  Ben: WAR.Faa(Zurich room, position 1)
+     1315208  Ben: WAR.Faa(Zurich room, position 1)
+     1278670  Ann: WAR.Faa(Zurich room, position 1)
+     1349322  Ann: WAR.Faa(Zurich room, position 2)
+     4313032  Ann: GWAT.Gwat(MrStu room, 1)
+     4202863  Ben: GWAT.Gwat(MrStu room, 1)
