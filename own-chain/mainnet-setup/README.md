@@ -258,8 +258,11 @@ the new World from it.
 
 # Player page
 
-`play.html` is what players open. It takes the gate address (and the room and move window, if you changed
-them) from the link. It reads the chain with the same code as the relay desk (`duel-common.js`), so a
+`play.html` is what players open. It looks like a game: a night arena under the moon with the market's name as
+the title, a player bar with the player's crest (a shield drawn from their address), name, Charge bar and item
+slots (VITUS, H2O, deed), battle cards with both crests face to face, the pot, Charge bars and a crown on the
+winner, and a small map of the room's square under its deed holder's colour. It takes the gate address (and the
+room and move window, if you changed them) from the link. It reads the chain with the same code as the relay desk (`duel-common.js`), so a
 player sees the same moves and scores you do.
 
 - **Get ready** - a checklist that shows only the next step: create a LAU (or paste one you own), set a
@@ -274,7 +277,9 @@ player sees the same moves and scores you do.
 - **Land** (only with `&land=` in the link) - who holds the room's square, its Bun, your Buzz, your VITUS and
   H2O. Buttons to claim the square on World, try WAR.Faa for H2O, and take VITUS or H2O out of your YUE. Start a
   duel gets a box to put the square on it; each duel says whether land is on it, and the winner gets Claim the
-  land. Tested in `../world-fixes/test_land_page.js` (22 checks, all passed).
+  land. If World refuses a claim on that block (its META divides by zero on some chain states), the page
+  says so and sends nothing; it goes through again after the next move in the room. Tested in
+  `../world-fixes/test_land_page.js` (22 checks, all passed).
 
 ## What was tested
 

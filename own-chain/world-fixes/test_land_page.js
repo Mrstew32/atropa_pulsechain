@@ -82,7 +82,9 @@ const started = (t) => (String(t).match(/Duel (\d+) started/) || [])[1];
   await refresh(PW); await refresh(PL);
   check((await has(PW, "#claim-" + n1)) && !(await PL.locator("#claim-" + n1).count()) && (await lines(PL, "#d-" + n1)).join(" ").includes("can claim the deed"), `after the result: ${Win}'s page offers 'Claim the land', ${Lose}'s page does not`);
   { const dec0 = await deeds.decided(LAT, LON), v0 = await vit.balanceOf(YUE[Win]); await press(PW, "#claim-" + n1); const t = await text(PW, "#st-" + n1); console.log("       " + Win + ": " + t.slice(0, 200));
-    check((await holderNow()) === Win && (await deeds.decided(LAT, LON)) === dec0 + 1n && (await vit.balanceOf(YUE[Win])) > v0 && t.includes("The deed is yours") && t.includes("claimed on World"), `${Win} claims through the page: deed is ${Win}'s, decided ${dec0} -> ${dec0 + 1n}, VITUS in ${Win}'s YUE ${v0} -> ${await vit.balanceOf(YUE[Win])}; the page says the World claim went through`);
+    // World.Code is tried inside the claim; on some blocks the game's own META divides by zero and World refuses (the deed moves either way). The page must say which happened.
+    const v1 = await vit.balanceOf(YUE[Win]), onWorld = v1 > v0;
+    check((await holderNow()) === Win && (await deeds.decided(LAT, LON)) === dec0 + 1n && t.includes("The deed is yours") && (onWorld ? t.includes("claimed on World") : t.includes("did not go through") && t.includes("Territory card")), `${Win} claims through the page: deed is ${Win}'s, decided ${dec0} -> ${dec0 + 1n}, VITUS in ${Win}'s YUE ${v0} -> ${v1}; ${onWorld ? "the World claim went through and the page says so" : "World refused this block (META divide by zero) and the page says so; the deed moved anyway"}`);
     check((await PW.getAttribute("#land-" + n1, "data-land")) === "settled" && (await text(PW, "#land-" + n1)).includes("You hold the deed") && !(await PW.locator("#claim-" + n1).count()), `${Win}'s duel now reads 'Land: settled. You hold the deed.' and the claim button is gone`);
     await PW.screenshot({ path: path.join(__dirname, "land_page.png"), fullPage: true });
     await refresh(PX); check(nameOf((await ds(PX, "#deed")).holder) === Win, `${X}'s land card shows the new holder (${Win})`); }
@@ -93,7 +95,10 @@ const started = (t) => (String(t).match(/Duel (\d+) started/) || [])[1];
     await press(PX, "#putland-" + n); check((await PX.getAttribute("#land-" + n, "data-land")) === "waiting" && (await text(PX, "#st-" + n)).includes("Your opponent sees it"), `${X} puts the square on duel ${n} from the duel's own button`); }
 
   console.log("\n== E. claiming on World directly, H2O, and taking items out of the YUE ==");
-  { const v0 = await vit.balanceOf(YUE[X]), b0 = await world.Buzz(LAT, YUE[X], ROOM), d0 = await holderNow(); await press(PX, "#b-code"); const t = await text(PX, "#st-land"); console.log(`       ${X}: ` + t.slice(0, 160));
+  { const v0 = await vit.balanceOf(YUE[X]), b0 = await world.Buzz(LAT, YUE[X], ROOM), d0 = await holderNow(); let t, refused = 0;
+    for (let i = 0; i < 8; i++) { const n0 = await p.getTransactionCount(W[X]); await press(PX, "#b-code"); t = await text(PX, "#st-land"); console.log(`       ${X}: ` + t.slice(0, 160)); if (!t.includes("cannot take a claim right now")) break;
+      refused++; check((await vit.balanceOf(YUE[X])) === v0 && (await p.getTransactionCount(W[X])) === n0, `World refuses ${X}'s claim on this block (META divide by zero): the page says so plainly and sends nothing`);
+      await rpc("anvil_impersonateAccount", [W[Y]]); await (await new ethers.Contract("0x3d23084cA3F40465553797b5138CFC456E61FB5D", ["function Su(address)"], new ethers.JsonRpcSigner(p, W[Y])).Su(ROOM, { gasLimit: 10000000n })).wait(); console.log(`       ${Y} makes a move in the room, then ${X} tries again`); }
     check((await vit.balanceOf(YUE[X])) > v0 && (await world.Buzz(LAT, YUE[X], ROOM)) > b0 && (await holderNow()) === d0 && t.includes("VITUS went into your YUE"), `${X} claims on World without a duel: VITUS ${v0} -> ${await vit.balanceOf(YUE[X])}, Buzz up, the deed stays with ${d0}`); }
   { const h0 = await h2o.balanceOf(YUE[X]); await PX.fill("#faaPos", "1"); await press(PX, "#b-faa"); const t = await text(PX, "#st-land"), h1 = await h2o.balanceOf(YUE[X]); console.log(`       ${X}: ` + t.slice(0, 160));
     check(!!txOf(t) && ((h1 > h0 && t.includes("H2O went into your YUE")) || (h1 === h0 && t.includes("No H2O this time"))), `${X} tries for H2O on position 1: the page's message matches the chain (YUE H2O ${h0} -> ${h1})`);

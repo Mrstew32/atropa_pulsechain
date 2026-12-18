@@ -68,6 +68,12 @@ Full output: [`rehearse_world.out.txt`](rehearse_world.out.txt). Fork of mainnet
 - **Players need CHO and the room's token.** Her META works out a claim's reach from what the player holds
   (`CHOA.Yuan`: wallet + 10 × LAU + 40 × YUE). With no CHO, the reach is 0 and META divides by zero. The room's
   own token is weighed the same way. So a player needs a little CHO and a little of each room they claim in.
+- **World claims fail on some blocks.** Even with CHO and the room's token, META's `Beat` divides by values
+  that come out of `modExp` (`Pang.Push`'s Iota, and the reach above as the modulus), and on some chain states one
+  of them is 0. World.Code then reverts with Panic 0x12. It depends on the room's state, so it passes again after
+  the next move in the room. A round holding makes it more likely: on the local copy, 40 moves in a row failed
+  7 times for a player holding exactly 0.2 of the room token and once for one holding 0.20123457. LandDeeds
+  already catches it (the deed moves, `WorldClaimed(ok=false)`), and the play page says so in plain words.
 - **Claiming land is not a contest.** A claim wins when the player's Su Charge is at least the square's Bun. Charges
   are around 10^17 to 10^18, while each claim adds only the room's Hypobar to the square (54,146 in Zürich, 66 in
   MrStu). In practice every claim with a nonzero charge wins, and every claimer earns Buzz and VITUS. Our escrow
@@ -124,8 +130,11 @@ is on it, and the winner gets a Claim the land button.
 
 [`test_land_page.js`](test_land_page.js) drives the page in a headless browser, with relay.html for the host's side,
 after a replay of the rehearsal ([`rehearse_land_duel.replay.out.txt`](rehearse_land_duel.replay.out.txt), block
-28,341,245; in that run the holder won the second duel, so no claim came back void). Output:
-[`test_land_page.out.txt`](test_land_page.out.txt), 22 passed, 0 failed. Screenshot: [`land_page.png`](land_page.png).
+28,341,245; in that run the holder won the second duel, so no claim came back void). Rerun on the game look after a
+later replay (block 28,341,943): World refused both the winner's claim and one direct claim on those blocks, and the
+test checks that the page says so and that nothing else changed; the direct claim then went through after one more
+move in the room. Output: [`test_land_page.out.txt`](test_land_page.out.txt), 22 passed, 0 failed. Screenshot:
+[`land_page.png`](land_page.png).
 
 ```bash
 node own-chain/world-fixes/rehearse_land_duel.js /tmp/worldbuild GATE_AND_LANDDEEDS.json /path/to/solc-0.8.21 /tmp/land.json

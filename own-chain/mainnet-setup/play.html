@@ -3,64 +3,168 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Duel - PulseChain</title>
+<title>Duel arena</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;800&display=swap" rel="stylesheet">
 <style>
-  :root { color-scheme: light dark; --bg:#f6f5f1; --card:#ffffff; --ink:#1c1b19; --dim:#6a665e; --line:#dcd8cf; --ok:#1f7a45; --bad:#a3271c; --warn:#8a5a00; --btn:#22313f; --btnink:#ffffff; }
-  @media (prefers-color-scheme: dark) { :root { --bg:#16171a; --card:#1f2125; --ink:#ecebe7; --dim:#9c9a94; --line:#33363c; --ok:#58c98a; --bad:#f08a7e; --warn:#e2b45a; --btn:#d9dde2; --btnink:#16171a; } }
-  * { box-sizing: border-box; }
-  body { margin:0; background:var(--bg); color:var(--ink); font:16px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
-  main { max-width: 860px; margin: 0 auto; padding: 28px 18px 60px; }
-  h1 { font-size: 1.55rem; margin: 0 0 4px; }
-  h2 { font-size: 1.05rem; margin: 0 0 10px; }
-  h3 { font-size: 1rem; margin: 0 0 6px; }
-  p { margin: 0 0 10px; }
-  ul { margin: 0 0 4px; padding-left: 20px; }
-  li { margin: 0 0 6px; }
-  .dim { color: var(--dim); }
-  .card { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:16px 18px; margin:14px 0; }
-  .warn { border-left: 4px solid var(--warn); }
-  label { display:block; font-size:.9rem; color:var(--dim); margin: 10px 0 3px; }
-  input, select { width:100%; padding:9px 10px; border:1px solid var(--line); border-radius:7px; background:transparent; color:inherit; font:inherit; }
-  select option { color:#1c1b19; }
-  .row { display:grid; grid-template-columns: 1fr 1fr; gap: 12px; }
-  .row3 { display:grid; grid-template-columns: 2fr 1fr 1fr; gap: 12px; }
-  @media (max-width: 600px) { .row, .row3 { grid-template-columns: 1fr; } }
-  button { font:inherit; padding:9px 14px; border-radius:7px; border:0; background:var(--btn); color:var(--btnink); cursor:pointer; }
-  button:disabled { opacity:.4; cursor:not-allowed; }
-  summary { cursor:pointer; color:var(--dim); font-size:.9rem; }
-  .st { font-size:.88rem; overflow-wrap:anywhere; margin-top:8px; }
-  .ok { color: var(--ok); } .bad { color: var(--bad); }
-  code { font: .86em ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; overflow-wrap:anywhere; }
-  .item, .duel { border-top:1px solid var(--line); padding:12px 0; }
-  .item:first-child, .duel:first-child { border-top:0; padding-top:4px; }
-  .line { font-size:.92rem; overflow-wrap:anywhere; margin:2px 0; }
-  .acts { margin-top:10px; display:flex; flex-wrap:wrap; gap:8px; align-items:end; }
+  :root { color-scheme: dark; --bg:#0c1311; --ink:#eee7d4; --dim:#9faba3; --line:#2b3c36; --moon:#efe5c8; --berry:#d23c63; --rose:#ff86a2; --jade:#62d6a2; --gold:#e9cf8c; --sky:#7cc6e6; }
+  * { box-sizing: border-box; min-width: 0; }
+  [hidden] { display: none !important; }
+  body { margin:0; background:var(--bg); color:var(--ink); font:16px/1.55 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; overflow-x:clip; }
+  h1, h2, .vsw, .stage, .slot b, .hudname { font-family: Cinzel, Georgia, "Times New Roman", serif; }
+  .hero { position:relative; min-height:clamp(420px, 64vh, 620px); display:grid; align-items:start; overflow:hidden; border-bottom:1px solid var(--line); }
+  .scene { position:absolute; inset:0; width:100%; height:100%; }
+  .hero .in { position:relative; max-width:1000px; width:100%; margin:0 auto; padding:clamp(22px, 5vh, 48px) max(16px, 4vw) 26px; }
+  .keyline { font-size:13px; color:#b9b29d; margin:10px 0 0; text-shadow:0 1px 6px #000; }
+  h1 { font-size:clamp(36px, 6vw, 54px); line-height:1.05; margin:0 0 8px; font-weight:800; color:var(--moon); text-shadow:0 2px 18px #000c; }
+  .intro { max-width:60ch; margin:0 0 16px; color:#ddd5bf; text-shadow:0 1px 8px #000; }
+  main { max-width:1000px; margin:0 auto; padding:8px max(16px, 4vw) 64px; }
+  .panel { background:linear-gradient(#17231f, #111a17); border:1px solid var(--line); border-radius:16px; padding:18px 20px; margin:18px 0; box-shadow:inset 0 1px 0 #ffffff0f, 0 12px 30px #0007; }
+  h2 { font-size:24px; line-height:1.1; margin:0 0 8px; font-weight:600; color:var(--moon); }
+  h3 { font-size:15px; margin:0; color:var(--dim); font-weight:600; }
+  p { margin:0 0 10px; }
+  ul { margin:0; padding-left:20px; } li { margin:0 0 6px; }
+  .dim { color:var(--dim); }
+  .ok { color:var(--jade); } .bad { color:var(--rose); }
+  label { display:block; font-size:14px; color:var(--dim); margin:12px 0 4px; }
+  input, select { width:100%; min-height:44px; padding:10px 12px; border:1px solid var(--line); border-radius:10px; background:#0a110f; color:inherit; font:16px system-ui, sans-serif; }
+  select option { background:#0a110f; color:var(--ink); }
+  input:focus, select:focus, button:focus-visible, summary:focus-visible { outline:2px solid var(--gold); outline-offset:2px; }
+  .row { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:12px; }
+  .row3 { display:grid; grid-template-columns:minmax(0,2fr) minmax(0,1fr) auto; gap:12px; align-items:end; }
+  @media (max-width:640px) { .row, .row3 { grid-template-columns:minmax(0,1fr); } }
+  button { font:700 15px/1.1 system-ui, sans-serif; min-height:44px; padding:12px 18px; border-radius:12px; border:1px solid #fff6; background:linear-gradient(#f6eed6, #d5c79d); color:#15120a; cursor:pointer; box-shadow:0 3px 0 #857a5c, 0 8px 16px #0008; }
+  button:hover { background:linear-gradient(#fff8e3, #e0d3aa); }
+  button:active { transform:translateY(2px); box-shadow:0 1px 0 #857a5c, 0 4px 8px #0008; }
+  button:disabled { opacity:.35; cursor:not-allowed; transform:none; }
+  button.fight { background:linear-gradient(#ea5379, #a8213f); color:#fff; border-color:#ff9db5; box-shadow:0 3px 0 #5f0c22, 0 0 0 0 #d23c6399; animation:call 1.6s ease-out infinite; }
+  button.gold { background:linear-gradient(#f3dc98, #c9a24c); border-color:#fff1bf; box-shadow:0 3px 0 #6e5320, 0 8px 20px #e9cf8c33; }
+  button.ghost { background:#0000; color:var(--ink); border-color:var(--line); box-shadow:none; }
+  @keyframes call { 70% { box-shadow:0 3px 0 #5f0c22, 0 0 0 12px #d23c6300; } 100% { box-shadow:0 3px 0 #5f0c22, 0 0 0 0 #d23c6300; } }
+  @media (prefers-reduced-motion:reduce) { * { animation:none !important; transition:none !important; } }
+  summary { cursor:pointer; color:var(--dim); font-size:14px; min-height:32px; }
+  .st { font-size:14px; overflow-wrap:anywhere; margin-top:10px; }
+  code { font:13px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; overflow-wrap:anywhere; }
+  .line { font-size:15px; overflow-wrap:anywhere; margin:3px 0; }
+  .acts { margin-top:14px; display:flex; flex-wrap:wrap; gap:10px; align-items:end; }
   .acts input { width:auto; flex:1 1 140px; }
-  .tag { display:inline-block; font-size:.78rem; padding:1px 8px; border-radius:20px; border:1px solid var(--line); color:var(--dim); margin-left:8px; vertical-align:middle; }
+  .tag { display:inline-block; font:600 12px/1.6 system-ui, sans-serif; padding:1px 10px; border-radius:99px; background:#ffffff12; color:var(--dim); margin-left:8px; vertical-align:middle; }
   .head { display:flex; align-items:center; gap:12px; flex-wrap:wrap; }
-  .chk { display:flex; gap:8px; align-items:center; color:var(--ink); font-size:.95rem; margin-top:12px; }
-  .chk input { width:auto; }
-  .chk[hidden] { display:none; }
+  .head h2 { margin:0; flex:1 1 auto; }
+  .chk { display:flex; gap:10px; align-items:center; color:var(--ink); font-size:15px; margin-top:14px; padding:12px 14px; border:1px dashed #e9cf8c66; border-radius:12px; background:#e9cf8c0d; }
+  .chk input { width:22px; min-height:22px; height:22px; accent-color:var(--gold); flex:none; }
+  .rules { display:grid; grid-template-columns:auto minmax(0,1fr); gap:16px; align-items:start; }
+  .rules svg { width:56px; height:auto; }
+  @media (max-width:560px) { .rules { grid-template-columns:minmax(0,1fr); } .rules svg { display:none; } }
+  /* connect + HUD */
+  .connect { display:flex; flex-wrap:wrap; gap:12px; align-items:center; }
+  #who { color:#cfc8b2; font-size:14px; overflow-wrap:anywhere; }
+  .market { margin:14px 0 0; }
+  .market #pre { margin-top:0; }
+  .market details { margin-top:10px; background:#0b1210; border:1px solid var(--line); border-radius:12px; padding:8px 12px; }
+  main > #hud { margin-top:-64px; position:relative; z-index:2; }
+  .hud { display:grid; grid-template-columns:auto minmax(0,1fr) auto; gap:14px 18px; align-items:center; background:#0b1210e6; border:1px solid #e9cf8c40; border-radius:18px; padding:14px 18px; box-shadow:0 10px 30px #000a; }
+  @media (max-width:640px) { .hud { grid-template-columns:auto minmax(0,1fr); } .hud .bag { grid-column:1 / -1; } }
+  .hudname.addr { font:700 18px system-ui, sans-serif; }
+  .hudname { font-size:22px; font-weight:800; color:var(--moon); line-height:1.1; overflow-wrap:anywhere; }
+  .meter { height:12px; border-radius:99px; background:#ffffff14; overflow:hidden; margin-top:6px; box-shadow:inset 0 1px 2px #000; }
+  .meter i { display:block; height:100%; border-radius:99px; background:linear-gradient(90deg, #3fb487, #9ff0c7); }
+  .meter.them i { background:linear-gradient(90deg, #a8213f, #ff86a2); }
+  .small { font-size:13px; color:var(--dim); }
+  .bag { display:flex; gap:10px; }
+  .slot { width:76px; padding:8px 6px 6px; border-radius:12px; background:linear-gradient(#1d2b27, #121c19); border:1px solid #ffffff1f; text-align:center; box-shadow:inset 0 1px 0 #ffffff14; }
+  .slot svg { width:34px; height:34px; display:block; margin:0 auto 2px; }
+  .slot b { display:block; font-size:17px; color:var(--moon); line-height:1.2; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .slot span { font-size:12px; color:var(--dim); }
+  .slot.off { opacity:.4; }
+  /* quests */
+  .item { position:relative; padding:14px 0 14px 46px; border-top:1px solid var(--line); }
+  .item:first-child { border-top:0; }
+  .item::before { content:""; position:absolute; left:2px; top:15px; width:28px; height:28px; border-radius:50%; border:2px solid #e9cf8c66; background:#0a110f; }
+  .item[data-done="true"]::before { background:var(--jade); border-color:#b9f5d8; }
+  .item[data-done="true"]::after { content:""; position:absolute; left:12px; top:20px; width:7px; height:13px; border:solid #0b1a13; border-width:0 3px 3px 0; transform:rotate(45deg); }
+  .item strong { color:var(--moon); }
+  /* battles */
+  .duel { border:1px solid var(--line); border-radius:16px; padding:14px 16px 16px; margin:14px 0 0; background:linear-gradient(#18241f, #0f1714); position:relative; }
+  .duel.win { border-color:#62d6a299; box-shadow:0 0 0 1px #62d6a233, 0 0 28px #62d6a222; }
+  .duel.lose { border-color:#d23c6366; }
+  .duel.go { border-color:#ff86a2aa; box-shadow:0 0 26px #d23c6333; }
+  .duel.land { background:linear-gradient(#1d2a20, #0f1714); }
+  .dtop { display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap; margin-bottom:6px; }
+  .stage { font-size:20px; font-weight:800; letter-spacing:.02em; color:var(--moon); }
+  .stage.jade { color:var(--jade); } .stage.berry { color:var(--rose); } .stage.gold { color:var(--gold); }
+  .vs { display:grid; grid-template-columns:minmax(0,1fr) auto minmax(0,1fr); gap:12px; align-items:center; margin:8px 0 12px; padding:12px; border-radius:14px; background:radial-gradient(ellipse at center, #e9cf8c14, #0000 70%); }
+  .fighter { display:grid; justify-items:center; text-align:center; gap:4px; }
+  .fighter b { font-size:15px; color:var(--moon); max-width:100%; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .fighter .meter { width:100%; max-width:200px; }
+  .vsw { font-size:30px; font-weight:800; color:var(--berry); text-shadow:0 0 18px #d23c6366; text-align:center; line-height:1; }
+  .pot { display:block; font:700 14px system-ui, sans-serif; color:var(--gold); margin-top:6px; white-space:nowrap; text-align:center; }
+  .fighter.lead .crest { filter:drop-shadow(0 0 14px #e9cf8c88) drop-shadow(0 4px 8px #000a); }
+  .fighter.trail { opacity:.55; filter:saturate(.4); }
+  .crown { display:block; width:40px; height:24px; margin-bottom:-6px; animation:bob 2.4s ease-in-out infinite; }
+  .crown svg { width:40px; height:24px; display:block; }
+  @keyframes bob { 50% { transform:translateY(-3px); } }
+  .crest { display:inline-block; line-height:0; filter:drop-shadow(0 4px 8px #000a); }
+  .landflag { display:inline-flex; gap:6px; align-items:center; font:700 13px system-ui, sans-serif; color:#15120a; background:linear-gradient(#f3dc98, #c9a24c); border-radius:99px; padding:3px 12px 3px 8px; }
+  .landflag svg { width:16px; height:16px; }
+  /* territory */
+  .terr { display:grid; grid-template-columns:minmax(0,340px) minmax(0,1fr); gap:18px; align-items:start; }
+  @media (max-width:700px) { .terr { grid-template-columns:minmax(0,1fr); } }
+  .terr svg.map { width:100%; height:auto; display:block; }
+  .holder { display:flex; gap:12px; align-items:center; margin-bottom:6px; }
 </style>
 </head>
 <body>
-<main>
-  <h1>Duel</h1>
-  <p class="dim">Two players stake the same amount, each makes one move, and the higher score takes the pot less the host's cut. Every step is a transaction you confirm in your own wallet. This page never sees your key.</p>
-
-  <div class="card warn">
-    <h2>Before you play</h2>
-    <ul>
-      <li>Your stake goes into an escrow contract through a gate contract that is new and has not been audited. Only stake what you can afford to lose.</li>
-      <li>The winner is paid 90% of the pot. The host keeps 10%.</li>
-      <li>Your move is one <code>CHEON.Su</code> call in the room. Your score (Charge) comes from what your LAU holds, and it shifts whenever anyone plays. Only your first move after the duel is accepted counts.</li>
-      <li>The higher Charge wins. If only one player moves before the deadline, that player wins. A tie, or no moves, means no result and both stakes can be taken back after the refund window.</li>
-      <li>The host's relay posts the result. The player who moves second can see the first player's score before moving.</li>
-    </ul>
+<header class="hero">
+  <svg class="scene" viewBox="0 0 1200 560" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
+    <defs>
+      <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#08100e"/><stop offset="1" stop-color="#1c3a33"/></linearGradient>
+      <radialGradient id="glow"><stop offset="0" stop-color="#efe5c8" stop-opacity=".34"/><stop offset="1" stop-color="#efe5c8" stop-opacity="0"/></radialGradient>
+      <linearGradient id="stone" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3a5148"/><stop offset="1" stop-color="#1b2925"/></linearGradient>
+      <linearGradient id="scrim" x1="0" y1="0" x2="0" y2="1"><stop offset=".35" stop-color="#0c1311" stop-opacity="0"/><stop offset="1" stop-color="#0c1311" stop-opacity=".92"/></linearGradient>
+      <clipPath id="moonclip"><circle cx="930" cy="150" r="84"/></clipPath>
+    </defs>
+    <rect width="1200" height="560" fill="url(#sky)"/>
+    <g fill="#efe5c8"><circle cx="673" cy="250" r="1" opacity="0.9"/><circle cx="108" cy="26" r="2" opacity="0.35"/><circle cx="758" cy="157" r="0.8" opacity="0.5"/><circle cx="86" cy="30" r="1.6" opacity="0.9"/><circle cx="153" cy="69" r="0.8" opacity="0.9"/><circle cx="131" cy="219" r="2" opacity="0.35"/><circle cx="467" cy="169" r="2" opacity="0.35"/><circle cx="822" cy="20" r="1" opacity="0.35"/><circle cx="1150" cy="227" r="1" opacity="0.7"/><circle cx="868" cy="44" r="2" opacity="0.35"/><circle cx="1179" cy="86" r="2" opacity="0.5"/><circle cx="221" cy="156" r="2" opacity="0.5"/><circle cx="772" cy="32" r="2" opacity="0.35"/><circle cx="1165" cy="23" r="2" opacity="0.5"/><circle cx="1026" cy="182" r="2" opacity="0.9"/><circle cx="653" cy="127" r="2" opacity="0.9"/><circle cx="750" cy="84" r="1" opacity="0.5"/><circle cx="509" cy="28" r="2" opacity="0.7"/><circle cx="1085" cy="134" r="1.2" opacity="0.9"/><circle cx="599" cy="163" r="0.8" opacity="0.35"/><circle cx="1058" cy="115" r="1" opacity="0.7"/><circle cx="321" cy="246" r="1.6" opacity="0.9"/><circle cx="90" cy="179" r="0.8" opacity="0.7"/><circle cx="706" cy="185" r="1.2" opacity="0.9"/><circle cx="944" cy="25" r="0.8" opacity="0.7"/><circle cx="980" cy="186" r="0.8" opacity="0.35"/><circle cx="644" cy="173" r="2" opacity="0.9"/><circle cx="592" cy="191" r="1.6" opacity="0.7"/><circle cx="56" cy="248" r="1.6" opacity="0.7"/><circle cx="354" cy="164" r="0.8" opacity="0.9"/><circle cx="130" cy="63" r="1.2" opacity="0.5"/><circle cx="517" cy="109" r="1.6" opacity="0.9"/><circle cx="175" cy="50" r="1.6" opacity="0.9"/><circle cx="1135" cy="79" r="1" opacity="0.9"/><circle cx="1136" cy="79" r="1.6" opacity="0.7"/><circle cx="789" cy="67" r="1" opacity="0.35"/><circle cx="370" cy="46" r="1" opacity="0.5"/><circle cx="34" cy="132" r="2" opacity="0.5"/><circle cx="548" cy="80" r="0.8" opacity="0.5"/><circle cx="868" cy="144" r="1.2" opacity="0.7"/><circle cx="267" cy="184" r="2" opacity="0.35"/><circle cx="945" cy="238" r="2" opacity="0.9"/><circle cx="825" cy="110" r="1.6" opacity="0.35"/><circle cx="996" cy="170" r="1.6" opacity="0.35"/><circle cx="400" cy="25" r="1" opacity="0.9"/><circle cx="342" cy="36" r="1.2" opacity="0.35"/></g>
+    <circle cx="930" cy="150" r="250" fill="url(#glow)"/>
+    <circle cx="930" cy="150" r="84" fill="#f1e8cd"/>
+    <g clip-path="url(#moonclip)"><circle cx="962" cy="168" r="92" fill="#cfc29b" opacity=".55"/><circle cx="900" cy="128" r="13" fill="#dcd0ab"/><circle cx="944" cy="186" r="9" fill="#d3c7a1"/><circle cx="958" cy="120" r="6" fill="#dcd0ab"/></g>
+    <path d="M0 330 C140 270 260 300 380 280 C520 255 640 300 780 270 C930 240 1050 290 1200 262 V560 H0Z" fill="#16302a"/>
+    <path d="M0 380 C160 340 300 372 450 350 C620 326 760 372 920 348 C1040 330 1120 352 1200 340 V560 H0Z" fill="#11251f"/>
+    <ellipse cx="600" cy="520" rx="560" ry="124" fill="url(#stone)"/>
+    <ellipse cx="600" cy="512" rx="560" ry="118" fill="none" stroke="#5d786d" stroke-opacity=".55" stroke-width="2"/>
+    <ellipse cx="600" cy="530" rx="470" ry="92" fill="#15221e"/>
+    <g fill="none" stroke="#2c403a" stroke-width="2"><ellipse cx="600" cy="532" rx="340" ry="64"/><ellipse cx="600" cy="534" rx="200" ry="36"/><path d="M600 440 V620 M260 530 H940"/></g>
+    <g><rect x="212" y="330" width="34" height="168" rx="4" fill="#2f4740"/><rect x="229" y="330" width="17" height="168" fill="#1c2c27"/><rect x="212" y="330" width="34" height="5" fill="#6d8a7e"/><path d="M246 344 h70 l-18 26 l18 26 h-70z" fill="#d23c63"/><path d="M246 344 h70 l-6 9 h-64z" fill="#ff86a2" opacity=".5"/></g>
+    <g><rect x="954" y="330" width="34" height="168" rx="4" fill="#2f4740"/><rect x="971" y="330" width="17" height="168" fill="#1c2c27"/><rect x="954" y="330" width="34" height="5" fill="#6d8a7e"/><path d="M954 344 h-70 l18 26 l-18 26 h70z" fill="#3fb487"/><path d="M954 344 h-70 l6 9 h64z" fill="#9ff0c7" opacity=".5"/></g>
+    <ellipse cx="230" cy="500" rx="40" ry="8" fill="#000" opacity=".35"/><ellipse cx="972" cy="500" rx="40" ry="8" fill="#000" opacity=".35"/>
+    <g>
+      <path d="M-10 560 C40 470 70 430 130 400 C170 380 190 350 196 318" fill="none" stroke="#07110d" stroke-width="9" stroke-linecap="round"/>
+      <path d="M70 470 C110 470 150 455 176 430" fill="none" stroke="#07110d" stroke-width="6" stroke-linecap="round"/>
+      <g fill="#0b1c15" stroke="#22453a" stroke-width="1.5"><ellipse cx="120" cy="420" rx="40" ry="15" transform="rotate(-32 120 420)"/><ellipse cx="168" cy="372" rx="34" ry="13" transform="rotate(-62 168 372)"/><ellipse cx="60" cy="470" rx="44" ry="16" transform="rotate(-18 60 470)"/><ellipse cx="190" cy="438" rx="30" ry="11" transform="rotate(18 190 438)"/></g>
+      <path d="M196 318 c-10 2 -20 14 -18 30 c6 -4 12 -4 18 0 c6 -4 12 -4 18 0 c2 -16 -8 -28 -18 -30z" fill="#5b3368" stroke="#8d5ea0" stroke-width="1.2"/>
+      <g fill="#140b17"><circle cx="150" cy="452" r="13"/><circle cx="176" cy="448" r="10"/><circle cx="104" cy="448" r="11"/></g>
+      <g fill="#f1e8cd" opacity=".75"><circle cx="146" cy="447" r="3"/><circle cx="173" cy="444" r="2.4"/><circle cx="100" cy="444" r="2.6"/></g>
+    </g>
+    <g>
+      <path d="M1215 560 C1170 490 1150 450 1100 425" fill="none" stroke="#07110d" stroke-width="7" stroke-linecap="round"/>
+      <g fill="#0b1c15" stroke="#22453a" stroke-width="1.5"><ellipse cx="1120" cy="450" rx="36" ry="13" transform="rotate(30 1120 450)"/><ellipse cx="1160" cy="500" rx="40" ry="14" transform="rotate(48 1160 500)"/></g>
+      <g fill="#140b17"><circle cx="1098" cy="470" r="11"/><circle cx="1122" cy="482" r="9"/></g>
+      <g fill="#f1e8cd" opacity=".75"><circle cx="1094" cy="466" r="2.6"/><circle cx="1119" cy="478" r="2.2"/></g>
+    </g>
+    <rect width="1200" height="560" fill="url(#scrim)"/>
+  </svg>
+  <div class="in">
+    <h1 id="title">Duel arena</h1>
+    <p class="intro">Stake, make one move, and the higher Charge takes the pot, less the host's 10%. Put the room's square on the line and the winner takes the land.</p>
+    <div class="connect"><button id="connect">Connect wallet</button><span id="who"></span></div>
+    <p class="keyline">Every step is a transaction you confirm in your own wallet. This page never sees your key.</p>
   </div>
-
-  <div class="card">
-    <h2>1. Connect</h2>
+</header>
+<main>
+  <div id="hud" class="hud" hidden></div>
+  <section class="market">
+    <div id="pre" class="st"></div>
     <details id="settings">
       <summary>Market settings (these come from the host's link)</summary>
       <label for="gate">Gate address</label><input id="gate" placeholder="0x...">
@@ -71,54 +175,65 @@
       <label for="land">Land contract (LandDeeds). Leave empty if this market has no land.</label><input id="land" placeholder="0x...">
       <label for="rpc">Read-only RPC</label><input id="rpc">
     </details>
-    <p style="margin-top:14px"><button id="connect">Connect wallet</button> <span id="who" class="dim"></span></p>
-    <div id="pre" class="st"></div>
-  </div>
+  </section>
+  <section class="panel rules">
+    <svg viewBox="0 0 40 46" aria-hidden="true"><path d="M20 1 L38 7 V22 C38 33 30 41 20 45 C10 41 2 33 2 22 V7 Z" fill="#1b2925" stroke="#e9cf8c" stroke-width="2"/><path d="M20 1 L38 7 V22 C38 33 30 41 20 45Z" fill="#000" opacity=".25"/><path d="M13 14 h14 M13 21 h14 M13 28 h9" stroke="#efe5c8" stroke-width="2.4" stroke-linecap="round"/></svg>
+    <div>
+      <h2>House rules</h2>
+      <ul>
+        <li>Your stake goes into an escrow contract through a gate contract that is new and has not been audited. Only stake what you can afford to lose.</li>
+        <li>The winner is paid 90% of the pot. The host keeps 10%.</li>
+        <li>Your move is one <code>CHEON.Su</code> call in the room. Your score (Charge) comes from what your LAU holds, and it shifts whenever anyone plays. Only your first move after the duel is accepted counts.</li>
+        <li>The higher Charge wins. If only one player moves before the deadline, that player wins. A tie, or no moves, means no result and both stakes can be taken back after the refund window.</li>
+        <li>The host's relay posts the result. The player who moves second can see the first player's score before moving.</li>
+      </ul>
+    </div>
+  </section>
 
-  <div class="card" id="readyCard" hidden>
-    <h2>2. Get ready</h2>
+  <section class="panel" id="readyCard" hidden>
+    <h2>Get ready</h2>
     <p class="dim">Joining the game for the first time takes three transactions and about 14 million gas in all. Registering on this market is one small transaction.</p>
     <div id="ready"></div>
     <div id="st-ready" class="st"></div>
-  </div>
+  </section>
 
-  <div class="card" id="strengthCard" hidden>
-    <h2>3. Your strength in this room</h2>
-    <p class="dim">Your Charge is a scrambled number that always lands below the amount of Fomalhaute your LAU holds, and it needs some of the room's own token in your LAU to be more than 1. Only what is inside your LAU counts, not what is in your wallet.</p>
-    <div id="strength"></div>
-    <div class="row3">
-      <div><label for="mtok">Token</label><select id="mtok"></select></div>
-      <div><label for="mamt">Amount</label><input id="mamt" type="number" min="0" step="any"></div>
-      <div class="acts" style="margin-top:0"><button id="b-dep" disabled>Put into my LAU</button></div>
-    </div>
-    <p style="margin-top:10px"><button id="b-wd" disabled>Take the same amount out of my LAU</button></p>
-    <div id="st-move" class="st"></div>
-  </div>
+  <section class="panel" id="duelsCard">
+    <div class="head"><h2>Battles</h2><button id="refresh" class="ghost" disabled>Refresh</button><span id="load" class="dim"></span></div>
+    <div id="duels" style="margin-top:6px"><p class="dim">Connect a wallet to see your duels.</p></div>
+  </section>
 
-  <div class="card" id="startCard" hidden>
-    <h2>4. Start a duel</h2>
+  <section class="panel" id="startCard" hidden>
+    <h2>Issue a challenge</h2>
     <label for="opp">Opponent's wallet address</label><input id="opp" placeholder="0x...">
     <div class="row">
       <div><label for="stoken">Stake token address</label><input id="stoken"></div>
       <div><label for="stake">Stake (each player puts in this much)</label><input id="stake" type="number" min="0" step="any" value="100"></div>
     </div>
     <label class="chk" id="withLandRow" hidden><input type="checkbox" id="withLand"> Also put the room's square on this duel (one more small transaction). The winner takes the deed.</label>
-    <p style="margin-top:12px"><button id="start" disabled>Stake and name my opponent</button></p>
+    <p style="margin-top:14px"><button id="start" disabled>Stake and name my opponent</button></p>
     <div id="st-start" class="st"></div>
-  </div>
+  </section>
 
-  <div class="card" id="landCard" hidden>
-    <h2>5. Land in this room</h2>
+  <section class="panel" id="landCard" hidden>
+    <h2>Territory</h2>
     <p class="dim">The room has one square on the World map. Put it on a duel and the winner takes the deed: the winner's claim also marks the square on World, which puts VITUS in their YUE. You can also claim the square on World without a duel. That earns VITUS too, but it does not move the deed. VITUS and H2O are game items, not investments.</p>
     <div id="land-info"></div>
     <div class="acts" id="land-acts"></div>
     <div id="st-land" class="st"></div>
-  </div>
+  </section>
 
-  <div class="card">
-    <div class="head"><h2 style="margin:0">Your duels</h2><button id="refresh" disabled>Refresh</button><span id="load" class="dim"></span></div>
-    <div id="duels" style="margin-top:10px"><p class="dim">Connect a wallet to see your duels.</p></div>
-  </div>
+  <section class="panel" id="strengthCard" hidden>
+    <h2>Power</h2>
+    <p class="dim">Your Charge is a scrambled number that always lands below the amount of Fomalhaute your LAU holds, and it needs some of the room's own token in your LAU to be more than 1. Only what is inside your LAU counts, not what is in your wallet.</p>
+    <div id="strength"></div>
+    <div class="row3">
+      <div><label for="mtok">Token</label><select id="mtok"></select></div>
+      <div><label for="mamt">Amount</label><input id="mamt" type="number" min="0" step="any"></div>
+      <div><button id="b-dep" disabled>Put into my LAU</button></div>
+    </div>
+    <p style="margin-top:12px"><button id="b-wd" class="ghost" disabled>Take the same amount out of my LAU</button></p>
+    <div id="st-move" class="st"></div>
+  </section>
 </main>
 
 <script src="ethers.umd.min.js"></script>
@@ -133,6 +248,41 @@ const lkey = () => "duel-play:lau:" + chainId + ":" + wallet.toLowerCase();   //
 const save = () => localStorage.setItem(skey(), JSON.stringify(store));
 const ZERO = ethers.ZeroAddress;
 const LAU_ABI = ["function Type() view returns (string)", "function owner(address) view returns (bool)", "function Withdraw(address what, uint256 amount)"];
+// ---- game drawing: crests, bars, the territory map, item slots ---------------------------------------------------
+const SHIELD = "M20 1 L38 7 V22 C38 33 30 41 20 45 C10 41 2 33 2 22 V7 Z";
+const hashOf = (a) => ethers.keccak256(ethers.getAddress(a));
+const hueOf = (a) => parseInt(hashOf(a).slice(2, 6), 16) % 360;
+function crest(addr, size) {   // a shield drawn from the address: the same wallet always gets the same crest
+  const h = hashOf(addr), b = (i) => parseInt(h.slice(2 + i * 2, 4 + i * 2), 16), hue = hueOf(addr), id = "cr" + h.slice(2, 12);
+  let cells = ""; for (let r = 0; r < 5; r++) for (let c = 0; c < 3; c++) if (b(2 + r * 3 + c) & 1) for (const x of c === 2 ? [2] : [c, 4 - c]) cells += '<rect x="' + (9 + x * 4.6) + '" y="' + (10 + r * 5) + '" width="4.2" height="4.6" rx=".8"/>';
+  const s = el("span", "crest"); s.innerHTML = '<svg viewBox="0 0 40 46" width="' + size + '" height="' + Math.round(size * 1.15) + '" aria-hidden="true"><defs><clipPath id="' + id + '"><path d="' + SHIELD + '"/></clipPath></defs>'
+    + '<path d="' + SHIELD + '" fill="hsl(' + hue + ' 35% 15%)"/><g fill="hsl(' + hue + ' 72% 64%)" clip-path="url(#' + id + ')">' + cells + '</g>'
+    + '<rect x="20" y="0" width="20" height="46" fill="#000" opacity=".24" clip-path="url(#' + id + ')"/><path d="' + SHIELD + '" fill="none" stroke="hsl(' + hue + ' 60% 55%)" stroke-width="2"/>'
+    + '<path d="M4 8 L20 2.6" stroke="#fff" stroke-opacity=".45" stroke-width="1.2" stroke-linecap="round"/></svg>';
+  return s;
+}
+function meter(part, whole, cls) { const m = el("div", "meter" + (cls ? " " + cls : "")), i = el("i"); let pct = 0; if (whole > 0n && part > 0n) pct = Math.max(3, Math.min(100, Number(part * 1000n / whole) / 10)); i.style.width = pct + "%"; m.appendChild(i); return m; }
+const ICON = {
+  vitus: '<path d="M16 4h8v4l-1 1v9l8 14a4 4 0 0 1-3.5 6h-15A4 4 0 0 1 9 32l8-14V9l-1-1z" fill="#1c2b27" stroke="#efe5c8" stroke-width="1.6"/><path d="M12.4 26h15.2l3.2 5.6a3 3 0 0 1-2.6 4.4H11.8a3 3 0 0 1-2.6-4.4z" fill="#62d6a2"/><circle cx="17" cy="30" r="1.6" fill="#e9fff4"/>',
+  h2o: '<path d="M20 4C14 13 9 19 9 26a11 11 0 0 0 22 0c0-7-5-13-11-22z" fill="#7cc6e6"/><path d="M20 4c6 9 11 15 11 22a11 11 0 0 1-11 11z" fill="#000" opacity=".18"/><path d="M14 26a6 6 0 0 0 6 6" stroke="#fff" stroke-opacity=".7" stroke-width="2" fill="none" stroke-linecap="round"/>',
+  deed: '<path d="M11 5v31" stroke="#efe5c8" stroke-width="2.4" stroke-linecap="round"/><path d="M12 7h19l-5 6.5 5 6.5H12z" fill="#e9cf8c"/><path d="M12 13.5h16.6l-2.6 0 5 6.5H12z" fill="#000" opacity=".15"/>' };
+function slot(icon, count, label, title, off) { const d = el("div", "slot" + (off ? " off" : "")); d.title = title; d.innerHTML = '<svg viewBox="0 0 40 40" aria-hidden="true">' + ICON[icon] + '</svg>'; d.appendChild(el("b", "", count)); d.appendChild(el("span", "", label)); return d; }
+const chg = (c) => { if (c === 0n) return "0"; const n = Number(ethers.formatUnits(c, 18)); return n >= 1000 ? Math.round(n).toLocaleString("en-US") : String(Number(n.toPrecision(6))); };   // Charge counts in 18-decimal units, like the Fomalhaute it grows from
+const units = (a, dec) => { if (a === 0n) return "0"; if (a < 10n ** BigInt(Math.max(0, dec - 6))) return a.toString(); const n = Number(ethers.formatUnits(a, dec)); return n >= 1000 ? Math.round(n).toLocaleString("en-US") : String(Number(n.toPrecision(3))); };
+function landMap(holder) {   // the room's square in the middle of its neighbourhood, lit in the holder's colour
+  const N = 7, C = 3, tw = 26, th = 13, ox = 182, oy = 44, hue = holder === ZERO ? null : hueOf(holder); let g = "";
+  for (let k = 0; k <= 2 * (N - 1); k++) for (let i = 0; i < N; i++) { const j = k - i; if (j < 0 || j >= N) continue;
+    const x = ox + (i - j) * tw, y = oy + (i + j) * th, mid = i === C && j === C;
+    const top = mid ? (hue === null ? "#efe5c8" : "hsl(" + hue + " 65% 60%)") : ((i + j) % 2 ? "#20332c" : "#1a2a25"), lf = mid ? (hue === null ? "#a89d7b" : "hsl(" + hue + " 45% 36%)") : "#111c18", rt = mid ? (hue === null ? "#8a8064" : "hsl(" + hue + " 45% 28%)") : "#0b1411";
+    g += '<path d="M' + (x - tw) + ' ' + (y + th) + 'L' + x + ' ' + (y + 2 * th) + 'V' + (y + 2 * th + 7) + 'L' + (x - tw) + ' ' + (y + th + 7) + 'Z" fill="' + lf + '"/>'
+      + '<path d="M' + (x + tw) + ' ' + (y + th) + 'L' + x + ' ' + (y + 2 * th) + 'V' + (y + 2 * th + 7) + 'L' + (x + tw) + ' ' + (y + th + 7) + 'Z" fill="' + rt + '"/>'
+      + '<path d="M' + x + ' ' + y + 'L' + (x + tw) + ' ' + (y + th) + 'L' + x + ' ' + (y + 2 * th) + 'L' + (x - tw) + ' ' + (y + th) + 'Z" fill="' + top + '" stroke="#ffffff1c"/>'; }
+  const fx = ox, fy = oy + 2 * C * th + th;
+  g += '<ellipse cx="' + fx + '" cy="' + (fy + 1) + '" rx="9" ry="3.5" fill="#000" opacity=".35"/><path d="M' + fx + ' ' + fy + 'V' + (fy - 44) + '" stroke="#efe5c8" stroke-width="2.4" stroke-linecap="round"/>'
+    + '<path d="M' + (fx + 1) + ' ' + (fy - 43) + 'h24l-6 8 6 8h-24z" fill="' + (hue === null ? "#e9cf8c" : "hsl(" + hue + " 72% 64%)") + '"/>';
+  const s = el("div"); s.innerHTML = '<svg class="map" viewBox="0 0 364 240" role="img" aria-label="The room\'s square on the World map">' + g + '</svg>'; return s.firstChild;
+}
+
 const isMyLau = async (a) => { try { const c = new ethers.Contract(a, LAU_ABI, rp); return (await c.Type()) === "LAU" && (await c.owner(wallet)); } catch (e) { return false; } };
 
 // ---- land (only when the host's link names a LandDeeds contract) ---------------------------------------------------
@@ -165,9 +315,12 @@ async function readLand(p) {
   x.buzz = p.hasYue ? await L.world.Buzz(L.lat, p.yue, G.room) : 0n;
   x.vitYue = p.hasYue ? await L.vitus.balanceOf(p.yue) : 0n; x.vitWallet = await L.vitus.balanceOf(wallet);
   x.h2oYue = p.hasYue ? await L.h2o.balanceOf(p.yue) : 0n; x.h2oWallet = await L.h2o.balanceOf(wallet);
-  x.claimers = 0; while (x.claimers < 50 && (await L.world.Tail(G.room, x.claimers + 1)) !== 0n) x.claimers++;
+  x.holderName = await nameOf(x.holder); x.claimers = 0; while (x.claimers < 50 && (await L.world.Tail(G.room, x.claimers + 1)) !== 0n) x.claimers++;
   return x;
 }
+const NAMES = {};   // wallet -> username on its LAU; empty answers are asked again on the next read
+async function nameOf(a) { const k = String(a).toLowerCase(); if (NAMES[k]) return NAMES[k]; let n = ""; if (a && a !== ZERO) { try { const lau = await new ethers.Contract(LIVE.CHO, ["function GetUserTokenAddress(address) view returns (address)"], rp).GetUserTokenAddress(a);
+  if (lau !== ZERO) n = await new ethers.Contract(lau, ["function Username() view returns (string)"], rp).Username(); } catch (e) {} } NAMES[k] = n; return n; }
 const holderText = (h) => h === ZERO ? "nobody" : eq(h, wallet) ? "you" : h;
 
 // ---- reading the chain -------------------------------------------------------------------------------------------
@@ -185,7 +338,7 @@ async function readPlayer() {
   return p;
 }
 async function view(id, head, H) {
-  if (finalView[id]) { if (L) await landOn(finalView[id]); return finalView[id]; } if (store.skip[id]) return null;
+  if (finalView[id]) { if (!finalView[id].oppName) finalView[id].oppName = await nameOf(finalView[id].opp); if (L) await landOn(finalView[id]); return finalView[id]; } if (store.skip[id]) return null;
   const d = await gateR.duels(BigInt(id)); const v = { id, n: label(id), state: Number(d.state), a: d.a, b: d.b, token: d.token, stake: d.stake, lockA: Number(d.lockA), pay: d.pay, lauA: d.lauA, lauB: d.lauB, winner: d.winner };
   if (v.state === 0) return null;
   if (!eq(v.a, wallet) && !eq(v.b, wallet)) { store.skip[id] = 1; return null; }   // somebody else's duel
@@ -196,7 +349,7 @@ async function view(id, head, H) {
     if (!store.acc[id]) { const lg = await findLog("DuelOpened", id, v.lockA, Math.min(head, v.refundFrom)); if (!lg) throw new Error("accept event not found for duel " + v.n); store.acc[id] = lg.blockNumber; }
     v.acceptBlock = store.acc[id]; v.window = G.window; v.room = G.room; await readMoves(v, H); v.mine = v["move" + v.me]; v.theirs = v["move" + (v.me === "A" ? "B" : "A")];
   }
-  if (L) await landOn(v);
+  v.oppName = await nameOf(v.opp); if (L) await landOn(v);
   if (v.state >= 4) finalView[id] = v;
   return v;
 }
@@ -270,8 +423,11 @@ const doClaimLand = (v) => act("st-" + v.n, "Claim the land", async () => { awai
   const ev = (name) => rc.logs.filter(l => eq(l.address, L.addr)).map(l => { try { return L.r.interface.parseLog(l); } catch (e) { return null; } }).find(x => x && x.name === name);
   if (ev("DeedVoid")) return "The square changed hands in another duel while this one ran, so this duel no longer decides it. Tx " + rc.hash;
   const w = ev("WorldClaimed"), dd = ev("DeedDecided"); if (!w) throw new Error("The transaction went through but the land contract did not report a result. Tx " + rc.hash);
-  return "The deed is yours." + (dd && eq(dd.args.from, dd.args.to) ? " You defended it." : "") + (w && w.args.ok ? " The square is also claimed on World in your name." : " The claim on World did not go through this time; the deed moved anyway.") + " Tx " + rc.hash; });
-const doCode = () => act("st-land", "Claim on World", async () => { const before = P.land.vitYue; await L.world.connect(signer).Code.staticCall(L.lat, L.lon, G.room);
+  return "The deed is yours." + (dd && eq(dd.args.from, dd.args.to) ? " You defended it." : "") + (w && w.args.ok ? " The square is also claimed on World in your name." : " The claim on World did not go through this time (World refuses claims on some blocks); the deed moved anyway, and you can claim the square on World later from the Territory card.") + " Tx " + rc.hash; });
+// On some blocks a division inside the game's own META contract hits zero and World.Code reverts (Panic 0x12). It depends on the chain's state, so it passes again a move or two later.
+const worldHiccup = (e) => /DIVIDE_BY_ZERO|4e487b710{62}12/i.test(short(e) + " " + JSON.stringify((e && (e.data || (e.info && e.info.error && e.info.error.data))) || ""));
+const WORLD_BUSY = "World cannot take a claim right now: a step inside the game's own META contract divides by zero on some blocks. Nothing was sent and nothing was lost. Try again after the next move in this room.";
+const doCode = () => act("st-land", "Claim on World", async () => { const before = P.land.vitYue; try { await L.world.connect(signer).Code.staticCall(L.lat, L.lon, G.room); } catch (e) { throw worldHiccup(e) ? new Error(WORLD_BUSY) : e; }
   const rc = await (await L.world.connect(signer).Code(L.lat, L.lon, G.room, { gasLimit: 5000000n })).wait(); const got = (await L.vitus.balanceOf(P.yue)) - before;
   return (got > 0n ? "Claimed on World: " + amt(got, L.vitInfo.decimals) + " VITUS went into your YUE." : "The transaction went through, but your Charge was not enough, so nothing was claimed.") + " Tx " + rc.hash; });
 const doFaa = () => act("st-land", "Try for H2O", async () => { const pos = Number($("faaPos").value); if (!Number.isInteger(pos) || pos < 1 || pos > P.land.claimers) throw new Error("Pick a position from 1 to " + P.land.claimers + ".");
@@ -281,11 +437,33 @@ const doTakeOut = (which) => act("st-land", "Take out " + which, async () => { c
   await c.connect(signer).Withdraw.staticCall(a); const rc = await (await c.connect(signer).Withdraw(a)).wait(); return amt(a, (which === "VITUS" ? L.vitInfo : L.h2oInfo).decimals) + " " + which + " moved from your YUE to your wallet. Tx " + rc.hash; });
 
 // ---- drawing -----------------------------------------------------------------------------------------------------
+function stageOf(v) {   // the banner on each battle
+  if (v.state === 1) return v.me === "B" ? ["Challenged", "berry"] : ["Challenge sent", ""];
+  if (v.state === 2) return ["Stakes locked", ""];
+  if (v.state === 3) { const k = v.decision.kind, won = v.decision.winner === v.me;
+    if (k === "waiting") return v.mine ? ["Waiting for them", ""] : ["Your move", "berry"];
+    if (k === "win" || k === "forfeit") return won ? ["Winning", "jade"] : ["Losing", "berry"];
+    return ["No result", ""]; }
+  if (v.state === 4) return eq(v.winner, wallet) ? ["Victory", "jade"] : ["Defeat", "berry"];
+  return ["Called off", ""];
+}
+function drawHud() {   // the player's crest, name, level, Charge and items, under the title
+  const U = $("hud"); U.textContent = ""; U.hidden = !P;
+  if (!P) return; U.appendChild(crest(wallet, 60));
+  const who = el("div"); who.appendChild(el("div", "hudname", P.username || sa(wallet))); who.appendChild(el("div", "small", P.level > 1 ? "Level " + P.level + " on " + G.name + ": host or relay, not a player" : P.level === 1 ? "Level 1 on " + G.name + (P.ready ? ". Ready to fight." : "") : "Not registered on " + G.name + " yet"));
+  if (P.sim !== undefined) { who.appendChild(meter(P.sim, P.fomLau || 0n)); who.appendChild(el("div", "small", "Charge " + units(P.sim, P.fomal.decimals) + " of " + units(P.fomLau || 0n, P.fomal.decimals))); }
+  U.appendChild(who);
+  if (L && P.land) { const x = P.land, bag = el("div", "bag");
+    bag.appendChild(slot("vitus", units(x.vitYue + x.vitWallet, Number(L.vitInfo.decimals)), "VITUS", amt(x.vitYue, L.vitInfo.decimals) + " in your YUE, " + amt(x.vitWallet, L.vitInfo.decimals) + " in your wallet", x.vitYue + x.vitWallet === 0n));
+    bag.appendChild(slot("h2o", units(x.h2oYue + x.h2oWallet, Number(L.h2oInfo.decimals)), "H2O", amt(x.h2oYue, L.h2oInfo.decimals) + " in your YUE, " + amt(x.h2oWallet, L.h2oInfo.decimals) + " in your wallet", x.h2oYue + x.h2oWallet === 0n));
+    bag.appendChild(slot("deed", eq(x.holder, wallet) ? "1" : "0", "Deed", eq(x.holder, wallet) ? "You hold the deed of this room's square" : "You do not hold this room's deed", !eq(x.holder, wallet))); U.appendChild(bag); }
+}
 function render(views, head, H) {
-  const can = !acting; const button = (id, text, on, fn) => { const b = el("button", "", text); b.id = id; b.disabled = !on || !can; b.onclick = fn; return b; };
+  const can = !acting; const button = (id, text, on, fn, cls) => { const b = el("button", cls || "", text); b.id = id; b.disabled = !on || !can; b.onclick = fn; return b; };
+  drawHud();
   // 2. get ready
   $("readyCard").hidden = false; const R = $("ready"); R.textContent = ""; const host = P.level > 1;
-  const item = (done, title, detail) => { const d = el("div", "item"); const h = el("div", "line"); h.appendChild(el("strong", "", title)); h.appendChild(el("span", "tag", done ? "done" : "to do")); d.appendChild(h); if (detail) d.appendChild(el("div", "line dim", detail)); R.appendChild(d); return d; };
+  const item = (done, title, detail) => { const d = el("div", "item"); d.dataset.done = String(!!done); const h = el("div", "line"); h.appendChild(el("strong", "", title)); h.appendChild(el("span", "tag", done ? "done" : "to do")); d.appendChild(h); if (detail) d.appendChild(el("div", "line dim", detail)); R.appendChild(d); return d; };
   const i1 = item(!!P.lau, "A LAU (your player token)", P.lau ? P.lau : "Costs about 11 million gas.");
   if (!P.lau) { const a = el("div", "acts"); const n = el("input"); n.id = "lauName"; n.placeholder = "Name"; n.maxLength = 30; const s = el("input"); s.id = "lauSym"; s.placeholder = "Symbol"; s.maxLength = 10; a.appendChild(n); a.appendChild(s); a.appendChild(button("b-lau", "Create my LAU", true, doLau)); i1.appendChild(a);
     const b = el("div", "acts"); const x = el("input"); x.id = "lauPaste"; x.placeholder = "Or paste a LAU you already own"; b.appendChild(x); b.appendChild(button("b-uselau", "Use it", true, doUseLau)); i1.appendChild(b); }
@@ -298,9 +476,10 @@ function render(views, head, H) {
   paint("st-ready");
   // 3. strength
   $("strengthCard").hidden = !P.lau; if (P.lau) { const S = $("strength"); S.textContent = ""; const f = (x, i) => amt(x, i.decimals) + " " + i.symbol;
+    if (P.sim !== undefined) { const pw = el("div"); pw.style.margin = "4px 0 12px"; pw.appendChild(el("div", "small", "Charge " + units(P.sim, P.fomal.decimals) + " of a possible " + units(P.fomLau || 0n, P.fomal.decimals) + " (the Fomalhaute in your LAU)")); pw.appendChild(meter(P.sim, P.fomLau || 0n)); S.appendChild(pw); }
     S.appendChild(el("div", "line", "In your LAU: " + f(P.roomLau, P.room) + " (room token) and " + f(P.fomLau, P.fomal) + " (Fomalhaute)."));
     S.appendChild(el("div", "line dim", "In your wallet: " + f(P.roomWallet, P.room) + " and " + f(P.fomWallet, P.fomal) + "."));
-    const sim = el("div", "line", P.sim !== undefined ? "If you moved right now your Charge would be " + P.sim.toString() + "." : P.entered && P.hasYue ? "A move would fail right now: " + (P.simErr || "unknown reason") + "." : "Enter the game to see your Charge."); sim.id = "sim"; if (P.sim !== undefined) sim.dataset.charge = P.sim.toString(); S.appendChild(sim);
+    const sim = el("div", "line", P.sim !== undefined ? "If you moved right now your Charge would be " + chg(P.sim) + "." : P.entered && P.hasYue ? "A move would fail right now: " + (P.simErr || "unknown reason") + "." : "Enter the game to see your Charge."); sim.id = "sim"; if (P.sim !== undefined) sim.dataset.charge = P.sim.toString(); S.appendChild(sim);
     if (P.sale && P.sale.rate > 0n) S.appendChild(el("div", "line dim", "The room sells its own token for " + amt(P.sale.rate, P.sale.info.decimals) + " " + P.sale.info.symbol + " each (" + amt(P.sale.stock, P.room.decimals) + " left), through Purchase on the room contract."));
     const sel = $("mtok"), keep = sel.value; sel.textContent = ""; for (const [k, i] of [["room", P.room], ["fomal", P.fomal]]) { const o = el("option", "", i.symbol + (k === "room" ? " (room token)" : " (Fomalhaute)")); o.value = k; sel.appendChild(o); } if (keep) sel.value = keep;
     $("b-dep").disabled = !can; $("b-wd").disabled = !can; paint("st-move"); }
@@ -310,19 +489,22 @@ function render(views, head, H) {
   $("landCard").hidden = !L && !landErr; const LI = $("land-info"), LA = $("land-acts"), keepPos = $("faaPos") ? $("faaPos").value : "1"; LI.textContent = ""; LA.textContent = "";
   if (landErr) LI.appendChild(el("div", "line bad", "Land is not available on this page: " + landErr));
   if (L) { const x = P.land, vf = (a) => amt(a, L.vitInfo.decimals), hf = (a) => amt(a, L.h2oInfo.decimals);
-    const d = el("div", "line", "Deed: held by " + holderText(x.holder) + ". Decided by " + x.decided + " duel" + (x.decided === 1n ? "" : "s") + " so far."); d.id = "deed"; d.dataset.holder = x.holder; LI.appendChild(d);
+    const T = el("div", "terr"); T.appendChild(landMap(x.holder)); const LI0 = LI; const info = el("div"); T.appendChild(info); LI0.appendChild(T); const LIx = info;
+    const hd = el("div", "holder"); if (x.holder !== ZERO) hd.appendChild(crest(x.holder, 44)); const hn = el("div"); hn.appendChild(el("div", "hudname" + (x.holder !== ZERO && !eq(x.holder, wallet) && !x.holderName ? " addr" : ""), x.holder === ZERO ? "Unclaimed" : eq(x.holder, wallet) ? "Yours" : x.holderName || sa(x.holder))); hn.appendChild(el("div", "small", "Deed of the " + P.room.symbol + " square")); hd.appendChild(hn); LIx.appendChild(hd);
+    { const LI = LIx;
+    const d = el("div", "line", "Deed: held by " + holderText(x.holder) + (x.holderName && !eq(x.holder, wallet) ? " (" + x.holderName + ")" : "") + ". Decided by " + x.decided + " duel" + (x.decided === 1n ? "" : "s") + " so far."); d.id = "deed"; d.dataset.holder = x.holder; LI.appendChild(d);
     const cut = (n) => { const t = String(n); return t.length > 14 ? t.slice(0, 12) + "…" : t; }; const sq = el("div", "line dim", "The square: latitude " + cut(L.lat) + ", longitude " + cut(L.lon) + " (the room's own spot on the map)."); sq.title = L.lat + ", " + L.lon; LI.appendChild(sq);
     const w = el("div", "line", "On World: the square's Bun is " + x.bun + (P.hasYue ? ". Your Buzz here is " + x.buzz + "." : ".")); w.id = "world"; w.dataset.bun = String(x.bun); w.dataset.buzz = String(x.buzz); LI.appendChild(w);
     LI.appendChild(el("div", "line dim", "A claim on World goes through when your Charge is at least the Bun" + (P.sim !== undefined ? " (yours would be " + P.sim + " right now)" : "") + ". Each claim raises the Bun."));
     const it = el("div", "line", "VITUS: " + vf(x.vitYue) + " in your YUE, " + vf(x.vitWallet) + " in your wallet. H2O: " + hf(x.h2oYue) + " in your YUE, " + hf(x.h2oWallet) + " in your wallet."); it.id = "items";
     Object.assign(it.dataset, { vitYue: String(x.vitYue), vitWallet: String(x.vitWallet), h2oYue: String(x.h2oYue), h2oWallet: String(x.h2oWallet) }); LI.appendChild(it);
     LI.appendChild(el("div", "line dim", x.claimers ? "Claims on World in this room: " + x.claimers + ". WAR.Faa draws for one of them: if this block's draw beats the best one so far for that position, H2O goes into the caller's YUE." : "Nobody has claimed in this room on World yet, so there is nothing to draw H2O for."));
+    if (!(P.entered && P.hasYue)) LI.appendChild(el("div", "line bad", "Enter the game above to claim land.")); }
     const play = P.entered && P.hasYue;
-    LA.appendChild(button("b-code", "Claim the square on World (about 2.8M gas)", play, doCode));
+    LA.appendChild(button("b-code", "Claim the square on World (about 2.8M gas)", play, doCode, "gold"));
     if (x.claimers) { const pos = el("input"); pos.id = "faaPos"; pos.type = "number"; pos.min = "1"; pos.max = String(x.claimers); pos.value = keepPos; pos.style.flex = "0 1 90px"; LA.appendChild(pos); LA.appendChild(button("b-faa", "Try for H2O (WAR.Faa, about 1.4M gas)", play, doFaa)); }
-    LA.appendChild(button("b-wvit", "Take my VITUS out of my YUE", x.vitYue > 0n, () => doTakeOut("VITUS")));
-    LA.appendChild(button("b-wh2o", "Take my H2O out of my YUE", x.h2oYue > 0n, () => doTakeOut("H2O")));
-    if (!play) LI.appendChild(el("div", "line bad", "Enter the game above to claim land."));
+    LA.appendChild(button("b-wvit", "Take my VITUS out of my YUE", x.vitYue > 0n, () => doTakeOut("VITUS"), "ghost"));
+    LA.appendChild(button("b-wh2o", "Take my H2O out of my YUE", x.h2oYue > 0n, () => doTakeOut("H2O"), "ghost"));
     paint("st-land"); }
   // duels
   const box = $("duels"); box.textContent = "";
@@ -332,15 +514,23 @@ function render(views, head, H) {
     if (v.error) { const X = el("div", "duel"); X.id = "d-" + v.n; X.dataset.state = "unread"; X.appendChild(el("h3", "", "Duel " + v.n)); X.appendChild(el("div", "line bad", "Could not read this duel from the chain: " + v.error)); box.appendChild(X); continue; }
     if (v.state >= 4 && ++finals > 15) continue;
     const f = (x) => amt(x, v.tok.decimals) + " " + v.tok.symbol; const D = el("div", "duel"); D.id = "d-" + v.n; D.dataset.state = String(v.state); if (v.decision) D.dataset.decision = v.decision.kind;
-    const h = el("h3", "", "Duel " + v.n); h.appendChild(el("span", "tag", STATE[v.state])); D.appendChild(h);
+    const h = el("h3", "", "Duel " + v.n); h.appendChild(el("span", "tag", STATE[v.state])); const [stg, tone] = stageOf(v); const top = el("div", "dtop"); top.appendChild(el("div", "stage " + tone, stg)); top.appendChild(h);
+    if (L && v.land && v.land.status >= 1 && v.land.mine) { const lf = el("span", "landflag"); lf.innerHTML = '<svg viewBox="0 0 40 40" aria-hidden="true">' + ICON.deed + '</svg>'; lf.appendChild(document.createTextNode(v.land.status === 2 ? "Land decided" : "Land at stake")); top.appendChild(lf); D.classList.add("land"); }
+    D.appendChild(top); if (tone === "jade") D.classList.add("win"); if (tone === "berry") D.classList.add(stg === "Your move" || stg === "Challenged" ? "go" : "lose");
+    { const vs = el("div", "vs"); const ch = (mv) => mv && mv.score && mv.score.charge !== undefined ? mv.score.charge : undefined; const cm = ch(v.mine), ct = ch(v.theirs); const top2 = [cm, ct].filter(x => x !== undefined).reduce((a, b) => (b > a ? b : a), 0n);
+      const lead = v.state === 4 ? (eq(v.winner, wallet) ? "me" : v.winner && v.winner !== ZERO ? "them" : "") : v.decision && (v.decision.kind === "win" || v.decision.kind === "forfeit") ? (v.decision.winner === v.me ? "me" : "them") : "";
+      const fighter = (addr, name, c, cls, side) => { const fd = el("div", "fighter" + (lead === side ? " lead" : lead ? " trail" : "")); if (lead === side) { const cr = el("span", "crown"); cr.innerHTML = '<svg viewBox="0 0 40 24" aria-hidden="true"><path d="M3 21 L6 5 L14 13 L20 2 L26 13 L34 5 L37 21 Z" fill="#e9cf8c" stroke="#fff3c4" stroke-width="1.5" stroke-linejoin="round"/><circle cx="20" cy="15" r="2.6" fill="#d23c63"/></svg>'; fd.appendChild(cr); }
+        fd.appendChild(crest(addr, 56)); const nb = el("b", "", name); nb.title = addr; fd.appendChild(nb); if (c !== undefined) { fd.appendChild(meter(c, top2, cls)); const cs = el("span", "small", "Charge " + chg(c)); cs.title = c.toString(); fd.appendChild(cs); } return fd; };
+      vs.appendChild(fighter(wallet, P.username || "You", cm, "", "me")); const mid = el("div"); mid.appendChild(el("div", "vsw", "VS")); mid.appendChild(el("span", "pot", amt(v.stake * 2n, v.tok.decimals) + " " + v.tok.symbol + " pot")); vs.appendChild(mid);
+      vs.appendChild(fighter(v.opp, v.oppName || sa(v.opp), ct, "them", "them")); D.appendChild(vs); }
     D.appendChild(el("div", "line", f(v.stake) + " each. The winner gets " + f(v.potPay) + ". The host keeps " + f(v.cut) + "."));
-    D.appendChild(el("div", "line dim", "You against " + v.opp)); const acts = el("div", "acts");
+    D.appendChild(el("div", "line dim", "You against " + (v.oppName ? v.oppName + " (" + v.opp + ")" : v.opp))); const acts = el("div", "acts");
     if (v.state === 1 && v.me === "B") { D.appendChild(el("div", "line", "Your opponent has staked and named you. Match the stake to play.")); if (P.ready) acts.appendChild(button("join-" + v.n, "Match the stake (" + f(v.stake) + ")", true, () => doJoin(v))); else D.appendChild(el("div", "line bad", "Finish getting ready above first.")); }
     if (v.state === 1 && v.me === "A") D.appendChild(el("div", "line", "Waiting for your opponent to match the stake." + (head < v.refundFrom ? " If they never do, you can take your stake back from about block " + v.refundFrom + "." : "")));
     if (v.state === 2) D.appendChild(el("div", "line", "Both stakes are in the escrow. Waiting for the host's relay to accept the duel."));
     if (v.state === 3) {
       D.appendChild(el("div", "line", "Accepted in block " + v.acceptBlock + ". Move before block " + v.deadline + (v.left > 0 ? " (" + v.left + " blocks left, " + mins(v.left) + ")." : " (passed).")));
-      const ml = (who, mv) => !mv ? who + " not moved." : who + " moved in block " + mv.block + ": " + (mv.score.charge === undefined ? "score unreadable" : "Charge " + mv.score.charge.toString()) + (mv.score.ok ? "." : " - not confirmed: " + mv.score.why + ".");
+      const ml = (who, mv) => !mv ? who + " not moved." : who + " moved in block " + mv.block + ": " + (mv.score.charge === undefined ? "score unreadable" : "Charge " + chg(mv.score.charge)) + (mv.score.ok ? "." : " - not confirmed: " + mv.score.why + ".");
       const mine = el("div", "line", ml("You have", v.mine).replace("You have moved", "You moved")); mine.id = "mine-" + v.n; if (v.mine && v.mine.score.charge !== undefined) mine.dataset.charge = v.mine.score.charge.toString(); D.appendChild(mine);
       const theirs = el("div", "line", ml("Your opponent has", v.theirs).replace("opponent has moved", "opponent moved")); theirs.id = "theirs-" + v.n; if (v.theirs && v.theirs.score.charge !== undefined) theirs.dataset.charge = v.theirs.score.charge.toString(); D.appendChild(theirs);
       const k = v.decision.kind, won = v.decision.winner === v.me;
@@ -348,7 +538,7 @@ function render(views, head, H) {
         : k === "tie" ? "Tie. No result will be posted." : k === "none" ? "Nobody moved in time. No result will be posted." : k === "unconfirmed" ? "A move could not be confirmed, so no result will be posted." : v.mine ? "Waiting for your opponent to move." : "It is your move.";
       const out = el("div", "line " + (k === "waiting" ? "dim" : (k === "win" || k === "forfeit") && won ? "ok" : "bad"), text); out.id = "out-" + v.n; D.appendChild(out);
       if (k === "tie" || k === "none" || k === "unconfirmed") D.appendChild(el("div", "line dim", "Both stakes can be taken back from about block " + v.refundFrom + "."));
-      if (!v.mine && H < v.deadline) { if (P.sim !== undefined) D.appendChild(el("div", "line dim", "Your Charge right now would be " + P.sim.toString() + ". It can change before your move lands.")); acts.appendChild(button("move-" + v.n, "Make my move", P.entered && P.hasYue, () => doMove(v))); }
+      if (!v.mine && H < v.deadline) { if (P.sim !== undefined) D.appendChild(el("div", "line dim", "Your Charge right now would be " + chg(P.sim) + ". It can change before your move lands.")); acts.appendChild(button("move-" + v.n, "Make my move", P.entered && P.hasYue, () => doMove(v), "fight")); }
     }
     if (v.state === 4) { const won = eq(v.winner, wallet); const r = el("div", "line " + (won ? "ok" : "bad"), won ? "You won. You were paid " + f(v.pay) + "." : "You lost this one. Your opponent was paid " + f(v.pay) + "."); r.id = "out-" + v.n; D.appendChild(r); }
     if (v.state === 5) D.appendChild(el("div", "line", "No result. Both stakes were sent back and no fee was taken."));
@@ -359,12 +549,13 @@ function render(views, head, H) {
       if (s.status === 1 && s.mine) { const ln = el("div", "line", v.state < 4 ? "Land: the room's square is on this duel. The winner takes the deed (held now by " + holderText(h) + ")." : "Land: the room's square was on this duel."); ln.id = "land-" + v.n; ln.dataset.land = "waiting"; D.appendChild(ln);
         if (v.state === 4) { const stale = !eq(h, s.holderThen);
           if (stale) D.appendChild(el("div", "line dim", "The square changed hands in another duel while this one ran, so this duel no longer decides it."));
-          else if (eq(v.winner, wallet)) acts.appendChild(button("claim-" + v.n, "Claim the land (about 2.8M gas)", true, () => doClaimLand(v)));
+          else if (eq(v.winner, wallet)) acts.appendChild(button("claim-" + v.n, "Claim the land (about 2.8M gas)", true, () => doClaimLand(v), "gold"));
           else D.appendChild(el("div", "line dim", "Your opponent won and can claim the deed.")); } }
       if (s.status === 2 && s.mine) { const ln = el("div", "line", "Land: settled." + (eq(h, wallet) ? " You hold the deed." : "")); ln.id = "land-" + v.n; ln.dataset.land = "settled"; D.appendChild(ln); } }
-    if (v.state <= 3 && v.canRefund) acts.appendChild(button("refund-" + v.n, "Take both stakes back (refund)", true, () => doRefund(v)));
+    if (v.state <= 3 && v.canRefund) acts.appendChild(button("refund-" + v.n, "Take both stakes back (refund)", true, () => doRefund(v), "ghost"));
     if (acts.children.length) D.appendChild(acts);
-    const st = el("div", "st"); st.id = "st-" + v.n; D.appendChild(st); box.appendChild(D); paint("st-" + v.n);
+    const sid = "st-" + v.n; if (note[sid]) { if (note[sid].state === undefined) note[sid].state = v.state; else if (note[sid].state !== v.state) delete note[sid]; }   // a message from an earlier stage of the duel goes once the duel moves on
+    const st = el("div", "st"); st.id = sid; D.appendChild(st); box.appendChild(D); paint(sid);
   }
 }
 
@@ -372,12 +563,13 @@ function render(views, head, H) {
 $("connect").onclick = async () => {
   const pre = $("pre"); pre.className = "st dim"; pre.textContent = "Connecting..."; G = null; signer = null; $("refresh").disabled = true;
   for (const o of [tokCache, moveCache, finalView, note]) for (const k of Object.keys(o)) delete o[k];
-  for (const c of ["readyCard", "strengthCard", "startCard", "landCard"]) $(c).hidden = true; L = null; landErr = "";
+  for (const c of ["readyCard", "strengthCard", "startCard", "landCard", "hud"]) $(c).hidden = true; L = null; landErr = ""; P = null;
   try {
     const m = await openMarket($("gate").value.trim(), $("room").value.trim(), Number($("window").value), $("rpc").value.trim());
     $("who").textContent = wallet + " on chain " + chainId; G = m.g; signer = m.s; gateR = m.gateR; tokenR = m.tokenR; gateW = new ethers.Contract(G.gate, GATE_ABI, signer);
     store = JSON.parse(localStorage.getItem(skey()) || "{}");
     L = null; landErr = ""; const lt = $("land").value.trim(); if (lt) { try { L = await openLand(lt); } catch (e) { landErr = short(e); } }
+    $("title").textContent = G.name || "Duel arena"; document.title = (G.name || "Duel") + " arena";
     pre.className = "st ok"; pre.textContent = "Market " + G.name + " (" + G.symbol + "), hosted by " + G.creator + ". If no result is posted you can take your stake back after " + G.timeout + " blocks (" + mins(G.timeout) + "). Moves are due within " + G.window + " blocks (" + mins(G.window) + ") of a duel being accepted." + (chainId === 31337n ? " REHEARSAL CHAIN - not mainnet." : "");
     $("refresh").disabled = false; await load();
   } catch (e) { G = null; if (wallet) $("who").textContent = wallet + " on chain " + chainId; pre.className = "st bad"; pre.textContent = short(e); $("settings").open = true; }
