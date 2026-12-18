@@ -1,0 +1,77 @@
+== A. who the page lets in ==
+[PASS] normal mode refuses the local chain -> "Switch your wallet to PulseChain (chain id 369) and connect again."
+[PASS] outside rehearsal mode an RPC in the address bar is ignored
+[PASS] an address that is not a gate is refused
+[PASS] a rehearsal link cannot point a mainnet wallet at another RPC -> "On mainnet the read-only RPC cannot come from the address bar. Open th..."
+[PASS] relay wallet -> "Market KING STU MARKET (KSM). You are an approved relay (level 5). Refund window 300 blocks. REHEARSAL CHAIN - not mainnet."
+[PASS] relay does not see the promises card
+[PASS] market creator wallet -> "Market KING STU MARKET (KSM). You are the market creator (level 255). You declare promises..."
+[PASS] market creator sees the promises card
+[PASS] outsider wallet -> "...This wallet has level 0 on this market, so it can only watch. Connect "
+[PASS] a player's wallet (level 1) can only watch
+
+== B. duel 101: both players move, higher Charge wins ==
+[PASS] relay page lists the duel as 'both stakes in'
+[PASS] accept is disabled while there is no promise
+       No unused promise of 180 Ⓐ yet. The market creator has to declare one before the relay can accept.
+[PASS] market creator page offers to declare the promise for this duel
+       creator: Promise declared: 180 Ⓐ to the winner. Tx 0x77d9e43dadb146444897a88e86a54a2d73394f4d68a3896bbc8c68c2c8742aad
+[PASS] outsider page shows the duel with no buttons
+[PASS] accept is enabled once the promise exists
+       relay: Accepted at block 28342403. Tell both players to move before block 28342443. Tx 0xbe27ca28b2d6c4c439a00dae3f63764db8b88e8410be1c6a068b61504a89acc4
+[PASS] duel is accepted and waiting for moves; no post button: true
+[PASS] one player moved, deadline not reached: still waiting, no post button
+[PASS] Ann: page read Charge 1546462197434889281 from her FIRST move; the mined transaction returned 1546462197434889281 (her second move returned 981202262767950813 and is ignored)
+[PASS] Ben: page read Charge 859743629924143533; the mined transaction returned 859743629924143533
+[PASS] page decides a win; true winner is Ann
+       Will be posted: {"game":"world-duel","market":"KSM","duel":"101","room":"0xb0Ba7D36B7F0505879179ecE7401F24eB653c6E1","rule":"first-su/40","player":"0x70997970C51812dc3A010C7d01b50e0d17dc79C8","lau":"0xD9F3B993B761bF5B3e6E447a2356A2f08a4b3B78","outcome":"win","score":["1546462197434889281","859743629924143533"],"su":["0xe8402c8616bf5f0136a9c792e38ea9f552a0ce48eecafea5b676148259bef8cf","0x0a24942307c9479b4c83015fe4d5babb6a9e7e4209696c740c89c97dc150730e"],"pay":{"token":"Ⓐ","amount":"180"}}
+[PASS] a player's page has no post button
+       relay: Result posted and paid. Tx 0x25e2e3a19933a935972b5a4d7c57c13e028285bb9520f1ab90af11f753fb722f
+       after posting (AFF): Ann +80 | Ben -100 | creator +0 | relay +20 | escrow +0 | gate +0 | token +0
+[PASS] Ann +80, Ben -100, cut 20 sits with the relay, nothing left in escrow, gate or market token
+[PASS] relay page offers to send the cut on
+[PASS] after sending the cut: relay 0, market creator +20
+[PASS] the cut button is gone once sent
+
+== C. promises declared ahead, then duel 102: only one player moves ==
+       creator: 3 promises declared: 180 Ⓐ to the winner of a duel staked at 100 each.
+[PASS] promises card -> "Unused promises: 3 x 180. Used so far: 1."
+[PASS] relay can accept straight away using a promise declared ahead
+[PASS] before the deadline: waiting for Ben
+[PASS] after the deadline: Ann wins by forfeit; Ben's late move (block 28342461) is not counted
+       after posting (AFF): Ann +80 | Ben -100 | creator +0 | relay +20 | escrow +0 | gate +0 | token +0
+[PASS] Ann +80, Ben -100, cut 20 with the relay
+
+== D. duel 103: nobody moves ==
+[PASS] after the deadline: no result, no post button, refund not open yet
+       [detail] duel 103: state 3 decision none | load: Read up to block 28342510. | buttons []
+         100 Ⓐ each. Pot 200 Ⓐ: 180 Ⓐ to the winner, 20 Ⓐ cut.
+         Player A 0x70997970C51812dc3A010C7d01b50e0d17dc79C8 vs player B 0x3C44CdDdB6a900fa2b585dd299e03d12FA4293BC
+         Accepted in block 28342468. Move deadline: block 28342508 (passed).
+         Player A 0x709979...dc79C8 has not moved.
+         Player B 0x3C44Cd...4293BC has not moved.
+         Nobody moved. No result will be posted.
+         The stakes can be refunded from about block 28342765.
+
+== E. duel 104: a move the page cannot confirm ==
+[PASS] a Fomalhaute transfer into Ben's LAU and Ben's move landed in the same block (28342517), transfer first
+[PASS] page refuses to use it: replay says 410643783585722089, the mined transaction returned 9410643783585722089 -> "NOT confirmed: a balance the score depends on changed in the same block"
+[PASS] Ann's ordinary move in the same duel is still read correctly
+
+== F. duel 105 is never accepted; then time passes beyond the refund window ==
+[PASS] duel 105: page will not accept a duel that is past its refund time
+[PASS] duel 103: refund button offered
+[PASS] duel 103: refunded
+[PASS] duel 104: refund button offered
+[PASS] duel 104: refunded
+[PASS] duel 105: refund button offered
+[PASS] duel 105: refunded
+       since duel 103 started (AFF): Ann +0 | Ben +0 | creator +0 | relay +0 | escrow +0 | gate +0 | token +0
+[PASS] all three refunds returned every stake; no fee taken; escrow and gate hold nothing
+
+== G. reload ==
+[PASS] after a reload every duel shows its final state and there is nothing left to do: {"101":"4","102":"4","103":"5","104":"5","105":"5"}
+[PASS] the sent cut is remembered
+
+page errors: none
+RESULT: 44 passed, 0 failed

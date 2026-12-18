@@ -1,6 +1,6 @@
 // LOCAL COPY of PulseChain mainnet (anvil fork, chain id 31337). Nothing is sent to the real chain.
 // Is the PKMinter named in Clad's update live, and can the host's wallet register a PK token through it?
-const L = require("../chain/lib.js"); const { ethers, art, decErr } = L;
+const L = require("../scripts/lib.js"); const { ethers, art, decErr } = L;
 const p = new ethers.JsonRpcProvider("http://127.0.0.1:8546", undefined, { staticNetwork: true, batchMaxCount: 1 }); p.pollingInterval = 250;
 const PKM = "0x9f4E1471e614747A9a56A33eb0338671ebA1dE2B", HOST = "0x765414e37D836d3EFDe7613d2C576D063A8340BE", LAU = "0x27A28FFb75CF6E92f54C10b2684f4A2d9767c38b";
 (async () => {

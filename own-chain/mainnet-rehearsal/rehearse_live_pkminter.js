@@ -1,6 +1,6 @@
 // LOCAL COPY of PulseChain mainnet (anvil fork, chain id 31337). Nothing is sent to the real chain.
 // Same duel, with the market's PK token registered through the dev's LIVE PKMinter (0x9f4E...dE2B). The market creator does not play.
-const L = require("../chain/lib.js"); const { ethers, fs, path, art, decErr } = L; const S = path.dirname(__dirname), OUT = __dirname;
+const L = require("../scripts/lib.js"); const { ethers, fs, path, art, decErr } = L; const S = path.dirname(__dirname), OUT = __dirname;
 const p = new ethers.JsonRpcProvider("http://127.0.0.1:8546", undefined, { staticNetwork: true, batchMaxCount: 1 }); p.pollingInterval = 250;
 const A = JSON.parse(fs.readFileSync(path.join(OUT, "addresses_fork.json"), "utf8")); const PL = JSON.parse(fs.readFileSync(path.join(OUT, "players_fork.json"), "utf8")); const HOST = A.HOST;
 const TTK = "0xfd76a9D069518973df56E121Ed91c0BD9B685f9C", CHEON = "0x3d23084cA3F40465553797b5138CFC456E61FB5D", AFF = "0x24F0154C1dCe548AdF15da2098Fdd8B8A3B8151D", ROOM = "0xb0Ba7D36B7F0505879179ecE7401F24eB653c6E1";

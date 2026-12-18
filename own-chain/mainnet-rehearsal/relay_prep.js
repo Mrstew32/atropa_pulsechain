@@ -1,6 +1,6 @@
 // LOCAL COPY of mainnet (anvil fork, chain 31337). Gets two test players ready for the relay-desk rehearsal:
 // both join through the LIVE contracts, the host hands each a starter pack and stake money, and both register in the market.
-const L = require("../chain/lib.js"); const { ethers, fs, path, decErr } = L; const OUT = __dirname;
+const L = require("../scripts/lib.js"); const { ethers, fs, path, decErr } = L; const OUT = __dirname;
 const p = new ethers.JsonRpcProvider("http://127.0.0.1:8546", undefined, { staticNetwork: true, batchMaxCount: 1 }); p.pollingInterval = 250;
 const M = JSON.parse(fs.readFileSync(path.join(OUT, "page_market_relay.json"), "utf8")); const HOST = "0x765414e37D836d3EFDe7613d2C576D063A8340BE";
 const LIVE = { CHO: "0xB6be11F0A788014C1F68C92F8D6CcC1AbF78F2aB", LAUF: "0xbA6CcD38992839aEE20D5bF9125b1d94190b091C", SEI: "0x3dC54d46e030C42979f33C9992348a990acb6067", CHAN: "0xe250bf9729076B14A8399794B61C72d0F4AeFcd8", AFF: "0x24F0154C1dCe548AdF15da2098Fdd8B8A3B8151D",

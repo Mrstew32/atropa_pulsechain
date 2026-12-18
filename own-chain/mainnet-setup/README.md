@@ -279,7 +279,8 @@ player sees the same moves and scores you do.
   duel gets a box to put the square on it; each duel says whether land is on it, and the winner gets Claim the
   land. If World refuses a claim on that block (its META divides by zero on some chain states), the page
   says so and sends nothing; it goes through again after the next move in the room. Tested in
-  `../world-fixes/test_land_page.js` (22 checks, all passed).
+  `../world-fixes/test_land_page.js` (21 checks, plus one each time World refuses a claim; all passed. Latest
+  run of every page: `../retest/README.md`).
 
 ## What was tested
 

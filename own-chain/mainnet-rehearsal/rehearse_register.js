@@ -1,7 +1,7 @@
 // REHEARSAL on a LOCAL COPY of PulseChain mainnet (anvil fork, chain id 31337). Nothing is sent to the real chain.
 // The host registers their world's PK token through the dev's LIVE PersonalMinter, players register in it with ha(),
 // and a duel runs with the gate requiring that registration. Then a second person registers their own world the same way.
-const L = require("../chain/lib.js"); const { ethers, fs, path, art, decErr } = L;
+const L = require("../scripts/lib.js"); const { ethers, fs, path, art, decErr } = L;
 const S = path.dirname(__dirname), OUT = __dirname;
 const p = new ethers.JsonRpcProvider("http://127.0.0.1:8546", undefined, { staticNetwork: true, batchMaxCount: 1 }); p.pollingInterval = 250;
 const A = JSON.parse(fs.readFileSync(path.join(OUT, "addresses_fork.json"), "utf8")); const PL = JSON.parse(fs.readFileSync(path.join(OUT, "players_fork.json"), "utf8")); const HOST = A.HOST;

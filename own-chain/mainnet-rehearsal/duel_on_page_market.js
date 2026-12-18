@@ -1,5 +1,5 @@
 // LOCAL COPY of mainnet (anvil fork, chain 31337). Runs one duel on the market that setup.html built, to prove that market works.
-const L = require("../chain/lib.js"); const { ethers, fs, path, art, decErr } = L; const S = path.dirname(__dirname), OUT = __dirname;
+const L = require("../scripts/lib.js"); const { ethers, fs, path, art, decErr } = L; const S = path.dirname(__dirname), OUT = __dirname;
 const p = new ethers.JsonRpcProvider("http://127.0.0.1:8546", undefined, { staticNetwork: true, batchMaxCount: 1 }); p.pollingInterval = 250;
 const M = JSON.parse(fs.readFileSync(path.join(OUT, "page_market.json"), "utf8")); const PL = JSON.parse(fs.readFileSync(path.join(OUT, "players_fork.json"), "utf8"));
 const HOST = "0x765414e37D836d3EFDe7613d2C576D063A8340BE", CHEON = "0x3d23084cA3F40465553797b5138CFC456E61FB5D", AFF = "0x24F0154C1dCe548AdF15da2098Fdd8B8A3B8151D", ROOM = "0xb0Ba7D36B7F0505879179ecE7401F24eB653c6E1";

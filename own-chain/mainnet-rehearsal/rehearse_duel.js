@@ -1,7 +1,7 @@
 // REHEARSAL on a LOCAL COPY of PulseChain mainnet (anvil fork, chain id 31337). Nothing is sent to the real chain.
 // Two brand-new players are onboarded through the LIVE contracts, the host hands each a starter pack, they stake 100 AFF each,
 // both call the LIVE CHEON.Su in the Zurich room, the relay reads both results from the chain, and the dev's escrow pays 180 / 20.
-const L = require("../chain/lib.js"); const { ethers, fs, path, art, decErr } = L; const { execFileSync } = require("child_process");
+const L = require("../scripts/lib.js"); const { ethers, fs, path, art, decErr } = L; const { execFileSync } = require("child_process");
 const S = path.dirname(__dirname), ROOT = "/home/user/atropa_pulsechain", OUT = __dirname;
 const p = new ethers.JsonRpcProvider("http://127.0.0.1:8546", undefined, { staticNetwork: true, batchMaxCount: 1 }); p.pollingInterval = 250;
 const A = JSON.parse(fs.readFileSync(path.join(OUT, "addresses_fork.json"), "utf8")); const HOST = A.HOST;

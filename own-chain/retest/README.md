@@ -1,0 +1,46 @@
+# Retest after the game look (2026-12-18)
+
+Every page and the land rehearsal were run again after `play.html` got its game look. Each suite ran on a
+fresh local copy of PulseChain mainnet (anvil fork, chain 31337, forked at block 28,342,367). Nothing was sent
+to mainnet or testnet.
+
+| Suite | What it covers | Result |
+|---|---|---|
+| `../world-fixes/rehearse_land_duel.js` | World, WAR, GWAT, LandDeeds and the gate, end to end, with 3 players | 11/11 refusals as they should be; 1,200 AFF in, 1,200 AFF accounted for; a void deed case (DeedVoid) came up again |
+| `../world-fixes/test_land_page.js` | land on the player page: challenge rule, land duel, claim, World claim, H2O, taking items out | 21 passed, 0 failed |
+| `../world-fixes/test_land_setup_page.js` | the host's land setup page, all six steps and the refusals | 19 passed, 0 failed (full setup 18,399,413 gas; second room 747,699) |
+| `../mainnet-rehearsal/test_setup_page.js` | the market setup page, all seven steps | 7 of 7 done, 7,039,953 gas; wrong chain and bad relay refused; nothing left to send after a reload |
+| `../mainnet-rehearsal/relay_prep.js` | two players join through the live contracts and register | all steps ok |
+| `../mainnet-rehearsal/test_relay_page.js` | the relay desk: roles, five duels, scores, posting, refunds | 44 passed, 0 failed |
+| `../mainnet-rehearsal/test_play_page.js` | the player page without land: getting ready, a full duel, a forfeit, a refund | 40 passed, 0 failed; winner +80 net (180 paid on a 100 stake), loser -100, host +20 |
+
+In this run World took every claim on the first try. The land page test adds one check each time World refuses
+a claim on a block (see "World claims fail on some blocks" in `../world-fixes/README.md`), so the count is 21 plus
+one for each refusal.
+
+## Fixed while retesting
+
+The scripts in `../mainnet-rehearsal/` loaded their helper library from `../chain/lib.js`, a folder that only
+existed in the working scratch area, so they could not run from a fresh checkout. They now load
+`../scripts/lib.js`, which is the same file.
+
+## How to run it again
+
+```bash
+anvil --fork-url https://rpc.pulsechain.com --chain-id 31337 --port 8545 --gas-limit 100000000 --code-size-limit 24576
+anvil --fork-url https://rpc.pulsechain.com --chain-id 31337 --port 8546 --gas-limit 100000000 --code-size-limit 24576
+
+# land, on 8545 (see ../world-fixes/README.md for the build step)
+node world-fixes/rehearse_land_duel.js <world build dir> <gate_land.json> <solc 0.8.21> /tmp/land.json
+node world-fixes/test_land_page.js /tmp/land.json
+node world-fixes/test_land_setup_page.js /tmp/land.json      # on a fresh replay, or after reverting to a snapshot
+
+# market pages, on 8546, in this order
+REFUND_WINDOW=300 node mainnet-rehearsal/test_setup_page.js  # writes page_market.json
+cp mainnet-rehearsal/page_market.json mainnet-rehearsal/page_market_relay.json
+node mainnet-rehearsal/relay_prep.js
+node mainnet-rehearsal/test_relay_page.js
+node mainnet-rehearsal/test_play_page.js
+```
+
+The outputs in this folder are from the run above.

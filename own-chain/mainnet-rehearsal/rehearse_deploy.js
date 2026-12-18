@@ -1,6 +1,6 @@
 // REHEARSAL on a LOCAL COPY of PulseChain mainnet (anvil fork, chain id 31337). Nothing is sent to the real chain.
 // Deploys, from the host's wallet (impersonated locally): the dev's PKMinter and CABSMarketMachine and zmachine (unmodified), and our DuelGate.
-const L = require("../chain/lib.js"); const { ethers, fs, path, art, decErr } = L; const { execFileSync } = require("child_process");
+const L = require("../scripts/lib.js"); const { ethers, fs, path, art, decErr } = L; const { execFileSync } = require("child_process");
 const S = path.dirname(__dirname), ROOT = "/home/user/atropa_pulsechain", OUT = __dirname;
 const p = new ethers.JsonRpcProvider("http://127.0.0.1:8546", undefined, { staticNetwork: true, batchMaxCount: 1 }); p.pollingInterval = 250;
 const HOST = "0x765414e37D836d3EFDe7613d2C576D063A8340BE";
