@@ -56,9 +56,10 @@ server; the page talks to the player's wallet and to the public PulseChain RPC. 
 The relay desk shows this link for you once it is connected. If you change the room or the move window on
 the desk, the link carries those too, and players must use the matching link.
 
-If your market also has land (World, WAR, GWAT and a LandDeeds contract, see `../world-fixes/README.md`), add
-`&land=<LandDeeds address>` to the link. There is no setup page for that part yet: the order is in
-`../world-fixes/rehearse_land_duel.js`, section 2.
+**Land (optional).** To add land to your market, open `land-setup.html` with your main wallet (the one that
+created the market) and follow its steps; see "Land setup page" below. It ends with the players' link, which is
+the one above plus `&land=<LandDeeds address>`. Copy `land-setup.html` next to the other pages only if you want it
+online; it is for you, not for players.
 
 **3. Declare promises ahead.** Open `relay.html` with your main wallet and declare a few promises for the
 stake size you expect. One promise is used up per duel. Without a matching promise the relay cannot accept.
@@ -233,6 +234,27 @@ Not tested: a real wallet extension, and a real duel on mainnet.
   stake, `stake` or `join` on the gate, and after the duel is accepted `CHEON.Su(room)`.
 - Whether a cut has been sent on is remembered only in the browser that sent it.
 - Post before the refund time. After it, anyone can send both stakes back instead.
+
+# Land setup page
+
+`land-setup.html` adds land to a market you already host. Built from `land-setup.template.html` by
+`build_land_setup_page.js` (it inserts our compiled World, WAR, GWAT and LandDeeds).
+
+- Enter your gate address (from addresses.json) and the room, then connect the wallet that created the market.
+  The page refuses any other wallet, an address that is not a duel gate, and a room that is not on Maria's map.
+- Six steps, each a transaction you confirm: deploy WORLD, `World.Genesis()` (makes VITUS), deploy WAR,
+  `WAR.Genesis()` (makes H2O), deploy GWAT, deploy LandDeeds for your gate and room. About 18.4 million gas in
+  all; the page shows each step's gas and, on mainnet, the PLS at today's gas price. Progress is saved on this
+  browser, so you can stop and come back.
+- A second market or room can reuse the same World: open "Already have a World", paste its WORLD, WAR and GWAT,
+  and only the LandDeeds step is left (about 0.75 million gas). The page checks that WAR belongs to that World,
+  GWAT to that WAR, and that both Genesis calls have run.
+- At the end: every address, the players' link with `&land=`, and a download of `land.json`.
+
+Tested on the local mainnet copy in headless Chromium (`../world-fixes/test_land_setup_page.js`, output in
+`../world-fixes/test_land_setup_page.out.txt`): 19 checks, all passed. The full setup used 18,399,413 gas; a
+second room on the same World 747,699. The play page then read the new land, and a player claimed the square on
+the new World from it.
 
 # Player page
 

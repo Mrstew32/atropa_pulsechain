@@ -132,6 +132,13 @@ node own-chain/world-fixes/rehearse_land_duel.js /tmp/worldbuild GATE_AND_LANDDE
 node own-chain/world-fixes/test_land_page.js /tmp/land.json
 ```
 
+### The host's setup page
+
+`../mainnet-setup/land-setup.html` deploys all of this from the host's wallet, step by step, and gives the players'
+link at the end. A second room can reuse the same World and only deploy a LandDeeds. Tested in
+[`test_land_setup_page.js`](test_land_setup_page.js): 19 passed, 0 failed
+([`test_land_setup_page.out.txt`](test_land_setup_page.out.txt), screenshot [`land_setup_page.png`](land_setup_page.png)).
+
 `GATE_AND_LANDDEEDS.json` is solc's `--combined-json bin,abi` output for `own-chain/contracts/DuelGate.sol` and
 `LandDeeds.sol` (solc 0.8.21, optimizer 200 runs, shanghai).
 
@@ -151,3 +158,4 @@ node own-chain/world-fixes/test_land_page.js /tmp/land.json
 - `rehearse_world.js`, `rehearse_world.out.txt`: the World rehearsal and its output (run before fix 7)
 - `rehearse_land_duel.js`, `rehearse_land_duel.out.txt`, `rehearse_land_duel.replay.out.txt`: land duels and fix 7
 - `test_land_page.js`, `test_land_page.out.txt`, `land_page.png`: the play page's land card in a browser
+- `test_land_setup_page.js`, `test_land_setup_page.out.txt`, `land_setup_page.png`: the host's land setup page in a browser

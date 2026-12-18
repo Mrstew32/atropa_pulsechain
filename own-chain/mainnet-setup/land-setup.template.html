@@ -1,0 +1,219 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Land setup - PulseChain</title>
+<style>
+  :root { color-scheme: light dark; --bg:#f6f5f1; --card:#ffffff; --ink:#1c1b19; --dim:#6a665e; --line:#dcd8cf; --ok:#1f7a45; --bad:#a3271c; --warn:#8a5a00; --btn:#22313f; --btnink:#ffffff; }
+  @media (prefers-color-scheme: dark) { :root { --bg:#16171a; --card:#1f2125; --ink:#ecebe7; --dim:#9c9a94; --line:#33363c; --ok:#58c98a; --bad:#f08a7e; --warn:#e2b45a; --btn:#d9dde2; --btnink:#16171a; } }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--bg); color:var(--ink); font:16px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  main { max-width: 820px; margin: 0 auto; padding: 28px 18px 60px; }
+  h1 { font-size: 1.55rem; margin: 0 0 4px; }
+  h2 { font-size: 1.05rem; margin: 0 0 10px; }
+  p { margin: 0 0 10px; }
+  ul { margin: 0 0 4px; padding-left: 20px; }
+  li { margin: 0 0 6px; }
+  .dim { color: var(--dim); }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:16px 18px; margin:14px 0; }
+  .warn { border-left: 4px solid var(--warn); }
+  label { display:block; font-size:.9rem; color:var(--dim); margin: 10px 0 3px; }
+  input { width:100%; padding:9px 10px; border:1px solid var(--line); border-radius:7px; background:transparent; color:inherit; font:inherit; }
+  .row { display:grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  @media (max-width: 600px) { .row { grid-template-columns: 1fr; } }
+  button { font:inherit; padding:9px 14px; border-radius:7px; border:0; background:var(--btn); color:var(--btnink); cursor:pointer; }
+  button:disabled { opacity:.4; cursor:not-allowed; }
+  button.link { background:none; color:var(--dim); padding:0; text-decoration:underline; }
+  summary { cursor:pointer; color:var(--dim); font-size:.9rem; }
+  ol.steps { list-style:none; margin:0; padding:0; }
+  ol.steps li { display:grid; grid-template-columns: 1fr auto; gap: 6px 12px; align-items:center; padding:12px 0; border-top:1px solid var(--line); }
+  ol.steps li:first-child { border-top:0; }
+  .st { grid-column: 1 / -1; font-size:.88rem; overflow-wrap:anywhere; }
+  .ok { color: var(--ok); } .bad { color: var(--bad); }
+  code { font: .86em ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; overflow-wrap:anywhere; }
+  table { border-collapse: collapse; width:100%; font-size:.9rem; }
+  td { padding:5px 8px 5px 0; vertical-align:top; border-top:1px solid var(--line); }
+  td:first-child { color:var(--dim); white-space:nowrap; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Land setup</h1>
+  <p class="dim">Adds land to a duel market you already host: Maria's World, WAR and GWAT with our numbered fixes, and a LandDeeds contract that hooks the room's square into your duels. Every step is a transaction you confirm in your own wallet. This page never sees your key.</p>
+
+  <div class="card warn">
+    <h2>Before you start</h2>
+    <ul>
+      <li>These are real transactions that cost PLS. A full setup used about 18.4 million gas in rehearsal. Adding land to a second market with a World you already have is one step, about 0.75 million gas.</li>
+      <li>World, WAR, GWAT, VITUS and H2O are Maria's contracts with seven small fixes (see <code>own-chain/world-fixes/README.md</code>). LandDeeds is ours. None of them has been audited.</li>
+      <li>This does not touch your gate, your escrow or the 180/20 payout.</li>
+      <li>VITUS and H2O are game items, not investments. Say so when you tell players about them.</li>
+    </ul>
+  </div>
+
+  <div class="card">
+    <h2>1. Your market</h2>
+    <label for="gate">Your market's gate address (from the market setup page's addresses.json)</label><input id="gate" placeholder="0x...">
+    <label for="room">Room (QING address). Players duel and claim land here. It must be the same room as in your players' link.</label><input id="room">
+    <details id="reuse" style="margin-top:12px">
+      <summary>Already have a World from another market? Use it instead of deploying a new one</summary>
+      <div class="row">
+        <div><label for="rWorld">WORLD address</label><input id="rWorld" placeholder="0x..."></div>
+        <div><label for="rWar">WAR address</label><input id="rWar" placeholder="0x..."></div>
+      </div>
+      <label for="rGwat">GWAT address</label><input id="rGwat" placeholder="0x...">
+      <p style="margin-top:10px"><button id="useWorld" disabled>Check and use this World</button></p>
+      <div id="st-reuse" class="st"></div>
+    </details>
+    <p style="margin-top:14px"><button id="connect">Connect wallet</button> <span id="who" class="dim"></span></p>
+    <div id="pre" class="st"></div>
+  </div>
+
+  <div class="card">
+    <h2>2. Steps</h2>
+    <ol class="steps" id="steps"></ol>
+  </div>
+
+  <div class="card" id="done" hidden>
+    <h2>3. Your land</h2>
+    <table id="summary"></table>
+    <p style="margin-top:12px">Link for players (add it to the address where you host the player page):</p>
+    <p><code id="plink"></code></p>
+    <p style="margin-top:12px"><button id="download">Download land.json</button></p>
+  </div>
+
+  <p class="dim"><button class="link" id="reset">Forget saved progress for this market on this browser</button></p>
+</main>
+
+<script src="ethers.umd.min.js"></script>
+<script>
+"use strict";
+// Addresses already live on PulseChain mainnet (Maria's contracts).
+const LIVE = { CHEON: "0x3d23084cA3F40465553797b5138CFC456E61FB5D", META: "0xE77Bdae31b2219e032178d88504Cc0170a5b9B97", MAP: "0xD3a7A95012Edd46Ea115c693B74c5e524b3DdA75", ZURICH: "0xb0Ba7D36B7F0505879179ecE7401F24eB653c6E1" };
+// Compiled with Maria's settings (solc 0.8.21, optimizer 200 runs, shanghai) from own-chain/world-fixes (hers plus fixes 1-7)
+// and own-chain/contracts/LandDeeds.sol (ours).
+const WORLD_BIN = "__WORLD_BIN__";
+const WAR_BIN = "__WAR_BIN__";
+const GWAT_BIN = "__GWAT_BIN__";
+const DEEDS_BIN = "__DEEDS_BIN__";
+const WORLD_ABI = ["constructor(address CheonAddress, address MetaAddress, address MapAddress)", "function Type() view returns (string)", "function Genesis()", "function Vitus() view returns (address)", "function Cheon() view returns (address)", "function Map() view returns (address)"];
+const WAR_ABI = ["constructor(address WorldAddress)", "function Type() view returns (string)", "function Genesis()", "function World() view returns (address)", "function Water() view returns (address)"];
+const GWAT_ABI = ["constructor(address WarAddress)", "function Type() view returns (string)", "function War() view returns (address)"];
+const DEEDS_ABI = ["constructor(address gate, address world, address war, address gwat, address room)", "function Gate() view returns (address)", "function World() view returns (address)", "function War() view returns (address)", "function Gwat() view returns (address)", "function Room() view returns (address)"];
+const GATE_ABI = ["function DUEL_BASE() view returns (uint256)", "function Mailbox() view returns (address)"];
+const TT_ABI = ["function Creator() view returns (address)", "function _hu(address) view returns (uint8)", "function name() view returns (string)"];
+const Q = new URLSearchParams(location.search);
+const REHEARSAL = Q.get("rehearsal") === "1";
+const ALLOWED = REHEARSAL ? [369n, 31337n] : [369n];
+const GAS = { world: 4548269n, genesis: 1727442n, war: 3948811n, warGenesis: 1808666n, gwat: 5618538n, deeds: 747711n };   // from the rehearsal
+
+const $ = (id) => document.getElementById(id);
+let provider, signer, wallet, chainId, key, gasPrice = 0n, S = {}, M = null;   // M: the market this page is set up for
+const save = () => localStorage.setItem(key, JSON.stringify(S));
+const short = (e) => (e && (e.reason || (e.info && e.info.error && e.info.error.message) || e.shortMessage || e.message) || String(e)).slice(0, 300);
+const eq = (a, b) => String(a).toLowerCase() === String(b).toLowerCase();
+const hasCode = async (a) => ethers.isAddress(a) && (await provider.getCode(a)) !== "0x";
+const pls = (g) => { const x = Number(ethers.formatEther(g * gasPrice)); return x >= 1 ? " (about " + x.toFixed(0) + " PLS at today's gas price)" : ""; };
+async function deployed(abi, bin, args, what) {
+  const c = await new ethers.ContractFactory(abi, bin, signer).deploy(...args); const rc = await c.deploymentTransaction().wait(); const a = await c.getAddress();
+  if (!(await hasCode(a))) throw new Error("No " + what + " was created. Tx " + rc.hash); return { c: new ethers.Contract(a, abi, signer), a, rc };
+}
+
+// A World someone already has: every piece must point at the one before it, and both Genesis calls must have run.
+async function checkWorld(w, r, g) {
+  for (const [n, a] of [["WORLD", w], ["WAR", r], ["GWAT", g]]) if (!(await hasCode(a))) throw new Error("The " + n + " address is not a contract on this chain.");
+  const W = new ethers.Contract(w, WORLD_ABI, provider), R = new ethers.Contract(r, WAR_ABI, provider), G = new ethers.Contract(g, GWAT_ABI, provider);
+  try { if ((await W.Type()) !== "WORLD" || (await R.Type()) !== "WAR" || (await G.Type()) !== "GWAT") throw 0; } catch (e) { throw new Error("Those are not a WORLD, a WAR and a GWAT."); }
+  if (!eq(await R.World(), w)) throw new Error("That WAR belongs to another World (" + (await R.World()) + ").");
+  if (!eq(await G.War(), r)) throw new Error("That GWAT belongs to another WAR (" + (await G.War()) + ").");
+  if (!eq(await W.Cheon(), LIVE.CHEON) || !eq(await W.Map(), LIVE.MAP)) throw new Error("That World is not built on Maria's live CHEON and MAP.");
+  if ((await W.Vitus()) === ethers.ZeroAddress) throw new Error("That World has no VITUS yet: World.Genesis() was never run.");
+  if ((await R.Water()) === ethers.ZeroAddress) throw new Error("That WAR has no H2O yet: WAR.Genesis() was never run.");
+}
+
+const STEPS = [
+  { id: "world", title: "Deploy WORLD (Maria's World, fixes 1 and 2)", gas: GAS.world, run: async () => {
+      const d = await deployed(WORLD_ABI, WORLD_BIN, [LIVE.CHEON, LIVE.META, LIVE.MAP], "World"); if ((await d.c.Type()) !== "WORLD") throw new Error("Unexpected contract at " + d.a);
+      S.world = d.a; return "WORLD " + d.a + ". Tx " + d.rc.hash; } },
+  { id: "genesis", title: "World.Genesis(): make VITUS", gas: GAS.genesis, run: async () => {
+      const W = new ethers.Contract(S.world, WORLD_ABI, signer); const rc = await (await W.Genesis()).wait(); const v = await W.Vitus(); if (v === ethers.ZeroAddress) throw new Error("VITUS was not made. Tx " + rc.hash);
+      S.vitus = v; S.genesis = true; return "VITUS " + v + ". Tx " + rc.hash; } },
+  { id: "war", title: "Deploy WAR (fixes 3 and 5)", gas: GAS.war, run: async () => {
+      const d = await deployed(WAR_ABI, WAR_BIN, [S.world], "WAR"); if (!eq(await d.c.World(), S.world)) throw new Error("WAR at " + d.a + " is not tied to your World.");
+      S.war = d.a; return "WAR " + d.a + ". Tx " + d.rc.hash; } },
+  { id: "warGenesis", title: "WAR.Genesis(): make H2O", gas: GAS.warGenesis, run: async () => {
+      const R = new ethers.Contract(S.war, WAR_ABI, signer); const rc = await (await R.Genesis()).wait(); const h = await R.Water(); if (h === ethers.ZeroAddress) throw new Error("H2O was not made. Tx " + rc.hash);
+      S.h2o = h; S.warGenesis = true; return "H2O " + h + ". Tx " + rc.hash; } },
+  { id: "gwat", title: "Deploy GWAT (fix 6): lets players found rooms inside rooms", gas: GAS.gwat, run: async () => {
+      const d = await deployed(GWAT_ABI, GWAT_BIN, [S.war], "GWAT"); if (!eq(await d.c.War(), S.war)) throw new Error("GWAT at " + d.a + " is not tied to your WAR.");
+      S.gwat = d.a; return "GWAT " + d.a + ". Tx " + d.rc.hash; } },
+  { id: "deeds", title: "Deploy LandDeeds for this market and room", gas: GAS.deeds, run: async () => {
+      const d = await deployed(DEEDS_ABI, DEEDS_BIN, [M.gate, S.world, S.war, S.gwat, M.room], "LandDeeds");
+      if (!eq(await d.c.Gate(), M.gate) || !eq(await d.c.Room(), M.room) || !eq(await d.c.World(), S.world)) throw new Error("LandDeeds at " + d.a + " is not tied to your gate, room and World.");
+      S.deeds = d.a; return "LandDeeds " + d.a + ". Tx " + d.rc.hash; } },
+];
+
+function render() {
+  const ol = $("steps"); ol.innerHTML = ""; let open = !!M, left = 0n;
+  STEPS.forEach((s, i) => {
+    const li = document.createElement("li"); const done = !!S[s.id]; if (!done) left += s.gas;
+    const t = document.createElement("div"); const b0 = document.createElement("strong"); b0.textContent = (i + 1) + ". " + s.title; t.appendChild(b0);
+    const g = document.createElement("div"); g.className = "dim"; g.style.fontSize = ".85rem"; g.textContent = "About " + (Number(s.gas) / 1e6).toFixed(2) + " million gas" + pls(s.gas) + "."; t.appendChild(g); li.appendChild(t);
+    const b = document.createElement("button"); b.textContent = done ? "Done" : "Send"; b.disabled = !signer || !M || done || !open; b.id = "btn-" + s.id;
+    const st = document.createElement("div"); st.className = "st " + (done ? "ok" : "dim"); st.id = "st-" + s.id; st.textContent = done ? (S["msg_" + s.id] || "Done") : (open && signer ? "Ready." : "");
+    b.onclick = async () => { document.querySelectorAll("#steps button").forEach(x => x.disabled = true); st.className = "st dim"; st.textContent = "Waiting for your wallet, then for the transaction to be mined...";
+      try { const msg = await s.run(); S["msg_" + s.id] = msg; save(); } catch (e) { S["err_" + s.id] = "Not done: " + short(e); }
+      render(); if (S["err_" + s.id]) { const x = $("st-" + s.id); x.className = "st bad"; x.textContent = S["err_" + s.id]; delete S["err_" + s.id]; } };
+    li.appendChild(b); li.appendChild(st); ol.appendChild(li); if (!done) open = false;
+  });
+  $("useWorld").disabled = !M || !!S.world;
+  const all = STEPS.every(s => S[s.id]); $("done").hidden = !all;
+  if (all) {
+    const rows = [["Gate (your market)", M.gate], ["Room", M.room], ["LandDeeds", S.deeds], ["WORLD", S.world], ["VITUS", S.vitus], ["WAR", S.war], ["H2O", S.h2o], ["GWAT", S.gwat], ["Host", wallet], ["Chain id", String(chainId)]];
+    const tb = $("summary"); tb.textContent = ""; for (const [k, v] of rows) { const tr = tb.insertRow(); tr.insertCell().textContent = k; const c = document.createElement("code"); c.textContent = v; tr.insertCell().appendChild(c); }
+    $("plink").textContent = "play.html?gate=" + M.gate + (eq(M.room, LIVE.ZURICH) ? "" : "&room=" + M.room) + "&land=" + S.deeds;
+  }
+}
+
+$("connect").onclick = async () => {
+  const pre = $("pre"); pre.className = "st dim"; pre.textContent = "Connecting..."; M = null; signer = null; S = {};
+  try {
+    if (!window.ethereum) throw new Error("No browser wallet found. Open this page in a browser that has your wallet extension.");
+    provider = new ethers.BrowserProvider(window.ethereum); await provider.send("eth_requestAccounts", []); const s = await provider.getSigner(); wallet = await s.getAddress(); chainId = (await provider.getNetwork()).chainId;
+    $("who").textContent = wallet + " on chain " + chainId;
+    if (!ALLOWED.includes(chainId)) throw new Error("Switch your wallet to PulseChain (chain id 369) and connect again.");
+    for (const a of [LIVE.CHEON, LIVE.META, LIVE.MAP]) if (!(await hasCode(a))) throw new Error("Maria's contracts are not on this chain.");
+    const gate = $("gate").value.trim(), room = $("room").value.trim();
+    if (!(await hasCode(gate))) throw new Error("The gate address is missing or is not a contract on this chain.");
+    const G = new ethers.Contract(gate, GATE_ABI, provider); let base; try { base = await G.DUEL_BASE(); } catch (e) {} if (base !== 1n << 128n) throw new Error("That address is not a duel gate.");
+    const tt = new ethers.Contract(await G.Mailbox(), TT_ABI, provider); const creator = await tt.Creator();
+    if (!eq(creator, wallet)) throw new Error("This market was created by " + creator + ". Connect that wallet to add land to it.");
+    if (!(await hasCode(room))) throw new Error("The room address is not a contract on this chain.");
+    let onMap = false; try { const waat = await new ethers.Contract(room, ["function Waat() view returns (uint256)"], provider).Waat(); onMap = eq(await new ethers.Contract(LIVE.MAP, ["function GetQing(uint256) view returns (address)"], provider).GetQing(waat), room); } catch (e) {}
+    if (!onMap) throw new Error("That room is not on Maria's map, so land cannot be claimed in it.");
+    M = { gate: ethers.getAddress(gate), room: ethers.getAddress(room), name: String(await tt.name()).slice(0, 40) };
+    try { gasPrice = (await provider.getFeeData()).gasPrice || 0n; } catch (e) { gasPrice = 0n; }
+    signer = s; key = "land-setup:" + chainId + ":" + wallet.toLowerCase() + ":" + M.gate.toLowerCase() + ":" + M.room.toLowerCase(); S = JSON.parse(localStorage.getItem(key) || "{}");
+    for (const k of ["world", "war", "gwat", "deeds"]) if (S[k] && !(await hasCode(S[k]))) { S = {}; save(); break; }   // saved progress belongs to another chain state
+    let left = 0n; for (const st of STEPS) if (!S[st.id]) left += st.gas;
+    pre.className = "st ok"; pre.textContent = "Market " + M.name + ", hosted by you. Balance " + Number(ethers.formatEther(await provider.getBalance(wallet))).toFixed(0) + " PLS." + (left ? " Steps left: about " + (Number(left) / 1e6).toFixed(1) + " million gas" + pls(left) + "." : "") + (chainId === 31337n ? " REHEARSAL CHAIN - not mainnet." : "");
+  } catch (e) { M = null; signer = null; pre.className = "st bad"; pre.textContent = short(e); }
+  render();
+};
+$("useWorld").onclick = async () => {
+  const st = $("st-reuse"); st.className = "st dim"; st.textContent = "Checking...";
+  try { const w = $("rWorld").value.trim(), r = $("rWar").value.trim(), g = $("rGwat").value.trim(); await checkWorld(w, r, g);
+    const W = new ethers.Contract(w, WORLD_ABI, provider), R = new ethers.Contract(r, WAR_ABI, provider);
+    Object.assign(S, { world: ethers.getAddress(w), war: ethers.getAddress(r), gwat: ethers.getAddress(g), vitus: await W.Vitus(), h2o: await R.Water(), genesis: true, warGenesis: true });
+    for (const k of ["world", "genesis", "war", "warGenesis", "gwat"]) S["msg_" + k] = "Using the World you already have.";
+    save(); st.className = "st ok"; st.textContent = "World checked: WAR and GWAT belong to it, and VITUS and H2O exist. Only LandDeeds is left."; render();
+  } catch (e) { st.className = "st bad"; st.textContent = short(e); }
+};
+$("reset").onclick = () => { if (key && confirm("Forget the saved addresses for this market on this browser? Contracts already deployed stay on chain.")) { localStorage.removeItem(key); S = {}; render(); } };
+$("download").onclick = () => { const out = { chainId: String(chainId), host: wallet, gate: M.gate, room: M.room, landDeeds: S.deeds, world: S.world, vitus: S.vitus, war: S.war, h2o: S.h2o, gwat: S.gwat, playerLink: $("plink").textContent, live: LIVE };
+  const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([JSON.stringify(out, null, 2)], { type: "application/json" })); a.download = "land.json"; a.click(); };
+(() => { $("gate").value = Q.get("gate") || ""; $("room").value = Q.get("room") || LIVE.ZURICH; render(); })();
+</script>
+</body>
+</html>
