@@ -47,8 +47,8 @@ Open `http://localhost:8080/setup.html`, connect your main wallet on PulseChain,
 symbol, relay wallet address and refund window, and send the seven steps in order. Download
 `addresses.json` at the end and keep it. The gate address in it is what everything else uses.
 
-**2. Put the player page online.** Copy these three files to any static web host (GitHub Pages, Cloudflare
-Pages, Netlify, your own server): `play.html`, `duel-common.js`, `ethers.umd.min.js`. Nothing runs on the
+**2. Put the player page online.** Copy these four files to any static web host (GitHub Pages, Cloudflare
+Pages, Netlify, your own server): `play.html`, `duel-common.js`, `arena.js`, `ethers.umd.min.js`. Nothing runs on the
 server; the page talks to the player's wallet and to the public PulseChain RPC. The link players need is
 
     https://<your site>/play.html?gate=<your gate address>
@@ -127,7 +127,9 @@ confirm in your wallet; the page never handles a private key.
 
 ## How to open it
 
-Browser wallets usually do not connect to a page opened straight from disk, so serve this folder locally:
+Browser wallets usually do not connect to a page opened straight from disk, so serve this folder locally. The
+host pages (`setup.html`, `land-setup.html`, `relay.html`) share their look from `arena.css` and `arena.js`, so
+keep those two files in the same folder:
 
     cd own-chain/mainnet-setup
     python3 -m http.server 8080
@@ -255,6 +257,14 @@ Tested on the local mainnet copy in headless Chromium (`../world-fixes/test_land
 `../world-fixes/test_land_setup_page.out.txt`): 19 checks, all passed. The full setup used 18,399,413 gas; a
 second room on the same World 747,699. The play page then read the new land, and a player claimed the square on
 the new World from it.
+
+# Host pages' look
+
+The three host pages share the player page's look, from `arena.css` and `arena.js`: a keep under the moon, a host
+bar with your crest and role, the setup steps as a quest list (a check on each step done, the next one lit, a
+progress bar), and on the relay desk each battle as a card with both crests, Charge bars, a crown on the leader and a
+banner saying what the battle needs next (Needs a promise, Ready to accept, Ready to post, Send the cut, Paid).
+Every id and message the tests read is unchanged.
 
 # Player page
 

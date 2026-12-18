@@ -44,3 +44,23 @@ node mainnet-rehearsal/test_play_page.js
 ```
 
 The outputs in this folder are from the run above.
+
+# Retest after the host pages got the game look (2026-12-18)
+
+`setup.html`, `land-setup.html` and `relay.html` got the game look, and the drawing code they share with
+`play.html` moved into `arena.js` (styles in `arena.css`). Every suite was run again on two fresh local copies of
+mainnet. Nothing was sent to mainnet or testnet.
+
+| Suite | Result |
+|---|---|
+| `rehearse_land_duel.js` | 11/11 refusals as they should be; 1,200 AFF in, 1,200 AFF accounted for; DeedVoid came up again |
+| `test_land_page.js` | 21 passed, 0 failed (World took every claim on the first try) |
+| `test_land_setup_page.js` | 19 passed, 0 failed |
+| `test_setup_page.js` | 7 of 7 steps, 7,039,953 gas; nothing left to send after a reload |
+| `relay_prep.js` | all steps ok |
+| `test_relay_page.js` | 44 passed, 0 failed |
+| `test_play_page.js` | 40 passed, 0 failed |
+
+No page showed a script error in any run. New screenshots: `../mainnet-setup/setup_page_rehearsal.png`,
+`../mainnet-setup/relay_page_before_post.png`, `../mainnet-setup/relay_page_creator.png` and
+`../world-fixes/land_setup_page.png`. The outputs in `host-look/` are from this run.

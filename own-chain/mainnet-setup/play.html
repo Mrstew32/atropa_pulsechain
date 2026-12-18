@@ -238,6 +238,7 @@
 
 <script src="ethers.umd.min.js"></script>
 <script src="duel-common.js"></script>
+<script src="arena.js"></script>
 <script>
 "use strict";
 let store = {}, gateR, gateW, tokenR, P = null;
@@ -249,19 +250,7 @@ const save = () => localStorage.setItem(skey(), JSON.stringify(store));
 const ZERO = ethers.ZeroAddress;
 const LAU_ABI = ["function Type() view returns (string)", "function owner(address) view returns (bool)", "function Withdraw(address what, uint256 amount)"];
 // ---- game drawing: crests, bars, the territory map, item slots ---------------------------------------------------
-const SHIELD = "M20 1 L38 7 V22 C38 33 30 41 20 45 C10 41 2 33 2 22 V7 Z";
-const hashOf = (a) => ethers.keccak256(ethers.getAddress(a));
-const hueOf = (a) => parseInt(hashOf(a).slice(2, 6), 16) % 360;
-function crest(addr, size) {   // a shield drawn from the address: the same wallet always gets the same crest
-  const h = hashOf(addr), b = (i) => parseInt(h.slice(2 + i * 2, 4 + i * 2), 16), hue = hueOf(addr), id = "cr" + h.slice(2, 12);
-  let cells = ""; for (let r = 0; r < 5; r++) for (let c = 0; c < 3; c++) if (b(2 + r * 3 + c) & 1) for (const x of c === 2 ? [2] : [c, 4 - c]) cells += '<rect x="' + (9 + x * 4.6) + '" y="' + (10 + r * 5) + '" width="4.2" height="4.6" rx=".8"/>';
-  const s = el("span", "crest"); s.innerHTML = '<svg viewBox="0 0 40 46" width="' + size + '" height="' + Math.round(size * 1.15) + '" aria-hidden="true"><defs><clipPath id="' + id + '"><path d="' + SHIELD + '"/></clipPath></defs>'
-    + '<path d="' + SHIELD + '" fill="hsl(' + hue + ' 35% 15%)"/><g fill="hsl(' + hue + ' 72% 64%)" clip-path="url(#' + id + ')">' + cells + '</g>'
-    + '<rect x="20" y="0" width="20" height="46" fill="#000" opacity=".24" clip-path="url(#' + id + ')"/><path d="' + SHIELD + '" fill="none" stroke="hsl(' + hue + ' 60% 55%)" stroke-width="2"/>'
-    + '<path d="M4 8 L20 2.6" stroke="#fff" stroke-opacity=".45" stroke-width="1.2" stroke-linecap="round"/></svg>';
-  return s;
-}
-function meter(part, whole, cls) { const m = el("div", "meter" + (cls ? " " + cls : "")), i = el("i"); let pct = 0; if (whole > 0n && part > 0n) pct = Math.max(3, Math.min(100, Number(part * 1000n / whole) / 10)); i.style.width = pct + "%"; m.appendChild(i); return m; }
+// SHIELD, hashOf, hueOf, crest() and meter() come from arena.js, shared with the host pages
 const ICON = {
   vitus: '<path d="M16 4h8v4l-1 1v9l8 14a4 4 0 0 1-3.5 6h-15A4 4 0 0 1 9 32l8-14V9l-1-1z" fill="#1c2b27" stroke="#efe5c8" stroke-width="1.6"/><path d="M12.4 26h15.2l3.2 5.6a3 3 0 0 1-2.6 4.4H11.8a3 3 0 0 1-2.6-4.4z" fill="#62d6a2"/><circle cx="17" cy="30" r="1.6" fill="#e9fff4"/>',
   h2o: '<path d="M20 4C14 13 9 19 9 26a11 11 0 0 0 22 0c0-7-5-13-11-22z" fill="#7cc6e6"/><path d="M20 4c6 9 11 15 11 22a11 11 0 0 1-11 11z" fill="#000" opacity=".18"/><path d="M14 26a6 6 0 0 0 6 6" stroke="#fff" stroke-opacity=".7" stroke-width="2" fill="none" stroke-linecap="round"/>',

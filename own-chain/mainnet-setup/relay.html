@@ -4,56 +4,25 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Relay desk - PulseChain</title>
-<style>
-  :root { color-scheme: light dark; --bg:#f6f5f1; --card:#ffffff; --ink:#1c1b19; --dim:#6a665e; --line:#dcd8cf; --ok:#1f7a45; --bad:#a3271c; --warn:#8a5a00; --btn:#22313f; --btnink:#ffffff; }
-  @media (prefers-color-scheme: dark) { :root { --bg:#16171a; --card:#1f2125; --ink:#ecebe7; --dim:#9c9a94; --line:#33363c; --ok:#58c98a; --bad:#f08a7e; --warn:#e2b45a; --btn:#d9dde2; --btnink:#16171a; } }
-  * { box-sizing: border-box; }
-  body { margin:0; background:var(--bg); color:var(--ink); font:16px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
-  main { max-width: 860px; margin: 0 auto; padding: 28px 18px 60px; }
-  h1 { font-size: 1.55rem; margin: 0 0 4px; }
-  h2 { font-size: 1.05rem; margin: 0 0 10px; }
-  h3 { font-size: 1rem; margin: 0 0 6px; }
-  p { margin: 0 0 10px; }
-  ul { margin: 0 0 4px; padding-left: 20px; }
-  li { margin: 0 0 6px; }
-  .dim { color: var(--dim); }
-  .card { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:16px 18px; margin:14px 0; }
-  .warn { border-left: 4px solid var(--warn); }
-  label { display:block; font-size:.9rem; color:var(--dim); margin: 10px 0 3px; }
-  input { width:100%; padding:9px 10px; border:1px solid var(--line); border-radius:7px; background:transparent; color:inherit; font:inherit; }
-  .row { display:grid; grid-template-columns: 1fr 1fr; gap: 12px; }
-  .row3 { display:grid; grid-template-columns: 2fr 1fr 1fr; gap: 12px; }
-  @media (max-width: 600px) { .row, .row3 { grid-template-columns: 1fr; } }
-  button { font:inherit; padding:9px 14px; border-radius:7px; border:0; background:var(--btn); color:var(--btnink); cursor:pointer; }
-  button:disabled { opacity:.4; cursor:not-allowed; }
-  .st { font-size:.88rem; overflow-wrap:anywhere; margin-top:8px; }
-  .ok { color: var(--ok); } .bad { color: var(--bad); }
-  code { font: .86em ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; overflow-wrap:anywhere; }
-  .duel { border-top:1px solid var(--line); padding:14px 0; }
-  .duel:first-child { border-top:0; padding-top:4px; }
-  .duel .line { font-size:.92rem; overflow-wrap:anywhere; margin:2px 0; }
-  .duel .acts { margin-top:10px; display:flex; flex-wrap:wrap; gap:8px; }
-  .tag { display:inline-block; font-size:.78rem; padding:1px 8px; border-radius:20px; border:1px solid var(--line); color:var(--dim); margin-left:8px; vertical-align:middle; }
-  .head { display:flex; align-items:center; gap:12px; flex-wrap:wrap; }
-</style>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="arena.css">
 </head>
 <body>
-<main>
-  <h1>Relay desk</h1>
-  <p class="dim">Runs your market day to day from your own wallets. The market creator wallet declares promises. The relay wallet accepts duels, reads both players' results from the chain, posts the result and passes the cut on. Every action is a transaction you confirm in your wallet. This page never sees your key.</p>
-
-  <div class="card warn">
-    <h2>Rules this desk applies</h2>
-    <ul>
-      <li>A duel counts each player's first direct <code>CHEON.Su</code> call in the room, sent after the block where the duel was accepted and before the move deadline.</li>
-      <li>The higher Charge wins. If only one player moves before the deadline, that player wins. A tie, or no moves, means no result is posted and the stakes go back after the refund window.</li>
-      <li>Each score is read by replaying the move at the block before it landed and checking the replay against what the chain stored. A move that fails that check is never posted.</li>
-      <li>The second player to move can see the first player's score before moving. Keep stakes small until you have settled a rule for that.</li>
-    </ul>
+<header class="hero">
+  <div class="scene" data-scene="keep"></div>
+  <div class="in">
+    <span class="eyebrow">Host &middot; the referee's desk</span>
+    <h1>Relay desk</h1>
+    <p class="intro">Run your market's battles from your own wallets. The market creator declares promises. The relay accepts duels, reads both players' moves from the chain, posts the result and passes the cut on.</p>
+    <p class="keyline">Every action is a transaction you confirm in your wallet. This page never sees your key.</p>
   </div>
+</header>
+<main>
+  <div id="hud" class="hud" hidden></div>
 
-  <div class="card">
-    <h2>1. Your market</h2>
+  <section class="panel">
+    <h2>Your market</h2>
     <label for="gate">Gate address (in the addresses.json from the setup page)</label>
     <input id="gate" placeholder="0x...">
     <div class="row">
@@ -62,13 +31,26 @@
     </div>
     <label for="rpc">Read-only RPC used to read results (it must keep old state)</label>
     <input id="rpc">
-    <p style="margin-top:14px"><button id="connect">Connect wallet</button> <span id="who" class="dim"></span></p>
+    <div class="connect"><button id="connect">Connect wallet</button><span id="who"></span></div>
     <div id="pre" class="st"></div>
     <div id="plinkBox" class="st dim" hidden>Link for players (add it to the address where you host these pages): <code id="plink"></code></div>
-  </div>
+  </section>
 
-  <div class="card" id="creatorCard" hidden>
-    <h2>2. Promises (market creator)</h2>
+  <section class="panel warn with-icon">
+    <svg viewBox="0 0 48 48" aria-hidden="true"><path d="M24 6 V40 M12 40 h24" stroke="#e9cf8c" stroke-width="2.4" stroke-linecap="round"/><path d="M8 14 h32" stroke="#e9cf8c" stroke-width="2.4" stroke-linecap="round"/><circle cx="24" cy="6" r="3" fill="#e9cf8c"/><path d="M8 14 l-6 14 h12z M40 14 l-6 14 h12z" fill="#1b2925" stroke="#e9cf8c" stroke-width="1.8" stroke-linejoin="round"/><path d="M2 28 a6 4 0 0 0 12 0 M34 28 a6 4 0 0 0 12 0" fill="#e9cf8c55"/></svg>
+    <div>
+      <h2>Rules this desk applies</h2>
+      <ul>
+        <li>A duel counts each player's first direct <code>CHEON.Su</code> call in the room, sent after the block where the duel was accepted and before the move deadline.</li>
+        <li>The higher Charge wins. If only one player moves before the deadline, that player wins. A tie, or no moves, means no result is posted and the stakes go back after the refund window.</li>
+        <li>Each score is read by replaying the move at the block before it landed and checking the replay against what the chain stored. A move that fails that check is never posted.</li>
+        <li>The second player to move can see the first player's score before moving. Keep stakes small until you have settled a rule for that.</li>
+      </ul>
+    </div>
+  </section>
+
+  <section class="panel" id="creatorCard" hidden>
+    <h2>Promises (market creator)</h2>
     <p class="dim">Each duel uses up one promise from this wallet: the amount the winner is paid, which is 90% of the pot. You can declare one per duel below, or declare several ahead here so the relay never has to wait for you.</p>
     <div id="promList" class="st"></div>
     <div class="row3">
@@ -76,18 +58,19 @@
       <div><label for="pstake">Stake per player</label><input id="pstake" type="number" min="0" value="100"></div>
       <div><label for="pcount">How many</label><input id="pcount" type="number" min="1" max="20" value="1"></div>
     </div>
-    <p style="margin-top:12px"><button id="declare">Declare promises</button></p>
+    <div class="acts"><button id="declare" class="gold">Declare promises</button></div>
     <div id="st-declare" class="st"></div>
-  </div>
+  </section>
 
-  <div class="card">
-    <div class="head"><h2 style="margin:0">Duels</h2><button id="refresh" disabled>Refresh</button><span id="load" class="dim"></span></div>
+  <section class="panel">
+    <div class="head"><h2>Battles</h2><button id="refresh" class="ghost" disabled>Refresh</button><span id="load" class="dim"></span></div>
     <div id="duels" style="margin-top:10px"><p class="dim">Connect a wallet to see the duels on your market.</p></div>
-  </div>
+  </section>
 </main>
 
 <script src="ethers.umd.min.js"></script>
 <script src="duel-common.js"></script>
+<script src="arena.js"></script>
 <script>
 "use strict";
 let store = {}, gateR, gateW, tokenR;
@@ -102,6 +85,9 @@ async function readPromises() {   // every promise the market creator has record
   for (let i = 0; i < n; i++) { if (G.usedProm[i] === undefined || G.usedProm[i].used === false) G.usedProm[i] = { value: await tokenR._ho(G.creator, G.gate, i), used: await gateR.promiseUsed(i) }; out.push({ idx: i, value: G.usedProm[i].value, used: G.usedProm[i].used, taken: false }); }
   return out;
 }
+const NAMES = {};   // wallet -> username on its LAU; empty answers are asked again on the next read
+async function nameOf(a) { const k = String(a).toLowerCase(); if (NAMES[k]) return NAMES[k]; let n = ""; if (a && a !== ethers.ZeroAddress) { try { const lau = await new ethers.Contract(LIVE.CHO, ["function GetUserTokenAddress(address) view returns (address)"], rp).GetUserTokenAddress(a);
+  if (lau !== ethers.ZeroAddress) n = await new ethers.Contract(lau, ["function Username() view returns (string)"], rp).Username(); } catch (e) {} } NAMES[k] = n; return n; }
 async function view(id, head, H, proms) {
   if (finalView[id]) return finalView[id];
   const d = await gateR.duels(BigInt(id)); const v = { id, n: label(id), state: Number(d.state), a: d.a, b: d.b, token: d.token, stake: d.stake, lockA: Number(d.lockA), pay: d.pay, lauA: d.lauA, lauB: d.lauB, winner: d.winner };
@@ -115,6 +101,7 @@ async function view(id, head, H, proms) {
     v.acceptBlock = rule.block; v.window = rule.window; v.room = rule.room; v.guessed = !!rule.guessed; await readMoves(v, H);
   }
   if (v.state === 4) { if (!store.fin[id]) { const lg = await findLog("DuelSettled", id, v.lockA, head); if (lg) { const t = await rp.getTransaction(lg.transactionHash); store.fin[id] = { poster: t.from, hash: lg.transactionHash, block: lg.blockNumber }; } } v.fin = store.fin[id] || null; }
+  v.nameA = await nameOf(v.a); v.nameB = await nameOf(v.b);
   if (v.state >= 4) finalView[id] = v;
   return v;
 }
@@ -151,6 +138,25 @@ const doCut = (v) => act(v, "Cut", async () => { const rc = await (await new eth
 const doRefund = (v) => act(v, "Refund", async () => { await gateW.refund.staticCall(BigInt(v.id)); const rc = await (await gateW.refund(BigInt(v.id))).wait(); return "Both stakes sent back. Tx " + rc.hash; });
 
 // ---- drawing -----------------------------------------------------------------------------------------------------
+const chgS = (c) => { if (c === 0n) return "0"; const n = Number(ethers.formatUnits(c, 18)); return n >= 1000 ? Math.round(n).toLocaleString("en-US") : String(Number(n.toPrecision(6))); };   // Charge as a short number for the bars
+const cutDue = (v) => v.state === 4 && v.fin && eq(v.fin.poster, wallet) && !eq(v.fin.poster, G.creator) && !store.cut[v.id];
+function deskStage(v) {   // the banner on each battle, from the desk's side
+  if (v.state <= 3 && v.canRefund) return ["Refund open", "berry"];
+  if (v.state === 1) return ["Waiting for stakes", "dimmed"];
+  if (v.state === 2) return v.tooLate ? ["Let it lapse", "berry"] : v.promise ? ["Ready to accept", G.canRelay ? "gold" : ""] : ["Needs a promise", G.isCreator ? "gold" : "berry"];
+  if (v.state === 3) { const k = v.decision.kind; return k === "waiting" ? ["Players moving", ""] : k === "win" || k === "forfeit" ? ["Ready to post", "gold"] : ["No result", "berry"]; }
+  if (v.state === 4) return cutDue(v) ? ["Send the cut", "gold"] : ["Paid", "jade"];
+  return ["Refunded", "dimmed"];
+}
+function drawHud(views, proms, todo) {   // the host's bar: crest, role, promises left, live and settled battles
+  const U = $("hud"); U.textContent = ""; U.hidden = !G; if (!G) return; U.appendChild(crest(wallet, 60));
+  const who = el("div"); who.appendChild(el("div", "hudname", G.isCreator ? "Market creator" : G.canRelay ? "Relay" : "Watcher"));
+  who.appendChild(el("div", "small", G.name + " (" + G.symbol + ") \u00b7 level " + G.level + (todo ? " \u00b7 " + todo + " battle" + (todo > 1 ? "s" : "") + " need" + (todo > 1 ? "" : "s") + " you" : ""))); U.appendChild(who);
+  const live = views.filter(v => !v.error && v.state >= 1 && v.state <= 3).length, paid = views.filter(v => v.state === 4).length, bag = el("div", "bag");
+  bag.appendChild(hslot("promise", proms.filter(p => !p.used).length, "Promises", "Promises declared and not used yet", proms.some(p => !p.used) ? "" : "off"));
+  bag.appendChild(hslot("swords", live, "Live", "Duels staked, accepted or being played", todo ? "hot" : live ? "" : "off"));
+  bag.appendChild(hslot("trophy", paid, "Settled", "Duels posted and paid", paid ? "" : "off")); U.appendChild(bag);
+}
 function moveLine(who, addr, mv) {
   if (!mv) return who + " " + sa(addr) + " has not moved.";
   return who + " " + sa(addr) + " moved in block " + mv.block + ": " + (mv.score.charge === undefined ? "score unreadable" : "Charge " + mv.score.charge.toString()) + (mv.score.ok ? " (confirmed)" : " - NOT confirmed: " + mv.score.why) + ". Tx " + mv.hash;
@@ -164,23 +170,31 @@ function render(views, proms, head) {
   $("declare").disabled = !G.isCreator || acting;
   // duels
   const box = $("duels"); box.textContent = "";
-  if (!views.length) { box.appendChild(el("p", "dim", "No duels have been staked on this market yet.")); return; }
-  let finals = 0;
+  if (!views.length) { box.appendChild(el("p", "dim", "No duels have been staked on this market yet.")); drawHud(views, proms, 0); return; }
+  let finals = 0, todo = 0;
   for (const v of views) {
     if (v.error) { const X = el("div", "duel"); X.id = "d-" + v.n; X.dataset.state = "unread"; X.appendChild(el("h3", "", "Duel " + v.n)); X.appendChild(el("div", "line bad", "Could not read this duel from the chain: " + v.error)); box.appendChild(X); continue; }
     if (v.state >= 4 && ++finals > 15) continue;
     const s = v.tok.symbol, f = (x) => amt(x, v.tok.decimals) + " " + s; const D = el("div", "duel"); D.id = "d-" + v.n; D.dataset.state = String(v.state); if (v.decision) D.dataset.decision = v.decision.kind;
-    const h = el("h3", "", "Duel " + v.n); h.appendChild(el("span", "tag", STATE[v.state])); D.appendChild(h);
+    const h = el("h3", "", "Duel " + v.n); h.appendChild(el("span", "tag", STATE[v.state])); const [stg, tone] = deskStage(v), top = el("div", "dtop"); top.appendChild(el("div", "stage " + tone, stg)); top.appendChild(h); D.appendChild(top);
+    D.classList.add(tone === "gold" ? "gold" : tone === "jade" ? "win" : tone === "berry" ? "lose" : tone === "dimmed" ? "quiet" : "plain");
+    { const lead = v.state === 4 ? (eq(v.winner, v.a) ? "A" : eq(v.winner, v.b) ? "B" : "") : v.decision && (v.decision.kind === "win" || v.decision.kind === "forfeit") ? v.decision.winner : "";
+      const ch = (mv) => mv && mv.score && mv.score.charge !== undefined ? mv.score.charge : undefined, cA = ch(v.moveA), cB = ch(v.moveB), top2 = [cA, cB].filter(x => x !== undefined).reduce((a, b) => (b > a ? b : a), 0n);
+      const fighter = (addr, name, c, cls, side) => { const fd = el("div", "fighter" + (lead === side ? " lead" : lead ? " trail" : "")); if (lead === side) { const cr = el("span", "crown"); cr.innerHTML = CROWN; fd.appendChild(cr); }
+        fd.appendChild(crest(addr, 52)); const nb = el("b", "", name); nb.title = addr; fd.appendChild(nb); fd.appendChild(el("span", "small", side === "A" ? "Player A" : "Player B"));
+        if (c !== undefined) { fd.appendChild(meter(c, top2, cls)); const cs = el("span", "small", "Charge " + chgS(c)); cs.title = c.toString(); fd.appendChild(cs); } return fd; };
+      const vs = el("div", "vs"); vs.appendChild(fighter(v.a, v.nameA || sa(v.a), cA, "", "A")); const mid = el("div"); mid.appendChild(el("div", "vsw", "VS")); mid.appendChild(el("span", "pot", f(v.stake * 2n) + " pot")); vs.appendChild(mid);
+      vs.appendChild(fighter(v.b, v.nameB || sa(v.b), cB, "them", "B")); D.appendChild(vs); }
     D.appendChild(el("div", "line", f(v.stake) + " each. Pot " + f(v.stake * 2n) + ": " + f(v.potPay) + " to the winner, " + f(v.cut) + " cut."));
     D.appendChild(el("div", "line dim", "Player A " + v.a + " vs player B " + v.b));
-    const acts = el("div", "acts"); const btn = (id, text, on, fn) => { const b = el("button", "", text); b.id = id + "-" + v.n; b.disabled = !on || acting; b.onclick = fn; acts.appendChild(b); };
+    const acts = el("div", "acts"); const btn = (id, text, on, fn, cls) => { const b = el("button", cls || "", text); b.id = id + "-" + v.n; b.disabled = !on || acting; b.onclick = fn; acts.appendChild(b); };
     if (v.state === 1) D.appendChild(el("div", "line", "Waiting for player B to match the stake."));
     if (v.state === 2) {
       if (v.tooLate) D.appendChild(el("div", "line bad", "Too close to the refund time to fit the move window. Do not accept this one; the stakes can be refunded from block " + v.refundFrom + "."));
       else if (v.promise) D.appendChild(el("div", "line", "A matching promise is ready (number " + v.promise.idx + "). The relay can accept."));
       else D.appendChild(el("div", "line", "No unused promise of " + f(v.potPay) + " yet. The market creator has to declare one before the relay can accept."));
-      if (G.isCreator && !v.promise && !v.tooLate) btn("promise", "Declare the promise: " + f(v.potPay) + " to the winner", true, () => doPromise(v));
-      if (G.canRelay) btn("accept", "Accept this duel", !!v.promise && !v.tooLate, () => doAccept(v));
+      if (G.isCreator && !v.promise && !v.tooLate) btn("promise", "Declare the promise: " + f(v.potPay) + " to the winner", true, () => doPromise(v), "gold");
+      if (G.canRelay) btn("accept", "Accept this duel", !!v.promise && !v.tooLate, () => doAccept(v), "fight");
     }
     if (v.state === 3) {
       D.appendChild(el("div", "line", "Accepted in block " + v.acceptBlock + ". Move deadline: block " + v.deadline + (v.left > 0 ? " (" + v.left + " blocks left, " + mins(v.left) + ")." : " (passed).") + (v.guessed ? " The window and room were not recorded on this browser, so the current settings above are used." : "")));
@@ -191,28 +205,29 @@ function render(views, proms, head) {
       if (k !== "win" && k !== "forfeit" && k !== "waiting") D.appendChild(el("div", "line dim", "The stakes can be refunded from about block " + v.refundFrom + "."));
       if (k === "win" || k === "forfeit") { const pre = el("div", "line dim", "Will be posted: "); pre.appendChild(el("code", "", resultFor(v).json)); D.appendChild(pre);
         if (head + 60 > v.refundFrom) D.appendChild(el("div", "line bad", "Refunds open at about block " + v.refundFrom + ". Post before then."));
-        if (G.canRelay) btn("post", "Post the result and pay " + f(v.pay), true, () => doPost(v)); }
+        if (G.canRelay) btn("post", "Post the result and pay " + f(v.pay), true, () => doPost(v), "fight"); }
     }
     if (v.state === 4) {
       D.appendChild(el("div", "line ok", "Winner " + v.winner + " was paid " + f(v.pay) + ". Cut " + f(v.cut) + "." + (v.fin ? " Tx " + v.fin.hash : "")));
       if (v.fin && eq(v.fin.poster, G.creator)) D.appendChild(el("div", "line dim", "The market creator posted this result, so the cut went straight to the market creator."));
       else if (store.cut[v.id]) D.appendChild(el("div", "line dim", "Cut sent to the market creator. Tx " + store.cut[v.id]));
-      else if (v.fin && eq(v.fin.poster, wallet)) { D.appendChild(el("div", "line", "The cut is in this wallet. It is not recorded as sent on this browser.")); btn("cut", "Send the cut (" + f(v.cut) + ") to the market creator", true, () => doCut(v)); }
+      else if (v.fin && eq(v.fin.poster, wallet)) { D.appendChild(el("div", "line", "The cut is in this wallet. It is not recorded as sent on this browser.")); btn("cut", "Send the cut (" + f(v.cut) + ") to the market creator", true, () => doCut(v), "gold"); }
       else if (v.fin) D.appendChild(el("div", "line dim", "The cut went to the relay that posted: " + v.fin.poster));
     }
     if (v.state === 5) D.appendChild(el("div", "line", "Both stakes were sent back. No fee was taken."));
-    if (v.state <= 3 && v.canRefund) btn("refund", "Send both stakes back (refund)", true, () => doRefund(v));
-    if (acts.children.length) D.appendChild(acts);
+    if (v.state <= 3 && v.canRefund) btn("refund", "Send both stakes back (refund)", true, () => doRefund(v), "ghost");
+    if (acts.children.length) D.appendChild(acts); if ([...acts.children].some(b => !b.disabled)) todo++;
     const st = el("div", note[v.id] ? note[v.id].cls : "st", note[v.id] ? note[v.id].text : ""); st.id = "st-" + v.n; D.appendChild(st);
     box.appendChild(D);
   }
+  drawHud(views, proms, todo);
 }
 
 // ---- connecting --------------------------------------------------------------------------------------------------
 $("connect").onclick = async () => {
   const pre = $("pre"); pre.className = "st dim"; pre.textContent = "Connecting..."; G = null; signer = null; $("refresh").disabled = true;
   for (const o of [tokCache, moveCache, finalView, note]) for (const k of Object.keys(o)) delete o[k];
-  $("plinkBox").hidden = true;
+  $("plinkBox").hidden = true; $("hud").hidden = true;
   try {
     const m = await openMarket($("gate").value.trim(), $("room").value.trim(), Number($("window").value), $("rpc").value.trim());
     $("who").textContent = wallet + " on chain " + chainId; G = m.g; signer = m.s; gateR = m.gateR; tokenR = m.tokenR; gateW = new ethers.Contract(G.gate, GATE_ABI, signer); const url = $("rpc").value.trim();
