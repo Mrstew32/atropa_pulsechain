@@ -1,0 +1,106 @@
+// Drives the land parts of own-chain/mainnet-setup/play.html (and relay.html for the host's side) in headless Chromium,
+// against the LOCAL COPY of mainnet (anvil fork, chain 31337) right after rehearse_land_duel.js has run on it.
+// Stand-in wallet objects forward the pages' requests to the local copy. Nothing reaches the real chain.
+// Usage: node test_land_page.js LAND_FORK_JSON [RPC]     (LAND_FORK_JSON is the file rehearse_land_duel.js wrote)
+const { chromium } = require("playwright"); const { ethers } = require("ethers"); const fs = require("fs"); const path = require("path");
+const [, , FORK_JSON, RPC_ARG] = process.argv; if (!FORK_JSON) { console.error("usage: node test_land_page.js LAND_FORK_JSON [RPC]"); process.exit(2); }
+const RPC = RPC_ARG || "http://127.0.0.1:8545"; const DIR = "file://" + path.resolve(__dirname, "../mainnet-setup") + "/";
+const M = JSON.parse(fs.readFileSync(FORK_JSON, "utf8"));
+const AFF = "0x24F0154C1dCe548AdF15da2098Fdd8B8A3B8151D", ROOM = "0xb0Ba7D36B7F0505879179ecE7401F24eB653c6E1";
+const p = new ethers.JsonRpcProvider(RPC, undefined, { staticNetwork: true, batchMaxCount: 1 }); p.pollingInterval = 250;
+const rpc = async (method, params) => { const r = await fetch(RPC, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ jsonrpc: "2.0", id: 1, method, params }) }); return r.json(); };
+const shim = (acct) => { window.ethereum = { isRehearsal: true, on() {}, removeListener() {}, request: async ({ method, params }) => { if (method === "eth_requestAccounts" || method === "eth_accounts") return [acct]; const r = await window.__rpc(method, params || []); if (r.error) { const e = new Error(r.error.message); e.code = r.error.code; e.data = r.error.data; throw e; } return r.result; } }; };
+const E = (n) => ethers.parseUnits(String(n), 18);
+const WINDOW = 40; let fails = 0, passes = 0; const check = (ok, text) => { ok ? passes++ : fails++; console.log(`${ok ? "[PASS]" : "[FAIL]"} ${text}`); };
+const idle = (page) => page.waitForFunction(() => typeof busy !== "undefined" && !busy && !acting, null, { timeout: 240000 });
+async function refresh(page) { await idle(page); const n = await page.evaluate(() => loads); await page.click("#refresh"); await page.waitForFunction((n) => loads > n && !busy, n, { timeout: 240000 }); if ((await page.getAttribute("#load", "class")) !== "ok") throw new Error("page could not read the chain: " + await page.textContent("#load")); }
+async function press(page, sel) { await idle(page); await page.click(sel); await page.waitForTimeout(300); await idle(page); await refresh(page); }
+const text = async (page, sel) => (await page.locator(sel).count()) ? (await page.textContent(sel)) : null;
+const has = async (page, sel) => (await page.locator(sel).count()) > 0 && !(await page.locator(sel).first().isDisabled());
+const lines = (page, sel) => page.locator(sel + " .line").allTextContents();
+const started = (t) => (String(t).match(/Duel (\d+) started/) || [])[1];
+
+(async () => {
+  if ((await rpc("eth_chainId", [])).result !== "0x7a69") throw new Error("refusing: not the local copy");
+  await rpc("anvil_impersonateAccount", [M.HOST]); const host = new ethers.JsonRpcSigner(p, M.HOST);
+  const W = { Ann: M.players.Ann.wallet, Ben: M.players.Ben.wallet, Cat: M.players.Cat.wallet }, YUE = { Ann: M.players.Ann.yue, Ben: M.players.Ben.yue, Cat: M.players.Cat.yue };
+  const erc = (a) => new ethers.Contract(a, ["function balanceOf(address) view returns (uint256)"], p); const aff = erc(AFF), vit = erc(M.VITUS), h2o = erc(M.H2O);
+  const tt = new ethers.Contract(M.MRPK, ["function ho(address,uint256) returns (uint256)"], p);
+  const deeds = new ethers.Contract(M.LANDDEEDS, ["function holder(int256,int256) view returns (address)", "function decided(int256,int256) view returns (uint256)"], p);
+  const world = new ethers.Contract(M.WORLD, ["function Map() view returns (address)", "function Buzz(int256,address,address) view returns (uint256)"], p);
+  const merid = await new ethers.Contract(await world.Map(), ["function Map() view returns (address)"], p).Map();
+  const [LAT, LON] = await new ethers.Contract(merid, ["function Compliment(uint256) view returns (int256, int256)"], p).Compliment(await new ethers.Contract(ROOM, ["function Waat() view returns (uint256)"], p).Waat());
+  const truth = async (hash) => ethers.AbiCoder.defaultAbiCoder().decode(["uint256", "uint256", "uint256"], (await p.send("debug_traceTransaction", [hash, { tracer: "callTracer" }])).output)[0];
+  const txOf = (s) => (String(s).match(/Tx (0x[0-9a-f]{64})/) || [])[1];
+  const nameOf = (a) => Object.keys(W).find(k => W[k].toLowerCase() === String(a).toLowerCase()) || a;
+  const browser = await chromium.launch(); const errors = [];
+  const open = async (file, acct, query, shot) => { const ctx = await browser.newContext(shot ? { viewport: { width: 940, height: 1200 }, deviceScaleFactor: 2 } : {}); const page = await ctx.newPage(); page.on("pageerror", e => errors.push(file + ": " + String(e)));
+    await page.exposeFunction("__rpc", rpc); await page.addInitScript(shim, acct); await page.goto(DIR + file + query); return page; };
+  const connect = async (page) => { await page.click("#connect"); await page.waitForSelector("#pre.ok, #pre.bad", { timeout: 120000 }); await idle(page); return page.textContent("#pre"); };
+  const base = "?rehearsal=1&rpc=" + encodeURIComponent(RPC) + "&gate=" + M.GATE + "&window=" + WINDOW, PQ = base + "&land=" + M.LANDDEEDS, RQ = "?rehearsal=1&rpc=" + encodeURIComponent(RPC);
+  const holderNow = async () => nameOf(await deeds.holder(LAT, LON));
+  console.log(`local copy at block ${await p.getBlockNumber()}; the deed is held by ${await holderNow()} after the rehearsal\n`);
+
+  console.log("== A. what the land card shows ==");
+  { const pg = await open("play.html", W.Ben, base); await connect(pg); check((await pg.isHidden("#landCard")) && (await pg.isHidden("#withLandRow")), "without land= in the link there is no land card and no land box on Start"); await pg.context().close(); }
+  for (const [what, addr, want] of [["the gate", M.GATE, "not a land contract"], ["an address with no contract", "0x000000000000000000000000000000000000dEaD", "not a contract"]]) {
+    const pg = await open("play.html", W.Ben, base + "&land=" + addr); await connect(pg); const t = (await lines(pg, "#land-info")).join(" ");
+    check(t.includes(want) && !(await pg.locator("#b-code").count()), `land= pointing at ${what} is refused: "${t.slice(0, 110)}"`); await pg.context().close(); }
+  const PB = await open("play.html", W.Ben, PQ, true), PA = await open("play.html", W.Ann, PQ), PC = await open("play.html", W.Cat, PQ); for (const pg of [PB, PA, PC]) await connect(pg);
+  const R = await open("relay.html", M.RELAY, RQ); await R.fill("#gate", M.GATE); await R.fill("#window", String(WINDOW)); await connect(R);
+  const ds = async (pg, sel) => pg.evaluate((s) => Object.assign({}, document.querySelector(s).dataset), sel);
+  const PG = { Ann: PA, Ben: PB, Cat: PC };
+  { const d = await ds(PB, "#deed"), w = await ds(PB, "#world"), it = await ds(PB, "#items");
+    check(nameOf(d.holder) === (await holderNow()) && (await text(PB, "#deed")).includes("Decided by " + (await deeds.decided(LAT, LON))), `Ben's card: deed held by ${nameOf(d.holder)}, matching the contract -> "${await text(PB, "#deed")}"`);
+    check(BigInt(w.buzz) === (await world.Buzz(LAT, YUE.Ben, ROOM)) && BigInt(w.bun) > 0n, `Ben's card: Bun ${w.bun}, Ben's Buzz ${w.buzz} (World says ${await world.Buzz(LAT, YUE.Ben, ROOM)})`);
+    check(BigInt(it.vitYue) === (await vit.balanceOf(YUE.Ben)) && BigInt(it.vitWallet) === (await vit.balanceOf(W.Ben)) && BigInt(it.h2oYue) === (await h2o.balanceOf(YUE.Ben)), `Ben's card: VITUS ${it.vitYue} in the YUE, ${it.vitWallet} in the wallet; H2O ${it.h2oYue} in the YUE (as on chain)`);
+    check((await has(PB, "#b-code")) && (await has(PB, "#b-faa")) && (await has(PB, "#b-wvit")) === (BigInt(it.vitYue) > 0n) && (await has(PB, "#b-wh2o")) === (BigInt(it.h2oYue) > 0n), "Ben's buttons: claim on World and try for H2O are on; each 'take out' button is on only when his YUE holds some"); }
+
+  // who plays which part depends on how the rehearsal's duels fell: H holds the deed, X and Y are the other two
+  const H = await holderNow(); if (!PG[H]) throw new Error("expected one of the players to hold the deed after the rehearsal, found " + H);
+  const [X, Y] = await (async () => { const o = Object.keys(W).filter(k => k !== H); const b = await Promise.all(o.map(k => aff.balanceOf(W[k]))); return b[0] >= b[1] ? o : [o[1], o[0]]; })();
+  for (const k of [X, Y, H]) { const need = k === X ? E(250) : E(150), have = await aff.balanceOf(W[k]); if (have < need) { await (await new ethers.Contract(AFF, ["function transfer(address,uint256) returns (bool)"], host).transfer(W[k], need - have)).wait(); console.log(`       host lends ${k} ${ethers.formatUnits(need - have, 18)} more AFF for the stakes below`); } }
+  console.log(`       holder ${H}; ${X} and ${Y} do not hold it`);
+
+  console.log("\n== B. the challenge rule on the page ==");
+  const PX = PG[X], PY = PG[Y], PH = PG[H];
+  { const a0 = await aff.balanceOf(W[X]); await PX.fill("#opp", W[Y]); await PX.fill("#stake", "100"); await PX.check("#withLand"); await press(PX, "#start"); const t = await text(PX, "#st-start");
+    check(t.includes("held by") && t.includes("untick") && (await aff.balanceOf(W[X])) === a0, `${X} ticks the land box against ${Y} (who does not hold it): refused before any stake moves -> "${t.slice(0, 120)}"`); }
+  let nc; { await PX.uncheck("#withLand"); await press(PX, "#start"); nc = started(await text(PX, "#st-start")); const t = (await lines(PX, "#d-" + nc)).join(" ");
+    check(!!nc && (await PX.locator("#putland-" + nc).count()) === 1 && (await PX.isDisabled("#putland-" + nc)) && t.includes("not in this duel"), `duel ${nc} (${X} vs ${Y}, no land): the 'put the square on' button is off and says why`); }
+
+  console.log("\n== C. a land duel through the pages ==");
+  let n1; { await PY.fill("#opp", W[H]); await PY.fill("#stake", "100"); await PY.check("#withLand"); await press(PY, "#start"); const t = await text(PY, "#st-start"); n1 = started(t); console.log("       " + Y + ": " + t.slice(0, 220));
+    check(!!n1 && t.includes("The room's square is on it") && (await PY.getAttribute("#land-" + n1, "data-land")) === "waiting", `${Y} starts duel ${n1} against the holder ${H} with the land box ticked: stake and square both on`); }
+  await refresh(PH); check((await text(PH, "#land-" + n1) || "").includes("The winner takes the deed") && (await has(PH, "#join-" + n1)), `${H}'s page shows the square is on duel ${n1} before matching the stake`);
+  await press(PH, "#join-" + n1);
+  // duel 5 from the rehearsal (both stakes in, never accepted) also waits for a promise, and the relay desk hands promises out in duel order: record one for each
+  for (let i = 0; i < 2; i++) await (await tt.connect(host).ho(M.GATE, E(180))).wait(); await refresh(R); await press(R, "#accept-" + n1);
+  await refresh(PY); await refresh(PH); await press(PY, "#move-" + n1); const cY = await truth(txOf(await text(PY, "#st-" + n1))); await refresh(PH); await press(PH, "#move-" + n1); const cH = await truth(txOf(await text(PH, "#st-" + n1)));
+  const Win = cY > cH ? Y : H, Lose = Win === H ? Y : H, PW = PG[Win], PL = PG[Lose]; console.log(`       moves: ${Y} ${cY}, ${H} ${cH} -> ${Win} wins`);
+  await refresh(R); await press(R, "#post-" + n1); if (await R.locator("#cut-" + n1).count()) await press(R, "#cut-" + n1);
+  await refresh(PW); await refresh(PL);
+  check((await has(PW, "#claim-" + n1)) && !(await PL.locator("#claim-" + n1).count()) && (await lines(PL, "#d-" + n1)).join(" ").includes("can claim the deed"), `after the result: ${Win}'s page offers 'Claim the land', ${Lose}'s page does not`);
+  { const dec0 = await deeds.decided(LAT, LON), v0 = await vit.balanceOf(YUE[Win]); await press(PW, "#claim-" + n1); const t = await text(PW, "#st-" + n1); console.log("       " + Win + ": " + t.slice(0, 200));
+    check((await holderNow()) === Win && (await deeds.decided(LAT, LON)) === dec0 + 1n && (await vit.balanceOf(YUE[Win])) > v0 && t.includes("The deed is yours") && t.includes("claimed on World"), `${Win} claims through the page: deed is ${Win}'s, decided ${dec0} -> ${dec0 + 1n}, VITUS in ${Win}'s YUE ${v0} -> ${await vit.balanceOf(YUE[Win])}; the page says the World claim went through`);
+    check((await PW.getAttribute("#land-" + n1, "data-land")) === "settled" && (await text(PW, "#land-" + n1)).includes("You hold the deed") && !(await PW.locator("#claim-" + n1).count()), `${Win}'s duel now reads 'Land: settled. You hold the deed.' and the claim button is gone`);
+    await PW.screenshot({ path: path.join(__dirname, "land_page.png"), fullPage: true });
+    await refresh(PX); check(nameOf((await ds(PX, "#deed")).holder) === Win, `${X}'s land card shows the new holder (${Win})`); }
+
+  console.log("\n== D. putting the square on from the duel itself ==");
+  { const Hn = await holderNow(); await PX.fill("#opp", W[Hn]); await PX.uncheck("#withLand"); await press(PX, "#start"); const n = started(await text(PX, "#st-start"));
+    check(await has(PX, "#putland-" + n), `duel ${n} (${X} vs the holder ${Hn}, no land yet): the 'put the square on' button is on`);
+    await press(PX, "#putland-" + n); check((await PX.getAttribute("#land-" + n, "data-land")) === "waiting" && (await text(PX, "#st-" + n)).includes("Your opponent sees it"), `${X} puts the square on duel ${n} from the duel's own button`); }
+
+  console.log("\n== E. claiming on World directly, H2O, and taking items out of the YUE ==");
+  { const v0 = await vit.balanceOf(YUE[X]), b0 = await world.Buzz(LAT, YUE[X], ROOM), d0 = await holderNow(); await press(PX, "#b-code"); const t = await text(PX, "#st-land"); console.log(`       ${X}: ` + t.slice(0, 160));
+    check((await vit.balanceOf(YUE[X])) > v0 && (await world.Buzz(LAT, YUE[X], ROOM)) > b0 && (await holderNow()) === d0 && t.includes("VITUS went into your YUE"), `${X} claims on World without a duel: VITUS ${v0} -> ${await vit.balanceOf(YUE[X])}, Buzz up, the deed stays with ${d0}`); }
+  { const h0 = await h2o.balanceOf(YUE[X]); await PX.fill("#faaPos", "1"); await press(PX, "#b-faa"); const t = await text(PX, "#st-land"), h1 = await h2o.balanceOf(YUE[X]); console.log(`       ${X}: ` + t.slice(0, 160));
+    check(!!txOf(t) && ((h1 > h0 && t.includes("H2O went into your YUE")) || (h1 === h0 && t.includes("No H2O this time"))), `${X} tries for H2O on position 1: the page's message matches the chain (YUE H2O ${h0} -> ${h1})`);
+    await PX.fill("#faaPos", "999"); await press(PX, "#b-faa"); check((await text(PX, "#st-land")).includes("Pick a position from 1 to"), "a position past the last claim is refused by the page"); }
+  { const y = await vit.balanceOf(YUE[X]), w0 = await vit.balanceOf(W[X]); await press(PX, "#b-wvit");
+    check((await vit.balanceOf(YUE[X])) === 0n && (await vit.balanceOf(W[X])) === w0 + y && (await PX.isDisabled("#b-wvit")), `${X} takes VITUS out: YUE ${y} -> 0, wallet ${w0} -> ${await vit.balanceOf(W[X])}; the button turns off`);
+    const hy = await h2o.balanceOf(YUE[X]), hw = await h2o.balanceOf(W[X]); if (hy > 0n) { await press(PX, "#b-wh2o"); check((await h2o.balanceOf(YUE[X])) === 0n && (await h2o.balanceOf(W[X])) === hw + hy, `${X} takes H2O out: ${hy} moved to the wallet`); } else console.log(`       (${X}'s YUE holds no H2O, so there is none to take out)`); }
+
+  console.log(`\npage errors: ${errors.length ? JSON.stringify(errors.slice(0, 5)) : "none"}`); console.log(`RESULT: ${passes} passed, ${fails} failed`); await browser.close(); process.exit(fails || errors.length ? 1 : 0);
+})().catch(e => { console.error("FAILED:", e.message); process.exit(1); });

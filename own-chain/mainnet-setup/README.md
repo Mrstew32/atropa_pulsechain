@@ -56,6 +56,10 @@ server; the page talks to the player's wallet and to the public PulseChain RPC. 
 The relay desk shows this link for you once it is connected. If you change the room or the move window on
 the desk, the link carries those too, and players must use the matching link.
 
+If your market also has land (World, WAR, GWAT and a LandDeeds contract, see `../world-fixes/README.md`), add
+`&land=<LandDeeds address>` to the link. There is no setup page for that part yet: the order is in
+`../world-fixes/rehearse_land_duel.js`, section 2.
+
 **3. Declare promises ahead.** Open `relay.html` with your main wallet and declare a few promises for the
 stake size you expect. One promise is used up per duel. Without a matching promise the relay cannot accept.
 
@@ -245,6 +249,10 @@ player sees the same moves and scores you do.
   and stakes.
 - **Your duels** - match a challenge, move once the duel is accepted, see both scores, and take the stake
   back after the refund window if no result was posted.
+- **Land** (only with `&land=` in the link) - who holds the room's square, its Bun, your Buzz, your VITUS and
+  H2O. Buttons to claim the square on World, try WAR.Faa for H2O, and take VITUS or H2O out of your YUE. Start a
+  duel gets a box to put the square on it; each duel says whether land is on it, and the winner gets Claim the
+  land. Tested in `../world-fixes/test_land_page.js` (22 checks, all passed).
 
 ## What was tested
 

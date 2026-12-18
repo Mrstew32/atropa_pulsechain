@@ -38,6 +38,9 @@
   .acts input { width:auto; flex:1 1 140px; }
   .tag { display:inline-block; font-size:.78rem; padding:1px 8px; border-radius:20px; border:1px solid var(--line); color:var(--dim); margin-left:8px; vertical-align:middle; }
   .head { display:flex; align-items:center; gap:12px; flex-wrap:wrap; }
+  .chk { display:flex; gap:8px; align-items:center; color:var(--ink); font-size:.95rem; margin-top:12px; }
+  .chk input { width:auto; }
+  .chk[hidden] { display:none; }
 </style>
 </head>
 <body>
@@ -65,6 +68,7 @@
         <div><label for="room">Room (QING address)</label><input id="room"></div>
         <div><label for="window">Move window in blocks</label><input id="window" type="number" min="10"></div>
       </div>
+      <label for="land">Land contract (LandDeeds). Leave empty if this market has no land.</label><input id="land" placeholder="0x...">
       <label for="rpc">Read-only RPC</label><input id="rpc">
     </details>
     <p style="margin-top:14px"><button id="connect">Connect wallet</button> <span id="who" class="dim"></span></p>
@@ -98,8 +102,17 @@
       <div><label for="stoken">Stake token address</label><input id="stoken"></div>
       <div><label for="stake">Stake (each player puts in this much)</label><input id="stake" type="number" min="0" step="any" value="100"></div>
     </div>
+    <label class="chk" id="withLandRow" hidden><input type="checkbox" id="withLand"> Also put the room's square on this duel (one more small transaction). The winner takes the deed.</label>
     <p style="margin-top:12px"><button id="start" disabled>Stake and name my opponent</button></p>
     <div id="st-start" class="st"></div>
+  </div>
+
+  <div class="card" id="landCard" hidden>
+    <h2>5. Land in this room</h2>
+    <p class="dim">The room has one square on the World map. Put it on a duel and the winner takes the deed: the winner's claim also marks the square on World, which puts VITUS in their YUE. You can also claim the square on World without a duel. That earns VITUS too, but it does not move the deed. VITUS and H2O are game items, not investments.</p>
+    <div id="land-info"></div>
+    <div class="acts" id="land-acts"></div>
+    <div id="st-land" class="st"></div>
   </div>
 
   <div class="card">
@@ -122,6 +135,41 @@ const ZERO = ethers.ZeroAddress;
 const LAU_ABI = ["function Type() view returns (string)", "function owner(address) view returns (bool)", "function Withdraw(address what, uint256 amount)"];
 const isMyLau = async (a) => { try { const c = new ethers.Contract(a, LAU_ABI, rp); return (await c.Type()) === "LAU" && (await c.owner(wallet)); } catch (e) { return false; } };
 
+// ---- land (only when the host's link names a LandDeeds contract) ---------------------------------------------------
+let L = null, landErr = "";
+const LAND_ABI = ["function Gate() view returns (address)", "function World() view returns (address)", "function War() view returns (address)", "function Room() view returns (address)",
+  "function holder(int256, int256) view returns (address)", "function decided(int256, int256) view returns (uint256)", "function onDuel(uint256) view returns (int256 lat, int256 lon, address holderThen, uint8 status)",
+  "function stakeLand(uint256 duelId, int256 lat, int256 lon)", "function claim(uint256 duelId)",
+  "event DeedDecided(uint256 indexed duelId, int256 lat, int256 lon, address indexed from, address indexed to)", "event DeedVoid(uint256 indexed duelId, address holderThen, address holderNow)", "event WorldClaimed(uint256 indexed duelId, address indexed winner, bool ok)"];
+const WORLD_ABI = ["function Type() view returns (string)", "function Vitus() view returns (address)", "function Map() view returns (address)", "function Bun(int256, int256, address) view returns (uint256)",
+  "function Buzz(int256, address, address) view returns (uint256)", "function Tail(address, uint256) view returns (uint256)", "function Code(int256 Latitude, int256 Longitude, address Cause)"];
+const WAR_ABI = ["function Water() view returns (address)", "function Faa(address Caude, uint256 Position) returns (uint256 Waat)"];
+const ITEM_ABI = ["function balanceOf(address) view returns (uint256)", "function Withdraw(uint256 Amount)"];
+async function openLand(text) {
+  if (!ethers.isAddress(text) || (await rp.getCode(text)) === "0x") throw new Error("The land contract address is not a contract on this chain.");
+  const r = new ethers.Contract(text, LAND_ABI, rp); const l = { addr: ethers.getAddress(text), r, w: r.connect(signer) };
+  try { l.gate = await r.Gate(); l.room = await r.Room(); } catch (e) { throw new Error("That address is not a land contract."); }
+  if (!eq(l.gate, G.gate)) throw new Error("This land contract belongs to another market (gate " + l.gate + ").");
+  if (!eq(l.room, G.room)) throw new Error("This land contract claims land in room " + l.room + ", not in this market's room.");
+  l.world = new ethers.Contract(await r.World(), WORLD_ABI, rp); l.war = new ethers.Contract(await r.War(), WAR_ABI, rp);
+  l.vitus = new ethers.Contract(await l.world.Vitus(), ITEM_ABI, rp); l.h2o = new ethers.Contract(await l.war.Water(), ITEM_ABI, rp);
+  if (l.vitus.target === ZERO || l.h2o.target === ZERO) throw new Error("The host has not finished setting up World (VITUS or H2O is missing).");
+  const merid = await new ethers.Contract(await l.world.Map(), ["function Map() view returns (address)"], rp).Map();
+  const waat = await new ethers.Contract(G.room, ["function Waat() view returns (uint256)"], rp).Waat();
+  [l.lat, l.lon] = await new ethers.Contract(merid, ["function Compliment(uint256) view returns (int256, int256)"], rp).Compliment(waat);
+  l.vitInfo = await tokenInfo(l.vitus.target); l.h2oInfo = await tokenInfo(l.h2o.target);
+  return l;
+}
+async function readLand(p) {
+  const x = {}; x.holder = await L.r.holder(L.lat, L.lon); x.decided = await L.r.decided(L.lat, L.lon); x.bun = await L.world.Bun(L.lat, L.lon, G.room);
+  x.buzz = p.hasYue ? await L.world.Buzz(L.lat, p.yue, G.room) : 0n;
+  x.vitYue = p.hasYue ? await L.vitus.balanceOf(p.yue) : 0n; x.vitWallet = await L.vitus.balanceOf(wallet);
+  x.h2oYue = p.hasYue ? await L.h2o.balanceOf(p.yue) : 0n; x.h2oWallet = await L.h2o.balanceOf(wallet);
+  x.claimers = 0; while (x.claimers < 50 && (await L.world.Tail(G.room, x.claimers + 1)) !== 0n) x.claimers++;
+  return x;
+}
+const holderText = (h) => h === ZERO ? "nobody" : eq(h, wallet) ? "you" : h;
+
 // ---- reading the chain -------------------------------------------------------------------------------------------
 async function readPlayer() {
   const p = { lau: await new ethers.Contract(LIVE.CHO, ["function GetUserTokenAddress(address) view returns (address)"], rp).GetUserTokenAddress(wallet) };
@@ -137,7 +185,7 @@ async function readPlayer() {
   return p;
 }
 async function view(id, head, H) {
-  if (finalView[id]) return finalView[id]; if (store.skip[id]) return null;
+  if (finalView[id]) { if (L) await landOn(finalView[id]); return finalView[id]; } if (store.skip[id]) return null;
   const d = await gateR.duels(BigInt(id)); const v = { id, n: label(id), state: Number(d.state), a: d.a, b: d.b, token: d.token, stake: d.stake, lockA: Number(d.lockA), pay: d.pay, lauA: d.lauA, lauB: d.lauB, winner: d.winner };
   if (v.state === 0) return null;
   if (!eq(v.a, wallet) && !eq(v.b, wallet)) { store.skip[id] = 1; return null; }   // somebody else's duel
@@ -148,19 +196,21 @@ async function view(id, head, H) {
     if (!store.acc[id]) { const lg = await findLog("DuelOpened", id, v.lockA, Math.min(head, v.refundFrom)); if (!lg) throw new Error("accept event not found for duel " + v.n); store.acc[id] = lg.blockNumber; }
     v.acceptBlock = store.acc[id]; v.window = G.window; v.room = G.room; await readMoves(v, H); v.mine = v["move" + v.me]; v.theirs = v["move" + (v.me === "A" ? "B" : "A")];
   }
+  if (L) await landOn(v);
   if (v.state >= 4) finalView[id] = v;
   return v;
 }
+async function landOn(v) { const s = await L.r.onDuel(BigInt(v.id)); v.land = { status: Number(s.status), holderThen: s.holderThen, mine: eq(s.lat, L.lat) && eq(s.lon, L.lon) }; }
 async function load() {
-  if (!G || busy) return; busy = true; const L = $("load"); L.className = "dim"; L.textContent = "Reading the chain...";
+  if (!G || busy) return; busy = true; const LS = $("load"); LS.className = "dim"; LS.textContent = "Reading the chain...";
   try {
     const head = await rp.getBlockNumber(); const H = Math.max(0, head - conf());
     await scanDuels(store, head); store.skip = store.skip || {}; store.acc = store.acc || {};
-    P = await readPlayer(); const views = [];
+    P = await readPlayer(); if (L) P.land = await readLand(P); const views = [];
     for (const id of store.ids) { let v; try { v = await view(id, head, H); } catch (e) { v = { id, n: label(id), error: short(e) }; } if (v) views.push(v); }
     save(); render(views.reverse(), head, H);
-    L.className = "ok"; L.textContent = "Read up to block " + head + ".";
-  } catch (e) { L.className = "bad"; L.textContent = "Could not read the chain: " + short(e); }
+    LS.className = "ok"; LS.textContent = "Read up to block " + head + ".";
+  } catch (e) { LS.className = "bad"; LS.textContent = "Could not read the chain: " + short(e); }
   busy = false; loads++; document.body.dataset.loads = String(loads);
 }
 
@@ -203,14 +253,32 @@ const doStart = () => act("st-start", "Stake", async (say) => {
   if (stake <= 0n || stake % 10n !== 0n) throw new Error("That stake cannot be split 90/10 exactly.");
   if (stake > (await new ethers.Contract(tok, ERC_ABI, rp).balanceOf(wallet))) throw new Error("Your wallet does not hold " + amt(stake, info.decimals) + " " + info.symbol + ".");
   const oppLevel = Number(await tokenR._hu(opp)); if (oppLevel > 1) throw new Error("That address is the host or a relay on this market. It cannot play.");
+  const withLand = !!L && $("withLand").checked; if (withLand) { const h = await L.r.holder(L.lat, L.lon); if (h !== ZERO && !eq(h, wallet) && !eq(h, opp)) throw new Error("The square's deed is held by " + h + ". A held square can only be fought for against its holder: name them as your opponent, or untick the land box."); }
   await approveFor(tok, stake, say); await scanDuels(store, await rp.getBlockNumber());
   let n = store.ids.length + 1; while (Number((await gateR.duels(BASE + BigInt(n))).state) !== 0) n++;
   const id = BASE + BigInt(n); await gateW.stake.staticCall(id, opp, tok, stake); const rc = await (await gateW.stake(id, opp, tok, stake)).wait();
-  return "Duel " + n + " started: " + amt(stake, info.decimals) + " " + info.symbol + " staked. Tell your opponent to open this page and match it." + (oppLevel === 0 ? " They are not registered on this market yet, so they have to register first." : "") + " Tx " + rc.hash; });
+  let landNote = ""; if (withLand) { say("Duel " + n + " started. Now putting the room's square on it. Waiting for your wallet...");
+    try { await L.w.stakeLand.staticCall(id, L.lat, L.lon); const lr = await (await L.w.stakeLand(id, L.lat, L.lon)).wait(); landNote = " The room's square is on it (tx " + lr.hash + ")."; } catch (e) { landNote = " The square was NOT put on it: " + short(e) + ". You can try again from the duel below until your opponent matches the stake."; } }
+  return "Duel " + n + " started: " + amt(stake, info.decimals) + " " + info.symbol + " staked. Tell your opponent to open this page and match it." + (oppLevel === 0 ? " They are not registered on this market yet, so they have to register first." : "") + " Tx " + rc.hash + "." + landNote; });
 const doJoin = (v) => act("st-" + v.n, "Match the stake", async (say) => { if (v.stake > (await new ethers.Contract(v.token, ERC_ABI, rp).balanceOf(wallet))) throw new Error("Your wallet does not hold " + amt(v.stake, v.tok.decimals) + " " + v.tok.symbol + ".");
   await approveFor(v.token, v.stake, say); await gateW.join.staticCall(BigInt(v.id)); const rc = await (await gateW.join(BigInt(v.id))).wait(); return "Stake matched. The host's relay accepts the duel next. Tx " + rc.hash; });
 const doMove = (v) => act("st-" + v.n, "Move", async () => { const rc = await (await new ethers.Contract(LIVE.CHEON, ["function Su(address Qing)"], signer).Su(G.room)).wait(); return "Your move is in (block " + rc.blockNumber + "). Tx " + rc.hash; });
 const doRefund = (v) => act("st-" + v.n, "Refund", async () => { await gateW.refund.staticCall(BigInt(v.id)); const rc = await (await gateW.refund(BigInt(v.id))).wait(); return "Both stakes sent back. Tx " + rc.hash; });
+const doStakeLand = (v) => act("st-" + v.n, "Put the square on the duel", async () => { await L.w.stakeLand.staticCall(BigInt(v.id), L.lat, L.lon); const rc = await (await L.w.stakeLand(BigInt(v.id), L.lat, L.lon)).wait();
+  return "The room's square is on duel " + v.n + ". Your opponent sees it before matching the stake. Tx " + rc.hash; });
+const doClaimLand = (v) => act("st-" + v.n, "Claim the land", async () => { await L.w.claim.staticCall(BigInt(v.id)); const rc = await (await L.w.claim(BigInt(v.id), { gasLimit: 5000000n })).wait();
+  const ev = (name) => rc.logs.filter(l => eq(l.address, L.addr)).map(l => { try { return L.r.interface.parseLog(l); } catch (e) { return null; } }).find(x => x && x.name === name);
+  if (ev("DeedVoid")) return "The square changed hands in another duel while this one ran, so this duel no longer decides it. Tx " + rc.hash;
+  const w = ev("WorldClaimed"), dd = ev("DeedDecided"); if (!w) throw new Error("The transaction went through but the land contract did not report a result. Tx " + rc.hash);
+  return "The deed is yours." + (dd && eq(dd.args.from, dd.args.to) ? " You defended it." : "") + (w && w.args.ok ? " The square is also claimed on World in your name." : " The claim on World did not go through this time; the deed moved anyway.") + " Tx " + rc.hash; });
+const doCode = () => act("st-land", "Claim on World", async () => { const before = P.land.vitYue; await L.world.connect(signer).Code.staticCall(L.lat, L.lon, G.room);
+  const rc = await (await L.world.connect(signer).Code(L.lat, L.lon, G.room, { gasLimit: 5000000n })).wait(); const got = (await L.vitus.balanceOf(P.yue)) - before;
+  return (got > 0n ? "Claimed on World: " + amt(got, L.vitInfo.decimals) + " VITUS went into your YUE." : "The transaction went through, but your Charge was not enough, so nothing was claimed.") + " Tx " + rc.hash; });
+const doFaa = () => act("st-land", "Try for H2O", async () => { const pos = Number($("faaPos").value); if (!Number.isInteger(pos) || pos < 1 || pos > P.land.claimers) throw new Error("Pick a position from 1 to " + P.land.claimers + ".");
+  const before = P.land.h2oYue; const rc = await (await L.war.connect(signer).Faa(G.room, pos, { gasLimit: 4000000n })).wait(); const got = (await L.h2o.balanceOf(P.yue)) - before;
+  return (got > 0n ? amt(got, L.h2oInfo.decimals) + " H2O went into your YUE." : "No H2O this time: this block's draw did not beat the best one recorded for position " + pos + ".") + " Tx " + rc.hash; });
+const doTakeOut = (which) => act("st-land", "Take out " + which, async () => { const c = which === "VITUS" ? L.vitus : L.h2o; const a = await c.balanceOf(P.yue); if (a === 0n) throw new Error("Your YUE holds no " + which + ".");
+  await c.connect(signer).Withdraw.staticCall(a); const rc = await (await c.connect(signer).Withdraw(a)).wait(); return amt(a, (which === "VITUS" ? L.vitInfo : L.h2oInfo).decimals) + " " + which + " moved from your YUE to your wallet. Tx " + rc.hash; });
 
 // ---- drawing -----------------------------------------------------------------------------------------------------
 function render(views, head, H) {
@@ -237,7 +305,25 @@ function render(views, head, H) {
     const sel = $("mtok"), keep = sel.value; sel.textContent = ""; for (const [k, i] of [["room", P.room], ["fomal", P.fomal]]) { const o = el("option", "", i.symbol + (k === "room" ? " (room token)" : " (Fomalhaute)")); o.value = k; sel.appendChild(o); } if (keep) sel.value = keep;
     $("b-dep").disabled = !can; $("b-wd").disabled = !can; paint("st-move"); }
   // 4. start
-  $("startCard").hidden = !P.ready; $("start").disabled = !P.ready || !can; paint("st-start");
+  $("startCard").hidden = !P.ready; $("start").disabled = !P.ready || !can; $("withLandRow").hidden = !L; paint("st-start");
+  // 5. land
+  $("landCard").hidden = !L && !landErr; const LI = $("land-info"), LA = $("land-acts"), keepPos = $("faaPos") ? $("faaPos").value : "1"; LI.textContent = ""; LA.textContent = "";
+  if (landErr) LI.appendChild(el("div", "line bad", "Land is not available on this page: " + landErr));
+  if (L) { const x = P.land, vf = (a) => amt(a, L.vitInfo.decimals), hf = (a) => amt(a, L.h2oInfo.decimals);
+    const d = el("div", "line", "Deed: held by " + holderText(x.holder) + ". Decided by " + x.decided + " duel" + (x.decided === 1n ? "" : "s") + " so far."); d.id = "deed"; d.dataset.holder = x.holder; LI.appendChild(d);
+    const cut = (n) => { const t = String(n); return t.length > 14 ? t.slice(0, 12) + "…" : t; }; const sq = el("div", "line dim", "The square: latitude " + cut(L.lat) + ", longitude " + cut(L.lon) + " (the room's own spot on the map)."); sq.title = L.lat + ", " + L.lon; LI.appendChild(sq);
+    const w = el("div", "line", "On World: the square's Bun is " + x.bun + (P.hasYue ? ". Your Buzz here is " + x.buzz + "." : ".")); w.id = "world"; w.dataset.bun = String(x.bun); w.dataset.buzz = String(x.buzz); LI.appendChild(w);
+    LI.appendChild(el("div", "line dim", "A claim on World goes through when your Charge is at least the Bun" + (P.sim !== undefined ? " (yours would be " + P.sim + " right now)" : "") + ". Each claim raises the Bun."));
+    const it = el("div", "line", "VITUS: " + vf(x.vitYue) + " in your YUE, " + vf(x.vitWallet) + " in your wallet. H2O: " + hf(x.h2oYue) + " in your YUE, " + hf(x.h2oWallet) + " in your wallet."); it.id = "items";
+    Object.assign(it.dataset, { vitYue: String(x.vitYue), vitWallet: String(x.vitWallet), h2oYue: String(x.h2oYue), h2oWallet: String(x.h2oWallet) }); LI.appendChild(it);
+    LI.appendChild(el("div", "line dim", x.claimers ? "Claims on World in this room: " + x.claimers + ". WAR.Faa draws for one of them: if this block's draw beats the best one so far for that position, H2O goes into the caller's YUE." : "Nobody has claimed in this room on World yet, so there is nothing to draw H2O for."));
+    const play = P.entered && P.hasYue;
+    LA.appendChild(button("b-code", "Claim the square on World (about 2.8M gas)", play, doCode));
+    if (x.claimers) { const pos = el("input"); pos.id = "faaPos"; pos.type = "number"; pos.min = "1"; pos.max = String(x.claimers); pos.value = keepPos; pos.style.flex = "0 1 90px"; LA.appendChild(pos); LA.appendChild(button("b-faa", "Try for H2O (WAR.Faa, about 1.4M gas)", play, doFaa)); }
+    LA.appendChild(button("b-wvit", "Take my VITUS out of my YUE", x.vitYue > 0n, () => doTakeOut("VITUS")));
+    LA.appendChild(button("b-wh2o", "Take my H2O out of my YUE", x.h2oYue > 0n, () => doTakeOut("H2O")));
+    if (!play) LI.appendChild(el("div", "line bad", "Enter the game above to claim land."));
+    paint("st-land"); }
   // duels
   const box = $("duels"); box.textContent = "";
   if (!views.length) box.appendChild(el("p", "dim", "No duels with this wallet yet."));
@@ -266,6 +352,16 @@ function render(views, head, H) {
     }
     if (v.state === 4) { const won = eq(v.winner, wallet); const r = el("div", "line " + (won ? "ok" : "bad"), won ? "You won. You were paid " + f(v.pay) + "." : "You lost this one. Your opponent was paid " + f(v.pay) + "."); r.id = "out-" + v.n; D.appendChild(r); }
     if (v.state === 5) D.appendChild(el("div", "line", "No result. Both stakes were sent back and no fee was taken."));
+    if (L && v.land) { const s = v.land, h = P.land.holder;
+      if (s.status === 0 && v.state === 1 && v.me === "A") { const ok = h === ZERO || eq(h, v.a) || eq(h, v.b); acts.appendChild(button("putland-" + v.n, "Put the room's square on this duel", ok, () => doStakeLand(v)));
+        if (!ok) D.appendChild(el("div", "line dim", "The square's deed is held by " + h + ", who is not in this duel, so it cannot go on this one.")); }
+      if (s.status >= 1 && !s.mine) D.appendChild(el("div", "line dim", "Land: another square is on this duel."));
+      if (s.status === 1 && s.mine) { const ln = el("div", "line", v.state < 4 ? "Land: the room's square is on this duel. The winner takes the deed (held now by " + holderText(h) + ")." : "Land: the room's square was on this duel."); ln.id = "land-" + v.n; ln.dataset.land = "waiting"; D.appendChild(ln);
+        if (v.state === 4) { const stale = !eq(h, s.holderThen);
+          if (stale) D.appendChild(el("div", "line dim", "The square changed hands in another duel while this one ran, so this duel no longer decides it."));
+          else if (eq(v.winner, wallet)) acts.appendChild(button("claim-" + v.n, "Claim the land (about 2.8M gas)", true, () => doClaimLand(v)));
+          else D.appendChild(el("div", "line dim", "Your opponent won and can claim the deed.")); } }
+      if (s.status === 2 && s.mine) { const ln = el("div", "line", "Land: settled." + (eq(h, wallet) ? " You hold the deed." : "")); ln.id = "land-" + v.n; ln.dataset.land = "settled"; D.appendChild(ln); } }
     if (v.state <= 3 && v.canRefund) acts.appendChild(button("refund-" + v.n, "Take both stakes back (refund)", true, () => doRefund(v)));
     if (acts.children.length) D.appendChild(acts);
     const st = el("div", "st"); st.id = "st-" + v.n; D.appendChild(st); box.appendChild(D); paint("st-" + v.n);
@@ -276,11 +372,12 @@ function render(views, head, H) {
 $("connect").onclick = async () => {
   const pre = $("pre"); pre.className = "st dim"; pre.textContent = "Connecting..."; G = null; signer = null; $("refresh").disabled = true;
   for (const o of [tokCache, moveCache, finalView, note]) for (const k of Object.keys(o)) delete o[k];
-  for (const c of ["readyCard", "strengthCard", "startCard"]) $(c).hidden = true;
+  for (const c of ["readyCard", "strengthCard", "startCard", "landCard"]) $(c).hidden = true; L = null; landErr = "";
   try {
     const m = await openMarket($("gate").value.trim(), $("room").value.trim(), Number($("window").value), $("rpc").value.trim());
     $("who").textContent = wallet + " on chain " + chainId; G = m.g; signer = m.s; gateR = m.gateR; tokenR = m.tokenR; gateW = new ethers.Contract(G.gate, GATE_ABI, signer);
     store = JSON.parse(localStorage.getItem(skey()) || "{}");
+    L = null; landErr = ""; const lt = $("land").value.trim(); if (lt) { try { L = await openLand(lt); } catch (e) { landErr = short(e); } }
     pre.className = "st ok"; pre.textContent = "Market " + G.name + " (" + G.symbol + "), hosted by " + G.creator + ". If no result is posted you can take your stake back after " + G.timeout + " blocks (" + mins(G.timeout) + "). Moves are due within " + G.window + " blocks (" + mins(G.window) + ") of a duel being accepted." + (chainId === 31337n ? " REHEARSAL CHAIN - not mainnet." : "");
     $("refresh").disabled = false; await load();
   } catch (e) { G = null; if (wallet) $("who").textContent = wallet + " on chain " + chainId; pre.className = "st bad"; pre.textContent = short(e); $("settings").open = true; }
@@ -290,7 +387,7 @@ $("b-dep").onclick = doDeposit; $("b-wd").onclick = doWithdraw; $("start").oncli
 
 // ---- page start --------------------------------------------------------------------------------------------------
 (() => {
-  $("gate").value = Q.get("gate") || ""; $("room").value = Q.get("room") || LIVE.ZURICH; $("window").value = Q.get("window") || 360; $("stoken").value = LIVE.AFFECTION;
+  $("gate").value = Q.get("gate") || ""; $("room").value = Q.get("room") || LIVE.ZURICH; $("window").value = Q.get("window") || 360; $("stoken").value = LIVE.AFFECTION; $("land").value = Q.get("land") || "";
   $("rpc").value = URL_RPC || DEFAULT_RPC; if (!Q.get("gate")) $("settings").open = true;
   if (window.ethereum && window.ethereum.on) { window.ethereum.on("accountsChanged", () => location.reload()); window.ethereum.on("chainChanged", () => location.reload()); }
   setInterval(() => { if (G && !acting && document.visibilityState === "visible") load(); }, 30000);

@@ -1,4 +1,4 @@
-# World, WAR and GWAT: Maria's code plus six numbered fixes
+# World, WAR and GWAT: Maria's code plus seven numbered fixes, and land you win in a duel
 
 Maria's World layer (`WORLD`, `VITUS`, `WAR`, `H2O`, `GWAT`) is in this repository, but it has never been on
 PulseChain mainnet. As written, it cannot be deployed there. This folder holds copies of her five files with
@@ -19,8 +19,13 @@ The full diff against her files is in [`fixes.diff`](fixes.diff); each changed l
 | 4 | `04_war.sol` | Same as #1: WAR builds H2O, which calls back into WAR before WAR has code | H2O is built in a one-time `Genesis()` call |
 | 5 | `04_war.sol` | `_taan` is read by `Faa` but never written, so a spot could be farmed for H2O without limit | `Faa` records the Waat it paid on; a later call pays only if it beats that |
 | 6 | `07_gwat.sol` | `Gwat` runs `Cho().addOwner(newRoom)`, which only a CHO owner (Maria's side) can run | Line commented out. A room never needs it: every CHO call a room makes is open to anyone |
+| 7 | `vitus.sol`, `h2o.sol` | VITUS and H2O are minted into the player's YUE and can never leave it. `VITUS.Withdraw` goes through `CHAN.YueWithdraw`, which only Maria's contracts may call, and YUE's own check looks for `Mint(address, uint256)` with a space, so it refuses every token. H2O has no `Withdraw` at all | Each token moves the player's balance out of their own YUE on its own ledger. The YUE is found from the sending wallet, and the call must come straight from that wallet, so nobody can reach anyone else's YUE |
 
-Fix 3 is the same line in three files, so the diff touches 8 places for 6 fixes.
+Fix 3 is the same line in three files and fix 7 is in two, so the diff touches 10 places for 7 fixes.
+
+Fix 7 only helps VITUS and H2O, because they are our deployments. Tokens of hers that already sit in a YUE (qZu and
+the rest) stay stuck: only CHAN can ask a YUE to release them, CHAN only obeys Maria's contracts, and the YUE's
+spelling check refuses them anyway.
 
 ## How to rebuild and rehearse
 
@@ -73,8 +78,8 @@ Full output: [`rehearse_world.out.txt`](rehearse_world.out.txt). Fork of mainnet
   `AddMarketRate` caps a rate at supply ÷ 777. Zürich (547) is too small; MrStu (2,244) and Illinois Coin (5,123)
   are big enough. 721 of the 945 rooms MAP has made pass this check.
 - **You can't play Su inside a GWAT room.** Her live MAP doesn't list GWAT rooms, so CHEON can't find them.
-- **VITUS and H2O cannot leave the YUE.** `VITUS.Withdraw` needs CHAN ownership, and YUE withdrawals are already
-  broken on mainnet. Both are scores, not money.
+- **Her YUE withdrawals are broken on mainnet** (see fix 7). Our VITUS and H2O get out on their own ledger; her tokens
+  in a YUE do not.
 
 ## Gas (from the rehearsal; PLS at 683,937 gwei, mainnet's price when this was written)
 
@@ -86,9 +91,63 @@ Full output: [`rehearse_world.out.txt`](rehearse_world.out.txt). Fork of mainnet
 | WAR.Faa | 1.28 to 1.37 million | ~875 to 935 |
 | Found a GWAT room | 4.20 to 4.31 million | ~2,900 to 2,950 |
 
+## Land you win in a duel (LandDeeds)
+
+[`../contracts/LandDeeds.sol`](../contracts/LandDeeds.sol) is new and ours. It hooks World into the escrow duel without
+touching DuelGate, the escrow or the 180/20 payout.
+
+- The player who starts a duel can put the room's square on it, before the opponent matches the stake, so the
+  opponent sees what they are fighting for.
+- A square nobody holds can go on any duel. A held square can only go on a duel the holder is in: to take land you
+  have to beat whoever holds it.
+- After the duel is paid out, the winner claims from their own wallet. The deed becomes theirs, and in the same
+  transaction the square is claimed on World (`World.Code`), which puts VITUS in their YUE.
+- If the square changed hands in another duel while this one ran, this duel no longer decides it (`DeedVoid`).
+- One LandDeeds per market. It checks at deploy that the WAR and GWAT it is given belong to its World.
+
+[`rehearse_land_duel.js`](rehearse_land_duel.js) runs it all on a local copy of mainnet: the host's market as
+`setup.html` makes it, then World, WAR, GWAT and LandDeeds, then three players and five duels. Output:
+[`rehearse_land_duel.out.txt`](rehearse_land_duel.out.txt) (block 28,341,052). All 11 things that must be refused are
+refused: land from the wrong player, land twice, land after the opponent matched, a held square against someone who
+doesn't hold it, a claim before the result, by the loser, by the relay, or twice. In that run the holder lost a
+second duel while a third was still open, and the third's claim correctly came back void. VITUS and H2O come out of the
+YUE into the wallet. The AFF adds up: 1,200 lent, 1,200 accounted for (players, the relay's 10%, and two unplayed
+duels still in the escrow).
+
+### The play page
+
+`../mainnet-setup/play.html` shows a land card when the host's link has `&land=<LandDeeds address>`. The page checks
+that the land contract belongs to the same gate and room. The card shows the deed holder, the square's Bun, your Buzz,
+and your VITUS and H2O in the YUE and in the wallet. Its buttons claim the square on World directly, try WAR.Faa for
+H2O, and take VITUS or H2O out of the YUE. Start a duel has a box to put the square on it. Each duel shows whether land
+is on it, and the winner gets a Claim the land button.
+
+[`test_land_page.js`](test_land_page.js) drives the page in a headless browser, with relay.html for the host's side,
+after a replay of the rehearsal ([`rehearse_land_duel.replay.out.txt`](rehearse_land_duel.replay.out.txt), block
+28,341,245; in that run the holder won the second duel, so no claim came back void). Output:
+[`test_land_page.out.txt`](test_land_page.out.txt), 22 passed, 0 failed. Screenshot: [`land_page.png`](land_page.png).
+
+```bash
+node own-chain/world-fixes/rehearse_land_duel.js /tmp/worldbuild GATE_AND_LANDDEEDS.json /path/to/solc-0.8.21 /tmp/land.json
+node own-chain/world-fixes/test_land_page.js /tmp/land.json
+```
+
+`GATE_AND_LANDDEEDS.json` is solc's `--combined-json bin,abi` output for `own-chain/contracts/DuelGate.sol` and
+`LandDeeds.sol` (solc 0.8.21, optimizer 200 runs, shanghai).
+
+| Step (land) | Gas | PLS |
+|---|---:|---:|
+| Deploy LandDeeds | 747,711 | ~510 |
+| Put the square on a duel | ~122,000 | ~83 |
+| Winner claims (deed + World claim) | 2.62 to 2.84 million | ~1,790 to 1,940 |
+| Claim that came back void | 63,164 | ~43 |
+| Take VITUS or H2O out of the YUE | ~107,000 to 112,000 | ~73 to 77 |
+
 ## Files
 
 - `dysnomia/domain/...`: our five files, at the same paths as hers, so her import lines stay unchanged
 - `fixes.diff`: our files compared with hers
 - `build.sh`: builds hers and ours with her settings
-- `rehearse_world.js`, `rehearse_world.out.txt`: the rehearsal and its output
+- `rehearse_world.js`, `rehearse_world.out.txt`: the World rehearsal and its output (run before fix 7)
+- `rehearse_land_duel.js`, `rehearse_land_duel.out.txt`, `rehearse_land_duel.replay.out.txt`: land duels and fix 7
+- `test_land_page.js`, `test_land_page.out.txt`, `land_page.png`: the play page's land card in a browser
