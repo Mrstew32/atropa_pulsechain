@@ -1,0 +1,69 @@
+local copy at block 28350333; PowerLog 0x547e27DB858E16894905eC95e5Af10c3D89b4E0A: cap +10%, cooldown 300 blocks, reveal window 30 blocks
+
+== A. the host's power-up desk on relay.html ==
+[PASS] the gate has PowerLog 0x547e27DB858E16894905eC95e5Af10c3D89b4E0A registered as its power-up add-on
+       PowerLog at 0x547e27DB858E16894905eC95e5Af10c3D89b4E0A. You are the host. One power-up adds at most +10%. A used amount counts as used for 300 blocks (about 50 min). Seals are opened within 30 blocks (about 5 min) after the move deadline.Fornax: +0.5% a token, so 10 give +5%; 1% of its supply (509.77) would give +254.88%, so the
+[PASS] the desk reads the PowerLog: host, Fornax +0.5% a token, Tethys +1% a token, cap +10%, cooldown 300, reveal 30
+[PASS] the players' link carries only the gate; the desk reads the PowerLog from the gate ("Fixed in the gate: room 0xb0Ba7D36B7F0505879179ecE7401F24eB653c6E1; moves within 120 blocks of a duel being accepted; stakes in Ⓐ. Registered add-ons: power-ups 0x547e27DB858E16894905eC95e5Af10c3D89b4") and lists the power-up rule
+       Eris set: +0.0101% a token. It applies to seals opened from now on, including seals already sent. Tx 0xcde98064cb3995f08a2d15fc591624a639c36281323a552eb81da7e78
+[PASS] Eris listed as "+10% for 1% of the supply": value 1007262361627333072 on chain, so 992.79 Eris gives +10%, as the desk says
+[PASS] a reveal window that does not fit before refunds is refused by the desk: "Not done: The move window (120 blocks) plus a reveal window of 600 must leave 40 blocks before refunds open (600 blocks after the first stake). Use a "
+[PASS] the host raises the cap to +12% from the desk; the chain and the desk agree
+[PASS] the relay wallet sees the power-ups but cannot change them or deploy another
+[PASS] a player's page reads the PowerLog from the gate too: "Room 0xb0Ba7D36B7F0505879179ecE7401F24eB653c6E1. Moves within 120 blocks of a duel being accepted. Stakes in Ⓐ (0x24F0154C1dCe548AdF15da2098Fdd8B8A3B8151D). Land: 0x16Cd38AC6b23a18924d2FfC899B47084ACd"
+
+== B. a duel with power-ups, through the pages ==
+       Ann's card: One power-up adds at most +12% to your Charge in a duel. What you use counts as used for 300 blocks (about 50 min). Seals are opened within 30 blocks (about 5 min) after a duel's move deadline. Fornax: +0.5% a token. You hold 31 (wallet and LAU); 31 free now, worth +12% (the cap). Tethys: +1% a toke
+[PASS] Ann's page lists the three power tokens with what is free for her, matching PowerLog.free (31.0, 1.0, 1.0)
+[PASS] the shared rule on the page: Charge 100 vs 95 with +6% for the second flips the result, +5% does not, 100 vs 80 with +25% ties, a closed seal that could still turn it waits, a forfeit ignores seals, and 100 vs 80 is decided early because even the +12% cap on the closed seal cannot turn it (win,B,true,A | win,A,false,A | tie,A | revealing | forfeit,A | win,A,false,A,true)
+[PASS] Ben's card for duel 11 shows Ann's free power ("Your opponent's power-ups free right now: 31 Fornax (+12%), 1 Tethys (+1%), 1 Eris (+0.01%). That is what they could sea") and a power-up picker
+[PASS] Ann seals 10 Fornax from her page: the chain holds only the fingerprint, her browser keeps the choice ("Your power-up: sealed in block 28350342: 10 Fornax (+5%).")
+       Ben: Sealed 5 Tethys (+5%) in block 28350343. Your move is in (block 28350344): Charge 4.73576. Open your seal here once your opponent has moved. Tx 0xed78f2ab9a549c7ef4903fff6b4781385e2b30c397f016153953ff
+[PASS] Ben moves without sealing first: his page seals 5 Tethys in block 28350343, then moves in block 28350344
+[PASS] Ben's page does not offer to open his seal before Ann has moved, and says why
+[PASS] Ann had already sealed, so her move is one transaction
+       both moved: Charge Ann 3908839879429809317, Ben 4735760105685751841; with both seals closed (each up to +12%) the rule says "win"
+[PASS] both moved: the Charges are so far apart that no power-up up to the cap could turn it, so the desk can decide now (it does not have to wait for the seals)
+[PASS] both players' pages now offer 'Open my seal'
+       Ben: Opened: 5 Tethys, +5% on your Charge in this duel. That much counts as used for 300 blocks (about 50 min); nothing left your wallet. Tx 0x347df50cc81d5b187f539d185b9aa4899f723b2f25
+[PASS] Ben opens: 5 Tethys counted for +5%
+[PASS] with Ann's seal still closed the desk decides "win": her seal could not turn it
+[PASS] Ann opens: 10 Fornax counted for +5%; her page shows both boosts
+       Charge from the chain: Ann 3908839879429809317, Ben 4735760105685751841; both +5%; expected Ben
+[PASS] the desk decides "win" with both boosts applied
+[PASS] the result it will post names the PowerLog and both boosts
+[PASS] posted and paid: the gate's winner is Ben, as Charge times (1 + boost) says
+
+== C. a second duel: refusals, the cooldown, a seal never opened ==
+[PASS] Ann's card: 10 Fornax cooling down, 21.0 free ("Fornax: +0.5% a token. You hold 31 (wallet and LAU); 10 used and cooling down, the first of it free again at block 28350647 (about 50 min); 21 free no")
+[PASS] Cat cannot seal 2.0 Fornax with 1.0 free: "Seal was not done: Only 1 Fornax is free for you right now."
+[PASS] Cat seals the 1.0 Fornax she has free
+[PASS] Ann cannot seal all 31.0 of her Fornax while 10 cool down: "Seal was not done: Only 21 Fornax is free for you right now."
+[PASS] Ann seals no power-up instead (her page still sends a seal, so it gives nothing away)
+[PASS] on another browser Ann's card says the seal cannot be opened there: "Your power-up: sealed in block 28350357. This browser does not have the choice, so it cannot be opened here and counts a"
+[PASS] Ann opens her seal: no power-up
+[PASS] Cat's seal is still closed but could not turn it, so the desk decides "win" now
+[PASS] Cat's line on the desk gives the last block to open her seal: 28350505
+[PASS] after block 28350505 Cat's closed seal counts for nothing ("Player B power-up: sealed but never opened.") and the desk decides "win"; Cat's page no longer offers to open it
+[PASS] duel 12 posted on Charge alone
+
+== D. the cooldown ends ==
+[PASS] at block 28350647 the 10 Fornax are free again: Ann's card shows 31.0 free of 31.0 held, and no token ever moved
+
+== E. power-ups for a market that has none: deploy and register from the desk ==
+       two fresh markets with no add-ons: 0x77D8094bba9048DC14c02fB8c17bA88363207910, 0xe082DFAE03c848Ab082e5718bAAfB6620273e898
+[PASS] on market 2 a player's wallet cannot deploy power-ups (the button is off, and the desk says only the creator can)
+[PASS] the market creator is offered the deploy; with nothing registered the desk does not list a power-up rule
+       Power-up contract deployed at 0xFa475528Dde4ff64164371625Dc85148301823A4 and registered on the gate. Players' pages use it from now on. Next, list the power tokens and their values. Tx 0xcdfaec6d344b01404dde06eda758f3dec
+[PASS] the desk deploys PowerLog 0xFa475528Dde4ff64164371625Dc85148301823A4 for market 2 (cap +10%, cooldown 1,440, reveal 60) and registers it on the gate in a second step; the players' link stays gate-only
+       deploy + register gas 1808855
+[PASS] a player's page on market 2 finds the new PowerLog through the gate and shows the power-up card
+
+== F. a PowerLog deployed but not registered (the second step never sent) ==
+[PASS] the desk shows a power-up contract deployed from it but not registered, with a button to register it
+[PASS] a PowerLog made for another gate is refused by the gate: "Not registered: that contract is not made for this gate"
+[PASS] the right one is registered with one button: the gate's power-up add-on is 0xe25D56aFDbD32B5941437dFc88D3D33C886BCAd5 for good ("Registered: the gate's power-ups contract is 0xe25D56aFDbD32B5941437dFc88D3D33C886BCAd5 for good. Players' pag")
+[PASS] market 3's gate will not take a second power-up contract: "that add-on is set already"
+[PASS] no script errors on any page
+
+44 passed, 0 failed

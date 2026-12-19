@@ -1,0 +1,196 @@
+local copy of PulseChain mainnet, block 28348972
+
+== 1. the host sets up a market (as setup.html does) ==
+[ok]   PKMinter(CHO): the market token at 0x0c37633cf1f90fDabe9B410aa11db189999D78a8  gas 6563695
+[ok]   Z-Machine (zmachine.yul)  gas 767851
+[ok]   escrow (CABSMarketMachine) at 0xC29f3ce7FDc6e7E21B939ec65b36395b088C7754  gas 2143150
+[ok]   DuelGate (ours): refund window 600, move window 120 at 0x65a08A838Bbc7ab916D24bCCdDEAE23EbCf33333  gas 3150126
+[ok]   escrow pointed at the gate  gas 48691
+[ok]   relay gets level 5  gas 46892
+[ok]   gate gets level 5  gas 46892
+[ok]   host gives up control of the escrow: it stays tied to the gate  gas 23974
+
+== 2. the host adds the World layer and LandDeeds ==
+[ok]   WORLD (ours) at 0x6Dc1ff1E25180DD55fc864386a747c04C47F09D8  gas 4548269
+[ok]   World.Genesis()  gas 1727442
+[ok]   WAR (ours) at 0x965EF5eDcC3835D39456160F44a68d08Bf401789  gas 3948811
+[ok]   WAR.Genesis()  gas 1808666
+[ok]   GWAT (ours) at 0x1D21FE235D339Ab6Dc787AA84B6ef7682CeE440a  gas 5618538
+[ok]   LandDeeds (ours) at 0x16Cd38AC6b23a18924d2FfC899B47084ACd471E8  gas 1039896
+[refused, as it should be] a LandDeeds whose World is not the one WAR belongs to -> WAR and GWAT are not wired to this World
+[refused, as it should be] a LandDeeds for another room than the gate's -> land is claimed in the gate's own room
+[refused, as it should be] a player registers land on the host's gate -> only the market creator
+[refused, as it should be] the host registers a contract that is not made for this gate -> require(false)
+[ok]   host registers LandDeeds on the gate (add-on 2): pages find the land through the gate  gas 52740
+[refused, as it should be] the host registers a second LandDeeds on the same gate -> that add-on is set already
+
+== 3. three new players join, get a starter pack and register on the market ==
+[ok]   Ann: LAU  gas 10924591
+[ok]   Ann: username  gas 160447
+[ok]   Ann: SEI.Start  gas 2856328
+[ok]   Ann: registers on the market (ha)  gas 43477
+       Ann: wallet 0x70997970C51812dc3A010C7d01b50e0d17dc79C8 | LAU 0xD9F3B993B761bF5B3e6E447a2356A2f08a4b3B78 | YUE 0xaDe9E84705829BA2Aaf5eF67C519Be76f532780F | starter pack in the LAU, 400 AFF lent for stakes (rehearsal only)
+[ok]   Ben: LAU  gas 10924624
+[ok]   Ben: username  gas 160447
+[ok]   Ben: SEI.Start  gas 2856328
+[ok]   Ben: registers on the market (ha)  gas 43477
+       Ben: wallet 0x3C44CdDdB6a900fa2b585dd299e03d12FA4293BC | LAU 0x16CED579604c2F4B165Bbc5Ea2Ef95B6ede7B15b | YUE 0x85c2B958F6b9212ef015a02e64Ce4c7B815896F5 | starter pack in the LAU, 400 AFF lent for stakes (rehearsal only)
+[ok]   Cat: LAU  gas 10924453
+[ok]   Cat: username  gas 160447
+[ok]   Cat: SEI.Start  gas 2856328
+[ok]   Cat: registers on the market (ha)  gas 43477
+       Cat: wallet 0x90F79bf6EB2c4f870365E785982E1f101E93b906 | LAU 0x562555Eb750c6DB0E8A13BBA21b806F2a6183A27 | YUE 0x80E797200E0E4Be4b9e86d78FB087AdB8411201c | starter pack in the LAU, 400 AFF lent for stakes (rehearsal only)
+       the land: the Zurich room's own square (289749667149…, 297133789743…). Holder now: nobody
+
+== 4. duel 1: Ann vs Ben over an unheld square ==
+[ok]   duel 1: Ann stakes 100 AFF and names Ben  gas 524599
+[refused, as it should be] Ben (not the one who started it) puts the unheld square on duel 1 -> only the player who started the duel puts an unheld square on it
+[ok]   duel 1: Ann puts the square on it  gas 144048
+[refused, as it should be] Ann puts land on duel 1 a second time -> this duel already has land on it
+[refused, as it should be] Ann claims before the duel is even played -> the duel is not settled
+[ok]   duel 1: Ben matches the stake  gas 346151
+[ok]   duel 1: host records the promise (180 to the winner)  gas 69517
+[ok]   duel 1: relay accepts  gas 150762
+[ok]   duel 1: Ann moves (gate.move: the gate runs CHEON.Su in the room and records the Charge)  gas 717375
+[ok]   duel 1: Ben moves (gate.move: the gate runs CHEON.Su in the room and records the Charge)  gas 719509
+[ok]   duel 1: relay posts Ben as winner (2270103514573010009 vs 1766595110687165533); escrow pays 180  gas 244903
+[refused, as it should be] Ann (the loser) claims the land -> only the winner, from their own wallet
+[refused, as it should be] the relay claims the land for itself -> only the winner, from their own wallet
+[ok]   duel 1: Ben claims the land  gas 2863491
+       event DeedDecided(340282366920…, 289749667149…, 297133789743…, 0x0000000000…, Ben)
+       event WorldClaimed(340282366920…, Ben, true)
+       holder now: Ben | Ben's World Buzz 0 -> 11112006825558016 | VITUS in Ben's YUE 0 -> 14 | square decided 1 time(s)
+[refused, as it should be] Ben claims duel 1's land again -> already claimed
+
+== 5. who puts a held square on a duel: Ben holds it ==
+[ok]   duel 2: Cat stakes 100 AFF and names Ann  gas 507511
+[refused, as it should be] Cat puts Ben's square on a duel against Ann (neither holds it) -> only the square's holder puts it on a duel, and only one they are in
+       (duel 2 is left unmatched; Cat takes that stake back after the refund window, below)
+[ok]   duel 3: Cat stakes 100 AFF and names Ben  gas 473299
+[refused, as it should be] Cat (the challenger) puts Ben's square on her own challenge -> only the square's holder puts it on a duel, and only one they are in
+[ok]   duel 3: Ben, the holder, puts the square on Cat's challenge  gas 144167
+[ok]   duel 4: Ann stakes 100 AFF and names Ben  gas 473299
+[refused, as it should be] Ben puts the same square on a second duel (4) while duel 3 is still being played -> that square is on another duel that is still being played
+[ok]   duel 3: Ben matches the stake  gas 346151
+[ok]   duel 3: host records the promise (180 to the winner)  gas 52417
+[ok]   duel 3: relay accepts  gas 150774
+[ok]   duel 3: Cat moves (gate.move: the gate runs CHEON.Su in the room and records the Charge)  gas 717375
+[ok]   duel 3: Ben moves (gate.move: the gate runs CHEON.Su in the room and records the Charge)  gas 685309
+[ok]   duel 3: relay posts Ben as winner (4099344358516894357 vs 2927572143027657877); escrow pays 180  gas 217543
+[ok]   duel 3: Ben claims the land  gas 2648916
+       event DeedDecided(340282366920…, 289749667149…, 297133789743…, Ben, Ben)
+       event WorldClaimed(340282366920…, Ben, true)
+       holder now: Ben | Ben's World Buzz 11112006825558016 -> 22224013651116032 | VITUS in Ben's YUE 14 -> 28 | square decided 2 time(s)
+[ok]   duel 4: Ben kept the square and now puts it on Ann's challenge (duel 3 is over)  gas 144167
+[ok]   duel 4: Ben matches the stake  gas 346151
+[ok]   duel 4: host records the promise (180 to the winner)  gas 52417
+[ok]   duel 4: relay accepts  gas 150774
+[ok]   duel 4: Ann moves (gate.move: the gate runs CHEON.Su in the room and records the Charge)  gas 683175
+[ok]   duel 4: Ben moves (gate.move: the gate runs CHEON.Su in the room and records the Charge)  gas 685309
+[ok]   duel 4: relay posts Ann as winner (3236101624477993293 vs 231959924417974013); escrow pays 180  gas 217406
+[ok]   duel 4: Ann claims the land  gas 2730300
+       event DeedDecided(340282366920…, 289749667149…, 297133789743…, Ben, Ann)
+       event WorldClaimed(340282366920…, Ann, true)
+       holder now: Ann | Ann's World Buzz 0 -> 11112006825558016 | VITUS in Ann's YUE 0 -> 14 | square decided 3 time(s)
+[ok]   duel 5: Cat stakes 100 AFF and names Ann  gas 473311
+[refused, as it should be] land put on duel 5 after the opponent matched the stake -> land can only be added before the opponent matches the stake
+       (duel 5 is never accepted; both stakes go back after the refund window, below)
+
+== 5b. a land duel that is refunded decides nothing (void) ==
+[ok]   duel 6: Ben stakes 100 AFF and names Ann  gas 473311
+[ok]   duel 6: Ann puts the square on it  gas 144167
+       Ann holds the square and put it on Ben's challenge (duel 6); Ann never matches
+       (602 blocks pass: every stake on the market can now come back)
+[ok]   duel 2: refund (state 1)  gas 134873
+[ok]   duel 5: refund (state 2)  gas 192924
+[ok]   duel 6: refund (state 1)  gas 134873
+[ok]   resolve duel 6 (anyone may)  gas 64273
+       duel 6 land status 3 (3 = void) | holder still Ann (unchanged) | square free for its next duel: true
+[refused, as it should be] Ben claims the land of the void duel -> no land waiting on this duel
+
+== 6. taking VITUS and H2O out of a YUE (fix 7) ==
+[ok]   Ann: WAR.Faa(Zurich room, 1)  gas 1366456
+[refused, as it should be] Ann takes out more VITUS than their YUE holds -> DysnomiaInsufficientBalance(address,address,address,address,address,uint256,uint256)
+[ok]   Ann: VITUS.Withdraw(all of it)  gas 106943
+       VITUS: YUE 14 -> 0 | wallet 0 -> 14
+[refused, as it should be] Ann takes out more H2O than their YUE holds -> DysnomiaInsufficientBalance(address,address,address,address,address,uint256,uint256)
+[ok]   Ann: H2O.Withdraw(all of it)  gas 112327
+       H2O: YUE 86053632624396489 -> 0 | wallet 0 -> 86053632624396489
+       Ben calling VITUS.Withdraw only ever reaches Ben's own YUE (it is found from the sending wallet): YUE holds 28
+
+== money check: AFF moved only by the duels ==
+  Ann: 380.0 AFF (started with 400)
+  Ben: 460.0 AFF (started with 400)
+  Cat: 300.0 AFF (started with 400)
+  relay (the cut): 60.0 AFF | LandDeeds holds 0.0 AFF
+  escrow: 0.0 AFF (every unplayed stake was refunded) | gate: 0.0 AFF
+  total: 1200.0 AFF (3 x 400 lent at the start)
+
+refusals: 18/18 refused
+
+== gas ==
+     6563695  PKMinter(CHO): the market token
+      767851  Z-Machine (zmachine.yul)
+     2143150  escrow (CABSMarketMachine)
+     3150126  DuelGate (ours): refund window 600, move window 120
+       48691  escrow pointed at the gate
+       46892  relay gets level 5
+       46892  gate gets level 5
+       23974  host gives up control of the escrow: it stays tied to the gate
+     4548269  WORLD (ours)
+     1727442  World.Genesis()
+     3948811  WAR (ours)
+     1808666  WAR.Genesis()
+     5618538  GWAT (ours)
+     1039896  LandDeeds (ours)
+       52740  host registers LandDeeds on the gate (add-on 2): pages find the land through the gate
+    10924591  Ann: LAU
+      160447  Ann: username
+     2856328  Ann: SEI.Start
+       43477  Ann: registers on the market (ha)
+    10924624  Ben: LAU
+      160447  Ben: username
+     2856328  Ben: SEI.Start
+       43477  Ben: registers on the market (ha)
+    10924453  Cat: LAU
+      160447  Cat: username
+     2856328  Cat: SEI.Start
+       43477  Cat: registers on the market (ha)
+      524599  duel 1: Ann stakes 100 AFF and names Ben
+      144048  duel 1: Ann puts the square on it
+      346151  duel 1: Ben matches the stake
+       69517  duel 1: host records the promise (180 to the winner)
+      150762  duel 1: relay accepts
+      717375  duel 1: Ann moves (gate.move: the gate runs CHEON.Su in the room and records the Charge)
+      719509  duel 1: Ben moves (gate.move: the gate runs CHEON.Su in the room and records the Charge)
+      244903  duel 1: relay posts Ben as winner (2270103514573010009 vs 1766595110687165533); escrow pays 180
+     2863491  duel 1: Ben claims the land
+      507511  duel 2: Cat stakes 100 AFF and names Ann
+      473299  duel 3: Cat stakes 100 AFF and names Ben
+      144167  duel 3: Ben, the holder, puts the square on Cat's challenge
+      473299  duel 4: Ann stakes 100 AFF and names Ben
+      346151  duel 3: Ben matches the stake
+       52417  duel 3: host records the promise (180 to the winner)
+      150774  duel 3: relay accepts
+      717375  duel 3: Cat moves (gate.move: the gate runs CHEON.Su in the room and records the Charge)
+      685309  duel 3: Ben moves (gate.move: the gate runs CHEON.Su in the room and records the Charge)
+      217543  duel 3: relay posts Ben as winner (4099344358516894357 vs 2927572143027657877); escrow pays 180
+     2648916  duel 3: Ben claims the land
+      144167  duel 4: Ben kept the square and now puts it on Ann's challenge (duel 3 is over)
+      346151  duel 4: Ben matches the stake
+       52417  duel 4: host records the promise (180 to the winner)
+      150774  duel 4: relay accepts
+      683175  duel 4: Ann moves (gate.move: the gate runs CHEON.Su in the room and records the Charge)
+      685309  duel 4: Ben moves (gate.move: the gate runs CHEON.Su in the room and records the Charge)
+      217406  duel 4: relay posts Ann as winner (3236101624477993293 vs 231959924417974013); escrow pays 180
+     2730300  duel 4: Ann claims the land
+      473311  duel 5: Cat stakes 100 AFF and names Ann
+      473311  duel 6: Ben stakes 100 AFF and names Ann
+      144167  duel 6: Ann puts the square on it
+      134873  duel 2: refund (state 1)
+      192924  duel 5: refund (state 2)
+      134873  duel 6: refund (state 1)
+       64273  resolve duel 6 (anyone may)
+     1366456  Ann: WAR.Faa(Zurich room, 1)
+      106943  Ann: VITUS.Withdraw(all of it)
+      112327  Ann: H2O.Withdraw(all of it)

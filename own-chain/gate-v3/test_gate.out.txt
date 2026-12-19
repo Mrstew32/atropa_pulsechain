@@ -1,4 +1,4 @@
-local copy of PulseChain mainnet, block 28348791
+local copy of PulseChain mainnet, block 28349050
 
 == a market, built as setup.html builds it ==
 [ok]   PKMinter(CHO) at 0x0c37633cf1f90fDabe9B410aa11db189999D78a8  gas 6563695
@@ -47,13 +47,13 @@ local copy of PulseChain mainnet, block 28348791
 [ok]   a contract that tries to move for Ann (test only) at 0x2572e04Caf46ba8692Bd6B4CBDc46DAA3cA9647E  gas 123611
 [PASS] a move sent through another contract is refused: "move from your own wallet"
 [ok]   duel 1: Ann moves (CHEON.Su in the market's room, through the gate)  gas 697475
-[PASS] Ann's Charge is on chain: 3993830039201370333 (the same as the dry run, 3993830039201370333)
+[PASS] Ann's Charge is on chain: 126151819915261237 (the same as the dry run, 126151819915261237)
 [PASS] moves(duel, Ann) holds her block and Charge
        a move costs 697475 gas (a direct Su cost 638,240 in the probe)
 [PASS] Ann moving twice is refused: "you already moved in this duel"
 [PASS] a result naming Ann before Ben's move window is over is refused: "the other player can still move"
 [ok]   duel 1: Ben moves  gas 699609
-[PASS] Ben's Charge is on chain: 4472975667011477449
+[PASS] Ben's Charge is on chain: 4636461132367224197
 [PASS] a result naming the player with the lower Charge is refused: "the winner's Charge is not higher"
 [PASS] a result posted by the market creator is refused: "not the relay"
 [PASS] a result posted by a player is refused: "not the relay"
@@ -109,7 +109,7 @@ local copy of PulseChain mainnet, block 28348791
 [PASS] Ben sealing after his move is refused: "seal before you move"
 [ok]   duel 6: Ann opens her seal (+50%, the cap)  gas 180362
 [PASS] her power-up counted: +50%
-       Charges: Ann 4846564553474068969 x 1.5 vs Ben 3106526495040885853: Ann wins with the power-up
+       Charges: Ann 4466412758131334001 x 1.5 vs Ben 1549061897587295289: Ann wins with the power-up
 [ok]   duel 6: relay posts Ann  gas 215356
 [PASS] the gate takes the result (Ann was ahead without her power-up too)
 [PASS] Ben opening after the reveal deadline is refused: "too late: the time to open seals is over"

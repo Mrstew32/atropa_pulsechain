@@ -5,7 +5,7 @@
 // Fornax, Eris, Tethys (CHO) and Phobos (the Zurich room's token), and stocks it. The same three players keep dueling
 // for the Zurich room's square, and whoever holds the deed collects the day's rent to their own wallet.
 // A day here is 200 blocks so the local chain can move through days quickly; on mainnet the page uses 8,640 (a day).
-const L = require("../scripts/lib.js"); const { ethers, fs, art, decErr } = L;
+const L = require("../scripts/lib.js"); const { ethers, fs, art, decErr } = L; const { movedCharge } = require("../scripts/market.js");
 const p = L.p; p.pollingInterval = 250;
 const [FORK_JSON, GLR, OUT_JSON] = process.argv.slice(2); if (!GLR) throw new Error("usage: node rehearse_land_rent.js LAND_FORK_JSON GATE_LAND_RENT_JSON [OUT_JSON]");
 const M = JSON.parse(fs.readFileSync(FORK_JSON, "utf8"));
@@ -48,19 +48,20 @@ const check = (ok, text) => { checks++; if (!ok) failed++; console.log(`${ok ? "
   async function landDuel(A, B, again = 0) {
     const id = BASE + BigInt(++n), k = n; ids.push(id);
     await mined(await aff.connect(A.s).approve(gate.target, STAKE));
-    await send(`duel ${k}: ${A.name} stakes 100 AFF, names ${B.name} and puts the square on it`, () => gate.connect(A.s).stake(id, B.s.address, LIVE.AFF, STAKE), true);
-    await send(`duel ${k}: ${A.name} puts the square on it`, () => deeds.connect(A.s).stakeLand(id, LAT, LON), true);
+    await send(`duel ${k}: ${A.name} stakes 100 AFF and names ${B.name}`, () => gate.connect(A.s).stake(id, B.s.address, LIVE.AFF, STAKE), true);
+    const h = await deeds.holder(LAT, LON), putter = h === ethers.ZeroAddress || h === A.s.address ? A : h === B.s.address ? B : null;   // a held square goes on only by its holder
+    if (!putter) throw new Error("the square's holder is not in this duel");
+    await send(`duel ${k}: ${putter.name} puts the square on it`, () => deeds.connect(putter.s).stakeLand(id, LAT, LON), true);
     await mined(await aff.connect(B.s).approve(gate.target, STAKE));
     await send(`duel ${k}: ${B.name} matches`, () => gate.connect(B.s).join(id), true);
     await send(`duel ${k}: host records the promise`, () => mail.connect(host).ho(gate.target, PAY), true);
     const idx = (await mail.connect(host).ho.staticCall(gate.target, 0)) - 1n;
     await send(`duel ${k}: relay accepts`, () => gate.connect(relay).open(id, idx), true);
     const ch = {};
-    for (const X of [A, B]) { const r = await send(`duel ${k}: ${X.name} moves`, () => new ethers.Contract(LIVE.CHEON, ["function Su(address)"], X.s).Su(LIVE.ROOM, { gasLimit: 10000000n }), true);
-      const tr = await p.send("debug_traceTransaction", [r.hash, { tracer: "callTracer" }]); ch[X.name] = ethers.AbiCoder.defaultAbiCoder().decode(["uint256", "uint256", "uint256"], tr.output)[0]; }
+    for (const X of [A, B]) { const r = await send(`duel ${k}: ${X.name} moves`, () => gate.connect(X.s).move(id, { gasLimit: 10000000n }), true); ch[X.name] = movedCharge(gate, r); }
     if (ch[A.name] === ch[B.name]) { if (again >= 2) throw new Error("three ties in a row"); console.log(`       duel ${k}: a tie; nothing posted, the stakes go back after the refund window; they play again`); return landDuel(A, B, again + 1); }
     const W = ch[A.name] > ch[B.name] ? A : B, Lz = W === A ? B : A;
-    const result = ethers.hexlify(ethers.toUtf8Bytes(JSON.stringify({ game: "land-duel", room: "Zurich", lau: W.lau, score: [ch[W.name].toString(), ch[Lz.name].toString()], outcome: "win" })));
+    const result = ethers.hexlify(ethers.toUtf8Bytes(JSON.stringify({ game: "land-duel", rule: "gate-move/" + M.WINDOW, lau: W.lau, score: [ch[W.name].toString(), ch[Lz.name].toString()], outcome: "win" })));
     await send(`duel ${k}: relay posts`, () => gate.connect(relay).post(id, W.lau, PAY, result, { gasLimit: 3000000n }), true);
     await send(`duel ${k}: ${W.name} claims the land`, () => deeds.connect(W.s).claim(id, { gasLimit: 30000000n }), true);
     console.log(`[ok]   duel ${k}: ${A.name} challenges ${B.name} for the square; ${W.name} wins (${ch[W.name]} vs ${ch[Lz.name]}) and claims it. Holder now: ${nameOf(await deeds.holder(LAT, LON))}`);
@@ -85,6 +86,9 @@ const check = (ok, text) => { checks++; if (!ok) failed++; console.log(`${ok ? "
   console.log(`[ok]   LandRent at ${rent.target}: a day is ${PERIOD} blocks here, a holder earns for ${ACTIVE} days after a land win; the room's square is listed  gas ${r0.gasUsed}`);
   const head = async () => Number(await p.send("eth_blockNumber", []));   // straight from the chain: ethers caches getBlockNumber
   const toDay = async (d) => { const target = Number(Start) + d * PERIOD; const now = await head(); if (target > now) await p.send("anvil_mine", ["0x" + (target - now).toString(16)]); console.log(`\n       (the local chain moves on to block ${await head()}: day ${await rent.currentDay()}, which runs to block ${await rent.dayEnds(d) - 1n})`); };
+  await refused("Cat registers the rent on the host's gate", () => gate.connect(P.Cat.s).setAddon.staticCall(3, rent.target), "only the market creator");
+  await send("host registers LandRent on the gate (add-on 3): pages find the rent through the gate", () => gate.connect(host).setAddon(3, rent.target));
+  await refused("the host registers a second LandRent on the same gate", () => gate.connect(host).setAddon.staticCall(3, rent.target), "set already");
   await refused("Cat sets a rent", () => rent.connect(P.Cat.s).setRent.staticCall(LIVE.FOMAL, E(1000)), "only the host");
   await refused("Cat lists another square", () => rent.connect(P.Cat.s).addSquare.staticCall(1, 1), "only the host");
   await refused("the host lists the same square twice", () => rent.addSquare.staticCall(LAT, LON), "already listed");

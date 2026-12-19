@@ -301,11 +301,10 @@ $("connect").onclick = async () => {
     PW = null; if (G.addons.power) { try { PW = await openPower(G.addons.power); } catch (e) { throw new Error("Power-ups: " + short(e)); } } $("powerRule").hidden = !PW;
     localStorage.setItem("relay-desk:last", JSON.stringify({ gate: G.gate, rpc: REHEARSAL ? "" : url }));
     const role = G.isCreator ? "You are the market creator (level " + G.level + "). You declare promises and register add-ons here. Duels are accepted and results posted by the relay wallet (level 5)." : G.canRelay ? "You are the relay (level 5): you accept duels and post results." : "This wallet has level " + G.level + " on this market, so it can only watch. Connect the relay wallet or the market creator wallet to act.";
-    pre.className = "st " + (G.isCreator || G.canRelay ? "ok" : "bad"); pre.textContent = "Market " + G.name + " (" + G.symbol + "). " + role + " Refund window " + G.timeout + " blocks." + (chainId === 31337n ? " REHEARSAL CHAIN - not mainnet." : "");
-    const names = []; for (const t of G.stakeTokens) names.push((await tokenInfo(t)).symbol);
-    $("marketFacts").textContent = "Fixed in the gate: room " + G.room + "; moves within " + G.window + " blocks of a duel being accepted; stakes in " + names.join(", ") + ". Registered add-ons: power-ups " + (G.addons.power || "none") + "; land " + (G.addons.land || "none") + "; rent " + (G.addons.rent || "none") + "; prize hall " + (G.addons.hall || "none") + ".";
+    G.stakeNames = []; for (const t of G.stakeTokens) G.stakeNames.push((await tokenInfo(t)).symbol);
     for (const [k, f] of [["land", "landAddr"], ["rent", "rentAddr"], ["hall", "hallAddr"]]) if (G.addons[k]) $(f).value = G.addons[k];
     showLink();
+    pre.className = "st " + (G.isCreator || G.canRelay ? "ok" : "bad"); pre.textContent = "Market " + G.name + " (" + G.symbol + "). " + role + " Refund window " + G.timeout + " blocks." + (chainId === 31337n ? " REHEARSAL CHAIN - not mainnet." : "");
     $("refresh").disabled = false; await load(); powerCheck();
     // the land, rent and prize hall panels read themselves when the desk already has their address (from its link, or last time)
     if ($("landAddr").value.trim()) landCheck(); if ($("rentAddr").value.trim()) rentCheck(); if (window.CalmVerify && $("hallAddr").value.trim()) hallCheck();
@@ -314,6 +313,7 @@ $("connect").onclick = async () => {
 $("refresh").onclick = () => load();
 // The players' link needs only the gate: the play page reads the room, the window, the stake tokens and the registered add-ons from it.
 function showLink() { if (!G) return;
+  $("marketFacts").textContent = "Fixed in the gate: room " + G.room + "; moves within " + G.window + " blocks of a duel being accepted; stakes in " + G.stakeNames.join(", ") + ". Registered add-ons: power-ups " + (G.addons.power || "none") + "; land " + (G.addons.land || "none") + "; rent " + (G.addons.rent || "none") + "; prize hall " + (G.addons.hall || "none") + ".";
   $("plink").textContent = "play.html?gate=" + G.gate; $("mjson").textContent = JSON.stringify({ chainId: Number(chainId), gates: [G.gate] }); $("plinkBox").hidden = false;
   $("alink").textContent = G.addons.hall ? "calm.html?gate=" + G.gate : ""; $("alinkBox").hidden = !G.addons.hall; }
 // The market creator registers an add-on on the gate once; the gate takes only a contract made for it. Pages use registered add-ons only.
@@ -321,7 +321,9 @@ const ADDON_NAME = { 1: "power-ups", 2: "land", 3: "land rent", 4: "prize hall" 
 async function registerAddon(kind, addr, st) {
   st.className = "st dim"; st.textContent = "Registering the " + ADDON_NAME[kind] + " contract on the gate. Waiting for your wallet...";
   await gateW.setAddon.staticCall(kind, addr); const rc = await (await gateW.setAddon(kind, addr)).wait();
-  const k = Object.keys(ADDON).find(x => ADDON[x] === kind); G.addons[k] = ethers.getAddress(addr); showLink();
+  const k = Object.keys(ADDON).find(x => ADDON[x] === kind); G.addons[k] = ethers.getAddress(addr);
+  if (k === "power") { localStorage.removeItem(ppKey()); PW = await openPower(G.addons.power); $("powerRule").hidden = false; }   // from now on the desk decides with the power-ups, as the gate checks
+  showLink();
   st.className = "st ok"; st.textContent = "Registered: the gate's " + ADDON_NAME[kind] + " contract is " + G.addons[k] + " for good. Players' pages now use it. Tx " + rc.hash; }
 // A line and a button under a panel for an add-on that is not registered on the gate yet.
 function addonNote(box, kind, addr, stId) { const k = Object.keys(ADDON).find(x => ADDON[x] === kind); if (!G || !addr || eq(G.addons[k], addr)) return;

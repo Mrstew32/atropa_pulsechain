@@ -57,9 +57,9 @@ Yul files: `solc --strict-assembly --evm-version shanghai` as in the dev's scrip
 
 ## Known limits
 
-- On the own chain the duel score is typed in by the relay script. In the mainnet rehearsal it is the
-  Charge returned by each player's `CHEON.Su`, read by the relay from the mined transactions.
-- The relay is trusted to name the winner.
+- On the own chain the duel score is typed in by the relay script. On the mainnet pages (gate v3) each player
+  moves through the gate, which calls `CHEON.Su` and records the Charge on chain.
+- The relay still chooses when to post, but the gate v3 refuses a result that does not match the recorded moves.
 - The escrow pays its fee to whoever sends the settlement, so the cut lands in the relay wallet and the
   relay forwards it to the owner.
 - AFF and the power tokens here are this chain's own balances, not mainnet tokens.
@@ -118,6 +118,17 @@ Findings:
 `contracts/DuelGate.sol` is now the version with the registration check; `contracts/DuelGate_v2_no_registration.sol`
 is the version the own-chain scripts (`duel_180_20.js`) were run with.
 
+## Gate v3 and the review (`review/`, `gate-v3/`)
+
+Before adding more, every contract, the relay's rule and every page went through an independent review. What it
+found and what changed is in `review/README.md`. The biggest change is gate v3 (`contracts/DuelGate.sol`): players
+move through the gate, which records each Charge on chain; only the relay (level exactly 5) can post, and the gate
+checks the result against the recorded moves; the room, the move window, the refund window and the stake tokens are
+fixed when the gate is deployed; stakes are refused until the escrow is tied to the gate for good; refunds go per
+player; and land, land rent, power-ups and the prize hall are registered on the gate once, so the players' link
+carries only the gate. `gate-v3/test_gate.js` tests the gate alone (63 checks); every page and rehearsal was rerun on
+it (`retest/README.md`).
+
 ## Mainnet setup page (`mainnet-setup/`)
 
 `mainnet-setup/setup.html` is the page the market creator opens with their own wallet to do the host setup
@@ -127,14 +138,13 @@ mainnet copy; see `mainnet-setup/README.md`. The Z-Machine is not on mainnet: ev
 Clad's update name for it is empty there (`scripts/live_zmachine_check.js`).
 
 `mainnet-setup/relay.html` is the desk for running the market afterwards. The market creator wallet declares
-promises; the relay wallet accepts duels, reads both players' `Su` results from the chain, posts the result
-and sends the cut on. Rehearsed on a local mainnet copy (fork block 28331186) through five duels: a win, a
-forfeit, no moves, a move that could not be confirmed, and one never accepted. 44 checks passed
-(`mainnet-rehearsal/test_relay_page.out.txt`). Its reading code was also run read-only against real mainnet
-(`mainnet-rehearsal/relay_reads_on_mainnet.out.txt`). Rules, method and limits are in `mainnet-setup/README.md`.
+promises; the relay wallet accepts duels, reads both players' moves as the gate recorded them, posts the result
+(the gate checks it against those moves) and sends the cut on. Rehearsed on a local mainnet copy through five duels:
+a win, a forfeit, no moves, a balance change in the same block as a move, and one never accepted. 49 checks passed
+(`retest/v3/test_relay_page.out.txt`). Rules and limits are in `mainnet-setup/README.md`.
 `mainnet-setup/play.html` is the page players open: it walks a new wallet through LAU, username, entering the
 game and registering on the market, shows what a move would score, and handles staking, moving and refunds.
-40 checks passed on the same local copy (`mainnet-rehearsal/test_play_page.out.txt`). The top of
+42 checks passed on the same local copy (`retest/v3/test_play_page.out.txt`). The top of
 `mainnet-setup/README.md` explains in plain terms how the game works, how to host it and what it costs.
 
 ## Land: Maria's World with seven fixes (`world-fixes/`)
@@ -163,7 +173,7 @@ escrow, so after someone called `refundEscrow` directly both stakes were stuck i
 the gate pays a stake that is already back from its own balance, and `join` is refused when fewer than 10 blocks of
 the window are left. Setup step 8 gives up control of the escrow, so its owner can no longer point it at another
 contract. `duel-safety/test_escrow_paths.js` tries every path on a local mainnet copy: old gate 7 passed, 3 failed
-(stakes stuck); fixed gate 11 passed, 0 failed. See `duel-safety/README.md`.
+(stakes stuck); fixed gate 11 passed, 0 failed; gate v3 16 passed, 0 failed. See `duel-safety/README.md`.
 
 ## Prize hall: the daily arcade (`prize-hall/`, `calm-arena/`)
 
@@ -175,8 +185,8 @@ game's own engine and awards points; settled AFF duels earn points too. The day'
 player stronger in the duel, is fixed and set aside before anyone plays, and nothing can pay out more. The host keeps
 the pass fees. The game is a byte-for-byte copy of Calm the Machine (`calm-arena/game/`, the original repository
 untouched). Pages: `mainnet-setup/hall-setup.html` (host), `calm.html` (players), the "Prize hall" panel of
-`relay.html` (relay). Rehearsed on a local mainnet copy with real runs and a farmer (32 checks passed, 35 of 35 wrong moves
-refused, a tied duel included), and the three pages driven in a browser (56 checks passed): `prize-hall/README.md`.
+`relay.html` (relay). Rehearsed on a local mainnet copy with real runs and a farmer (32 checks passed, 36 of 36 wrong moves
+refused, on gate v3), and the three pages driven in a browser (58 checks passed): `prize-hall/README.md`.
 
 ## TSFI2 engine build (Linux, native)
 

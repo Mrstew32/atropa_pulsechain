@@ -155,6 +155,7 @@ async function scanDuels(store, head) {
 // The markets this site hosts, if the host put a market.json next to the pages: {"chainId": 369, "gates": ["0x..."]}. A link that names any
 // other gate is refused, so a link someone else made cannot send players' approvals to a contract that is not the host's.
 async function siteGates() {
+  if (location.protocol !== "http:" && location.protocol !== "https:") return null;   // a page opened from disk has no site to ask
   try { const r = await fetch("market.json", { cache: "no-store" }); if (!r.ok) return null; const j = await r.json(); const list = (j.gates || (j.gate ? [j.gate] : [])).filter(a => ethers.isAddress(a));
     return list.length ? { chainId: BigInt(j.chainId || 369), gates: list.map(a => ethers.getAddress(a)) } : null; } catch (e) { return null; }
 }

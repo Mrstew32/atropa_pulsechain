@@ -5,8 +5,9 @@
 // Fornax and Tethys as power tokens. Players seal a power-up before they move and open the seal after; the relay applies
 // the boosts when it picks the winner, with the same rule relay.html uses (duel-common.js, powerOf). PowerLog holds no
 // tokens: a player's power is what their own wallet and LAU hold, less what they used in the last Cooldown blocks.
-// Here the cooldown is 300 blocks and the reveal window 30, so the local chain gets through it quickly.
-const L = require("../scripts/lib.js"); const { ethers, fs, art, decErr } = L;
+// Here the cooldown is 300 blocks and the reveal window 30, so the local chain gets through it quickly. PowerLog is registered
+// on the gate (add-on 1), so the gate's own result check allows for a power-up; moves go through the gate (gate.move).
+const L = require("../scripts/lib.js"); const { ethers, fs, art, decErr } = L; const { movedCharge } = require("../scripts/market.js");
 const p = L.p; p.pollingInterval = 250;
 const [FORK_JSON, GPJ, OUT_JSON] = process.argv.slice(2); if (!GPJ) throw new Error("usage: node rehearse_power.js LAND_FORK_JSON GATE_POWER_JSON [OUT_JSON]");
 const M = JSON.parse(fs.readFileSync(FORK_JSON, "utf8"));
@@ -14,7 +15,7 @@ const LIVE = { CHEON: "0x3d23084cA3F40465553797b5138CFC456E61FB5D", AFF: "0x24F0
   FORNAX: "0xF6C50fFE7efbDeE63A92E52A4D5E9afF7fb4A4D7", CHO: "0xB6be11F0A788014C1F68C92F8D6CcC1AbF78F2aB" };
 const NAME = { [LIVE.FORNAX]: "Fornax", [LIVE.CHO]: "Tethys" };
 const BASE = 1n << 128n, E = (n) => ethers.parseUnits(String(n), 18), STAKE = E(100), PAY = E(180);
-const CAP = 1000n, COOLDOWN = 300, REVEAL = 30, WINDOW = 40;   // +10% at most; blocks
+const CAP = 1000n, COOLDOWN = 300, REVEAL = 30, WINDOW = Number(M.WINDOW);   // +10% at most; blocks
 const VALUE = { [LIVE.FORNAX]: E(50), [LIVE.CHO]: E(100) };   // basis points per whole token, times 1e18: 10 Fornax = +5%, 5 Tethys = +5%
 function ours(name) { const j = JSON.parse(fs.readFileSync(GPJ, "utf8")); for (const k of Object.keys(j.contracts)) if (k.endsWith(":" + name)) { const c = j.contracts[k]; return { abi: typeof c.abi === "string" ? JSON.parse(c.abi) : c.abi, bin: "0x" + c.bin }; } throw new Error("no " + name); }
 const ERC = ["function balanceOf(address) view returns (uint256)", "function transfer(address,uint256) returns (bool)", "function approve(address,uint256) returns (bool)"];
@@ -45,6 +46,9 @@ const check = (ok, text) => { checks++; if (!ok) failed++; console.log(`${ok ? "
   const dr = await send(`open power-ups: PowerLog for the gate, cap +${pct(CAP)}, cooldown ${COOLDOWN} blocks, reveal window ${REVEAL} blocks`, async () => { const c = await new ethers.ContractFactory(PL.abi, PL.bin, host).deploy(M.GATE, CAP, COOLDOWN, REVEAL); return c.deploymentTransaction(); });
   const pl = new ethers.Contract(dr.contractAddress, PL.abi, p);
   for (const [t, v] of Object.entries(VALUE)) await send(`host lists ${NAME[t]}: +${pct(v / E(1))} per token`, () => pl.connect(host).setToken(t, v));
+  await refused("a player registers power-ups on the host's gate", () => gate.connect(P.Ann.s).setAddon.staticCall(1, pl.target), "only the market creator");
+  await send("host registers PowerLog on the gate (add-on 1): the relay and the gate now allow for power-ups", () => gate.connect(host).setAddon(1, pl.target));
+  check((await gate.playBlocks()) === BigInt(WINDOW + Number(await gate.MARGIN()) + REVEAL), `the gate now keeps ${await gate.playBlocks()} blocks for a duel's play (move window + reveal window + margin), so join and accept leave room for openings`);
   await refused("a player tries to list a power token", () => pl.connect(P.Ann.s).setToken(LIVE.ROOM, E(10000)), "only the host");
   await refused("the host tries a cap above +50%", () => pl.connect(host).setSettings(6000, COOLDOWN, REVEAL), "at most 5000");
   await refused("the host tries a reveal window of 0 blocks", () => pl.connect(host).setSettings(CAP, COOLDOWN, 0), "1 to 8,640");
@@ -68,36 +72,39 @@ const check = (ok, text) => { checks++; if (!ok) failed++; console.log(`${ok ? "
     return { id, k, A, B, accept: r.blockNumber, deadline: r.blockNumber + WINDOW, moves: {} };
   }
   const doSeal = (D, X, token, amount) => send(`duel ${D.k}: ${X.name} seals ${amount ? fmt(amount) + " " + NAME[token] : "no power-up"}`, () => pl.connect(X.s).seal(D.id, sealOf(D.id, X, token, amount)));
-  async function move(D, X) { const r = await send(`duel ${D.k}: ${X.name} moves`, () => new ethers.Contract(LIVE.CHEON, ["function Su(address)"], X.s).Su(LIVE.ROOM, { gasLimit: 10000000n }), true);
-    const tr = await p.send("debug_traceTransaction", [r.hash, { tracer: "callTracer" }]); D.moves[X.name] = { block: r.blockNumber, charge: ethers.AbiCoder.defaultAbiCoder().decode(["uint256", "uint256", "uint256"], tr.output)[0] }; }
+  async function move(D, X) { const r = await send(`duel ${D.k}: ${X.name} moves`, () => gate.connect(X.s).move(D.id, { gasLimit: 10000000n }), true); D.moves[X.name] = { block: r.blockNumber, charge: movedCharge(gate, r) }; }
   const doOpen = (D, X, label) => { const c = salts[D.id + X.name]; return send(label || `duel ${D.k}: ${X.name} opens the seal`, () => pl.connect(X.s).open(D.id, c.token, c.amount, c.salt)); };
-  // the relay's rule for one player's power-up
+  // the relay's rule for one player's power-up (the same steps as duel-common.js's powerOf): the rules as they stood when the duel was accepted
+  async function rulesAt(block) { const t = { blockTag: block }; const x = { cap: await pl.Cap(t), reveal: Number(await pl.RevealBlocks(t)), value: {} }; for (const a of Object.keys(VALUE)) x.value[a.toLowerCase()] = await pl.value(a, t); return x; }
   async function powerOf(D, X) {
-    const s = await pl.seals(D.id, X.s.address), h = await head(), end = D.deadline + Number(await pl.RevealBlocks()), mv = D.moves[X.name];
+    const s = await pl.seals(D.id, X.s.address), h = await head(), R = await rulesAt(D.accept), end = D.deadline + R.reveal, mv = D.moves[X.name];
     if (s.hash === ethers.ZeroHash) return { bps: 0n, why: "no seal" };
-    if (!mv || Number(s.sealedAt) >= mv.block) return { bps: 0n, why: "sealed after the move" };
-    if (s.openedAt === 0n) return h <= end ? { wait: true, why: "seal not opened yet" } : { bps: 0n, why: "seal never opened" };
+    if (!mv) return { bps: 0n, why: "sealed, has not moved" };
+    if (Number(s.sealedAt) > mv.block) return { bps: 0n, why: "sealed after the move" };
+    if (s.openedAt === 0n) return h < end ? { wait: true, cap: R.cap, why: "seal not opened yet" } : { bps: 0n, why: "seal never opened" };
     if (Number(s.openedAt) > end) return { bps: 0n, why: "opened after the reveal window" };
     if (s.amount === 0n) return { bps: 0n, why: "no power-up" };
     if (!s.counted) return { bps: 0n, why: `${fmt(s.amount)} ${NAME[s.token] || "of that token"} was not free when opened` };
     const then = await pl.free(X.s.address, s.token, { blockTag: Number(s.sealedAt) });   // the borrow check: was it free when sealed?
     if (then < s.amount) return { bps: 0n, why: `only ${fmt(then)} ${NAME[s.token]} was free when sealed` };
-    return { bps: BigInt(s.boost), why: `${fmt(s.amount)} ${NAME[s.token]}, +${pct(s.boost)}` };
+    let bps = s.amount * (R.value[String(s.token).toLowerCase()] || 0n) / 10n ** 36n; if (bps > R.cap) bps = R.cap;
+    return { bps, why: `${fmt(s.amount)} ${NAME[s.token]}, +${pct(bps)}` };
   }
-  async function decide(D) {
-    const pw = { [D.A.name]: await powerOf(D, D.A), [D.B.name]: await powerOf(D, D.B) };
-    if (pw[D.A.name].wait || pw[D.B.name].wait) return { wait: true, pw };
-    const c = (X) => D.moves[X.name].charge * (10000n + pw[X.name].bps);
-    const raw = D.moves[D.A.name].charge === D.moves[D.B.name].charge ? null : D.moves[D.A.name].charge > D.moves[D.B.name].charge ? D.A : D.B;
-    const W = c(D.A) === c(D.B) ? null : c(D.A) > c(D.B) ? D.A : D.B;
-    return { W, raw, pw };
+  async function decide(D) {   // as duel-common.js's decide: an unopened seal counts as up to the cap, so the relay can still call a winner nobody can catch
+    const pw = { [D.A.name]: await powerOf(D, D.A), [D.B.name]: await powerOf(D, D.B) }; const ca = D.moves[D.A.name].charge, cb = D.moves[D.B.name].charge;
+    const lo = (q) => q.bps || 0n, hi = (q) => (q.wait ? q.cap : q.bps), pa = pw[D.A.name], pb = pw[D.B.name];
+    const raw = ca === cb ? null : ca > cb ? D.A : D.B;
+    if (ca * (10000n + lo(pa)) > cb * (10000n + hi(pb))) return { W: D.A, raw, pw, early: !!(pa.wait || pb.wait) };
+    if (cb * (10000n + lo(pb)) > ca * (10000n + hi(pa))) return { W: D.B, raw, pw, early: !!(pa.wait || pb.wait) };
+    if (pa.wait || pb.wait) return { wait: true, pw };
+    return { W: null, raw, pw };
   }
   async function settle(D) {
     const d = await decide(D); if (d.wait) throw new Error("not decided yet");
     for (const X of [D.A, D.B]) console.log(`       ${X.name}: Charge ${D.moves[X.name].charge}, power-up: ${d.pw[X.name].why}`);
     if (!d.W) { console.log(`       duel ${D.k}: a tie after the power-ups; nothing is posted and the stakes go back after the refund window`); return d; }
     const Lz = d.W === D.A ? D.B : D.A;
-    const result = ethers.hexlify(ethers.toUtf8Bytes(JSON.stringify({ game: "duel", room: "Zurich", lau: d.W.lau, score: [D.moves[d.W.name].charge.toString(), D.moves[Lz.name].charge.toString()], boost: [String(d.pw[d.W.name].bps), String(d.pw[Lz.name].bps)], outcome: "win" })));
+    const result = ethers.hexlify(ethers.toUtf8Bytes(JSON.stringify({ game: "duel", rule: "gate-move/" + WINDOW + "+power", lau: d.W.lau, score: [D.moves[d.W.name].charge.toString(), D.moves[Lz.name].charge.toString()], boost: [String(d.pw[d.W.name].bps), String(d.pw[Lz.name].bps)], outcome: "win" })));
     await send(`duel ${D.k}: relay posts`, () => gate.connect(relay).post(D.id, d.W.lau, PAY, result, { gasLimit: 3000000n }), true);
     console.log(`[ok]   duel ${D.k}: ${d.W.name} wins${d.raw && d.raw !== d.W ? ` - the power-up turned it: on Charge alone ${d.raw.name} had the higher score` : d.raw ? " (the higher Charge too)" : ""}`);
     return d;
@@ -113,7 +120,7 @@ const check = (ok, text) => { checks++; if (!ok) failed++; console.log(`${ok ? "
   await move(D1, P.Ann); await move(D1, P.Ben);
   await refused("Ann opens her seal claiming 11 Fornax instead of 10", () => pl.connect(P.Ann.s).open(D1.id, LIVE.FORNAX, E(11), salts[D1.id + "Ann"].salt), "not what was sealed");
   await refused("Ben opens Ann's seal", () => pl.connect(P.Ben.s).open(D1.id, LIVE.FORNAX, E(10), salts[D1.id + "Ann"].salt), "that is not what was sealed");
-  { const d = await decide(D1); check(d.wait === true, `before the seals are opened the relay waits: "${d.pw.Ann.why}"`); }
+  { const d = await decide(D1); check(d.wait === true || d.early === true, d.wait ? `before the seals are opened the relay waits: "${d.pw.Ann.why}"` : `before the seals are opened the relay can already call it: ${d.W.name}'s Charge is ahead by more than any power-up could make up`); }
   const o1 = await doOpen(D1, P.Ann); await doOpen(D1, P.Ben);
   { const a = await pl.seals(D1.id, P.Ann.s.address), b = await pl.seals(D1.id, P.Ben.s.address);
     check(a.counted && a.boost === 500n && b.counted && b.boost === 500n, `opened: Ann used 10 Fornax (+${pct(a.boost)}), Ben used 5 Tethys (+${pct(b.boost)})`); }
@@ -124,9 +131,10 @@ const check = (ok, text) => { checks++; if (!ok) failed++; console.log(`${ok ? "
 
   console.log("\n== 3. right after: Ann tries to use more than is free ==");
   const D2 = await start(P.Ann, P.Cat);
-  await doSeal(D2, P.Ann, LIVE.FORNAX, E(25)); await doSeal(D2, P.Cat, ethers.ZeroAddress, 0n);
+  const over = (await pl.free(P.Ann.s.address, LIVE.FORNAX)) + E(4);   // more than she has free, whatever she holds on this copy
+  await doSeal(D2, P.Ann, LIVE.FORNAX, over); await doSeal(D2, P.Cat, ethers.ZeroAddress, 0n);
   await move(D2, P.Ann); await move(D2, P.Cat); await doOpen(D2, P.Ann); await doOpen(D2, P.Cat);
-  { const a = await pl.seals(D2.id, P.Ann.s.address); check(!a.counted && a.boost === 0n && (await pl.free(P.Ann.s.address, LIVE.FORNAX)) === before.Ann.f - E(10), `25 Fornax sealed with only ${fmt(before.Ann.f - E(10))} free: it counts for nothing, and nothing more goes into the cooldown`); }
+  { const a = await pl.seals(D2.id, P.Ann.s.address); check(!a.counted && a.boost === 0n && (await pl.free(P.Ann.s.address, LIVE.FORNAX)) === before.Ann.f - E(10), `${fmt(over)} Fornax sealed with only ${fmt(before.Ann.f - E(10))} free: it counts for nothing, and nothing more goes into the cooldown`); }
   await settle(D2);
 
   console.log("\n== 4. Cat borrows Fornax just for the opening; Ben never opens his seal ==");
@@ -139,28 +147,30 @@ const check = (ok, text) => { checks++; if (!ok) failed++; console.log(`${ok ? "
   await doOpen(D3, P.Cat);
   check((await pl.seals(D3.id, P.Cat.s.address)).counted === true, `PowerLog counts Cat's ${ethers.formatUnits(catSeal, 18)} Fornax: she holds them when she opens`);
   await send("Cat gives the 9 Fornax back", () => fornax.connect(P.Cat.s).transfer(P.Ann.s.address, LEND), true);
-  { const d = await decide(D3); check(d.wait === true && d.pw.Ben.why === "seal not opened yet", "Ben has not opened his seal, so the relay waits for the reveal window"); }
+  { const d = await decide(D3); check(d.pw.Ben.why === "seal not opened yet" && (d.wait === true || d.early === true), `Ben has not opened his seal: the relay ${d.wait ? "waits for the reveal window" : "can already call it for " + d.W.name + ", whom no opening could catch"}`); }
   await mine(D3.deadline + REVEAL + 1 - (await head()));
   { const d = await decide(D3); check(d.pw.Cat.bps === 0n && /^only [0-9.]+ Fornax was free when sealed$/.test(d.pw.Cat.why), `the relay drops Cat's power-up: "${d.pw.Cat.why}"`);
     check(d.pw.Ben.bps === 0n && d.pw.Ben.why === "seal never opened", "after the reveal window, Ben's unopened seal counts for nothing"); }
   await settle(D3);
   await refused("Ben opens his seal after the result was posted", () => pl.connect(P.Ben.s).open(D3.id, LIVE.CHO, E(5), salts[D3.id + "Ben"].salt), "not being played");
 
-  console.log("\n== 5. a seal sent after the move, and one opened too late ==");
+  console.log("\n== 5. a seal sent after the move, and one opened too late: PowerLog refuses both ==");
   const D4 = await start(P.Cat, P.Ann);
   await doSeal(D4, P.Ann, LIVE.FORNAX, E(10));
-  await move(D4, P.Cat); await doSeal(D4, P.Cat, LIVE.FORNAX, E(5)); await move(D4, P.Ann);
-  await doOpen(D4, P.Cat);
-  await mine(D4.deadline + REVEAL + 1 - (await head())); await doOpen(D4, P.Ann, `duel ${D4.k}: Ann opens her seal after the reveal window`);
-  { const d = await decide(D4); check(d.pw.Cat.why === "sealed after the move" && d.pw.Ann.why === "opened after the reveal window" && d.pw.Cat.bps === 0n && d.pw.Ann.bps === 0n, `the relay drops both: Cat "${d.pw.Cat.why}", Ann "${d.pw.Ann.why}"`);
-    check((await pl.seals(D4.id, P.Ann.s.address)).counted === true, "Ann's late opening still went into her cooldown: opening late wastes the power"); }
+  await move(D4, P.Cat);
+  await refused("Cat seals after her move", () => pl.connect(P.Cat.s).seal.staticCall(D4.id, ethers.id("late")), "seal before you move");
+  await move(D4, P.Ann);
+  const endD4 = D4.deadline + REVEAL; await mine(endD4 + 1 - (await head()));
+  await refused("Ann opens her seal after the reveal window", () => pl.connect(P.Ann.s).open.staticCall(D4.id, LIVE.FORNAX, E(10), salts[D4.id + "Ann"].salt), "too late");
+  { const d = await decide(D4); check(d.pw.Cat.why === "no seal" && d.pw.Ann.why === "seal never opened" && d.pw.Cat.bps === 0n && d.pw.Ann.bps === 0n, `the relay counts neither: Cat "${d.pw.Cat.why}", Ann "${d.pw.Ann.why}"`);
+    check((await pl.seals(D4.id, P.Ann.s.address)).counted === false, "Ann's seal was never opened, so none of her Fornax went into the cooldown for it"); }
   await settle(D4);
 
   console.log("\n== 6. the cooldown runs out ==");
-  { const [, nf] = await pl.cooling(P.Ann.s.address, LIVE.FORNAX); const h0 = await head(); console.log(`       Ann's free Fornax now: ${fmt(await pl.free(P.Ann.s.address, LIVE.FORNAX))}; the next part is free at block ${nf} (now ${h0})`);
-    await mine(Number(nf) - h0); check((await pl.free(P.Ann.s.address, LIVE.FORNAX)) === before.Ann.f - E(10), `at block ${nf} the first 10 are free again (the late one from duel ${D4.k} still cools)`);
-    const [, nf2] = await pl.cooling(P.Ann.s.address, LIVE.FORNAX); await mine(Number(nf2) - (await head()));
-    check((await pl.free(P.Ann.s.address, LIVE.FORNAX)) === before.Ann.f && (await pl.free(P.Ben.s.address, LIVE.CHO)) === before.Ben.t, `by block ${nf2} all of Ann's ${fmt(before.Ann.f)} Fornax and Ben's ${fmt(before.Ben.t)} Tethys are free again`); }
+  { const [, nfA] = await pl.cooling(P.Ann.s.address, LIVE.FORNAX), [, nfB] = await pl.cooling(P.Ben.s.address, LIVE.CHO); const h0 = await head(), last = Math.max(Number(nfA), Number(nfB));
+    console.log(`       Ann's free Fornax now: ${fmt(await pl.free(P.Ann.s.address, LIVE.FORNAX))}; free again at block ${nfA}; Ben's Tethys at block ${nfB} (now ${h0})`);
+    if (last > h0) await mine(last - h0);
+    check((await pl.free(P.Ann.s.address, LIVE.FORNAX)) === before.Ann.f && (await pl.free(P.Ben.s.address, LIVE.CHO)) === before.Ben.t, `by block ${last} all of Ann's ${fmt(before.Ann.f)} Fornax and Ben's ${fmt(before.Ben.t)} Tethys are free again`); }
 
   console.log("\n== money check ==");
   { let same = true; for (const X of Object.values(P)) { const f = await fornax.balanceOf(X.s.address) + await fornax.balanceOf(X.lau), t = await tethys.balanceOf(X.s.address) + await tethys.balanceOf(X.lau);

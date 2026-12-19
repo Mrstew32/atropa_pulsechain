@@ -1,7 +1,7 @@
-[ok]   Ann: LAU factory New  gas 10924576
+[ok]   Ann: LAU factory New  gas 10924553
 [ok]   Ann: sets a username  gas 160459
 [ok]   Ann: SEI.Start  gas 2856328
-[ok]   Ben: LAU factory New  gas 10924608
+[ok]   Ben: LAU factory New  gas 10924671
 [ok]   Ben: sets a username  gas 160459
 [ok]   Ben: SEI.Start  gas 2856328
 [ok]   host -> Ann's LAU: 0.02 qZu, 5 Fomalhaute, 1 Eris, 1 Fornax

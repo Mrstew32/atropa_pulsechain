@@ -1,10 +1,10 @@
 // REHEARSAL on a LOCAL COPY of PulseChain mainnet (anvil fork, chain id 31337). Nothing is sent to the real chain.
 //   usage: node rehearse_land_duel.js WORLD_BUILD_DIR GATE_LAND_JSON SOLC_0_8_21 [OUT_JSON]
 // A whole market plus the World layer and LandDeeds, from the host wallet (the user's own, impersonated locally):
-//   the dev's PKMinter, CABSMarketMachine and Z-Machine (unmodified), our DuelGate, our fixed WORLD/WAR/GWAT, our LandDeeds.
-// Then three new players duel over the Zurich room's own square: the deed, the World claim, the challenge rule, a stale
-// claim, and taking VITUS and H2O out of a YUE (fix 7).
-const L = require("../scripts/lib.js"); const { ethers, fs, path, art, decErr } = L; const { execFileSync } = require("child_process");
+//   the dev's PKMinter, CABSMarketMachine and Z-Machine (unmodified), our DuelGate (v3), our fixed WORLD/WAR/GWAT, our LandDeeds.
+// Then three new players duel over the Zurich room's own square: the deed, the World claim, who may put a square on a duel,
+// one duel per square, a refunded land duel (void), and taking VITUS and H2O out of a YUE (fix 7).
+const L = require("../scripts/lib.js"); const { ethers, fs, path, decErr } = L; const { buildMarket, movedCharge } = require("../scripts/market.js");
 const p = L.p; p.pollingInterval = 250;
 const [BUILD, GATE_LAND, SOLC, OUT_JSON] = process.argv.slice(2); if (!SOLC) throw new Error("usage: node rehearse_land_duel.js WORLD_BUILD_DIR GATE_LAND_JSON SOLC_0_8_21 [OUT_JSON]");
 const ROOT = "/home/user/atropa_pulsechain";
@@ -17,7 +17,6 @@ const BASE = 1n << 128n, E = (n) => ethers.parseUnits(String(n), 18), STAKE = E(
 function built(side, file, name) { const j = JSON.parse(fs.readFileSync(path.join(BUILD, side, file + ".json"), "utf8"));
   for (const k of Object.keys(j.contracts)) if (k.endsWith(":" + name)) { const c = j.contracts[k]; return { abi: typeof c.abi === "string" ? JSON.parse(c.abi) : c.abi, bin: "0x" + c.bin }; } throw new Error("no " + name); }
 function ours(name) { const j = JSON.parse(fs.readFileSync(GATE_LAND, "utf8")); for (const k of Object.keys(j.contracts)) if (k.endsWith(":" + name)) { const c = j.contracts[k]; return { abi: typeof c.abi === "string" ? JSON.parse(c.abi) : c.abi, bin: "0x" + c.bin }; } throw new Error("no " + name); }
-function yul(file) { const out = execFileSync(SOLC, ["--strict-assembly", "--evm-version", "shanghai", path.join(ROOT, "solidity/bin", file), "--bin"], { encoding: "utf8" }); const ls = out.split("\n"); return "0x" + ls[ls.findIndex(l => l.includes("Binary representation:")) + 1].trim(); }
 const ERC = ["function balanceOf(address) view returns (uint256)", "function transfer(address,uint256) returns (bool)", "function approve(address,uint256) returns (bool)"];
 const err = (e) => e.reason || decErr(e.data || e.info?.error?.data || e.error?.data);
 const gas = []; let blocked = 0, tried = 0;
@@ -36,14 +35,8 @@ async function deploy(signer, label, c, args) { const ct = await new ethers.Cont
   const aff = new ethers.Contract(LIVE.AFF, ERC, p);
 
   console.log("== 1. the host sets up a market (as setup.html does) ==");
-  const PK = art("pkminter.sol", "PKMinter"); const pk = await deploy(host, "PKMinter(CHO)", PK, [LIVE.CHO]); const MRPK = await pk.MRPK();
-  const mail = new ethers.Contract(MRPK, art("pkminter.sol", "TT").abi, p);
-  const zr = await send("Z-Machine (zmachine.yul)", () => host.sendTransaction({ data: yul("zmachine.yul"), gasLimit: 15000000n }));
-  const CB = art("CABSMarketMachine.sol", "CABSMarketMachine"); const cabs = await deploy(host, "escrow (CABSMarketMachine)", CB, [ethers.ZeroAddress, ethers.ZeroAddress, LIVE.XIAO]);
-  const gate = await deploy(host, "DuelGate (ours)", ours("DuelGate"), [await cabs.getAddress(), MRPK, LIVE.CHO, zr.contractAddress, 600]);
-  await send("escrow pointed at the gate", () => cabs.setBoundAddresses(ethers.ZeroAddress, gate.target));
-  await send("host gives up control of the escrow (setup step 8): it stays tied to the gate", () => cabs.renounceOwnership(HOST));
-  await send("relay gets level 5", () => mail.connect(host).hu(relay.address, 5)); await send("gate gets level 5", () => mail.connect(host).hu(gate.target, 5));
+  const MK = await buildMarket({ host, relay, gateJson: GATE_LAND, solc: SOLC, timeout: 600, window: 120, send, deploy });
+  const gate = MK.gate, cabs = MK.cabs, mail = MK.mail, MRPK = MK.MRPK; const WINDOW = MK.window, TIMEOUT = MK.timeout;
 
   console.log("\n== 2. the host adds the World layer and LandDeeds ==");
   const world = await deploy(host, "WORLD (ours)", built("ours", "world.sol", "WORLD"), [LIVE.CHEON, LIVE.META, LIVE.MAP]);
@@ -54,6 +47,11 @@ async function deploy(signer, label, c, args) { const ct = await new ethers.Cont
   const deeds = await deploy(host, "LandDeeds (ours)", ours("LandDeeds"), [gate.target, world.target, war.target, gwat.target, LIVE.ROOM]);
   const vitus = new ethers.Contract(await world.Vitus(), built("ours", "world.sol", "VITUS").abi, p), h2o = new ethers.Contract(await war.Water(), built("ours", "04_war.sol", "H2O").abi, p);
   await refused("a LandDeeds whose World is not the one WAR belongs to", async () => { const tx = await new ethers.ContractFactory(ours("LandDeeds").abi, ours("LandDeeds").bin, host).getDeployTransaction(gate.target, gate.target, war.target, gwat.target, LIVE.ROOM); return p.call({ ...tx, from: HOST }); });
+  await refused("a LandDeeds for another room than the gate's", async () => { const tx = await new ethers.ContractFactory(ours("LandDeeds").abi, ours("LandDeeds").bin, host).getDeployTransaction(gate.target, world.target, war.target, gwat.target, LIVE.AFF); return p.call({ ...tx, from: HOST }); });
+  await refused("a player registers land on the host's gate", () => gate.connect(ann).setAddon.staticCall(2, deeds.target));
+  await refused("the host registers a contract that is not made for this gate", () => gate.connect(host).setAddon.staticCall(2, world.target));
+  await send("host registers LandDeeds on the gate (add-on 2): pages find the land through the gate", () => gate.connect(host).setAddon(2, deeds.target));
+  await refused("the host registers a second LandDeeds on the same gate", () => gate.connect(host).setAddon.staticCall(2, deeds.target));
 
   console.log("\n== 3. three new players join, get a starter pack and register on the market ==");
   const chan = new ethers.Contract(LIVE.CHAN, ["function Yan(address) view returns (address)"], p);
@@ -77,11 +75,11 @@ async function deploy(signer, label, c, args) { const ct = await new ethers.Cont
 
   // one duel through the gate, with the relay reading both moves from the chain exactly as relay.html does
   let n = 0;
-  async function startDuel(A, B, land) {
+  async function startDuel(A, B, by) {   // by: the player who puts the square on the duel, or nobody
     const id = BASE + BigInt(++n);
     await mined(await aff.connect(A.s).approve(gate.target, STAKE));
     await send(`duel ${n}: ${A.name} stakes 100 AFF and names ${B.name}`, () => gate.connect(A.s).stake(id, B.s.address, LIVE.AFF, STAKE));
-    if (land) await send(`duel ${n}: ${A.name} puts the square on it`, () => deeds.connect(A.s).stakeLand(id, LAT, LON));
+    if (by) await send(`duel ${n}: ${by.name} puts the square on it`, () => deeds.connect(by.s).stakeLand(id, LAT, LON));
     return id;
   }
   async function finishDuel(id, A, B) {
@@ -92,11 +90,10 @@ async function deploy(signer, label, c, args) { const ct = await new ethers.Cont
     const idx = (await mail.connect(host).ho.staticCall(gate.target, 0)) - 1n;
     await send(`duel ${k}: relay accepts`, () => gate.connect(relay).open(id, idx));
     const ch = {};
-    for (const X of [A, B]) { const r = await send(`duel ${k}: ${X.name} moves (CHEON.Su in the room)`, () => new ethers.Contract(LIVE.CHEON, ["function Su(address)"], X.s).Su(LIVE.ROOM, { gasLimit: 10000000n }));
-      const tr = await p.send("debug_traceTransaction", [r.hash, { tracer: "callTracer" }]); ch[X.name] = ethers.AbiCoder.defaultAbiCoder().decode(["uint256", "uint256", "uint256"], tr.output)[0]; }
+    for (const X of [A, B]) { const r = await send(`duel ${k}: ${X.name} moves (gate.move: the gate runs CHEON.Su in the room and records the Charge)`, () => gate.connect(X.s).move(id, { gasLimit: 10000000n })); ch[X.name] = movedCharge(gate, r); }
     if (ch[A.name] === ch[B.name]) throw new Error("tie - not handled in this rehearsal");
     const W = ch[A.name] > ch[B.name] ? A : B, Lz = W === A ? B : A;
-    const result = ethers.hexlify(ethers.toUtf8Bytes(JSON.stringify({ game: "land-duel", room: "Zurich", lau: W.lau, score: [ch[W.name].toString(), ch[Lz.name].toString()], outcome: "win" })));
+    const result = ethers.hexlify(ethers.toUtf8Bytes(JSON.stringify({ game: "land-duel", rule: "gate-move/" + WINDOW, lau: W.lau, score: [ch[W.name].toString(), ch[Lz.name].toString()], outcome: "win" })));
     await send(`duel ${k}: relay posts ${W.name} as winner (${ch[W.name]} vs ${ch[Lz.name]}); escrow pays 180`, () => gate.connect(relay).post(id, W.lau, PAY, result, { gasLimit: 3000000n }));
     return { W, Lz };
   }
@@ -108,8 +105,9 @@ async function deploy(signer, label, c, args) { const ct = await new ethers.Cont
   }
 
   console.log("\n== 4. duel 1: Ann vs Ben over an unheld square ==");
-  const d1 = await startDuel(P.Ann, P.Ben, true);
-  await refused("Ben (not the one who started it) puts land on duel 1", () => deeds.connect(P.Ben.s).stakeLand.staticCall(d1, LAT, LON));
+  const d1 = await startDuel(P.Ann, P.Ben, null);
+  await refused("Ben (not the one who started it) puts the unheld square on duel 1", () => deeds.connect(P.Ben.s).stakeLand.staticCall(d1, LAT, LON));
+  await send("duel 1: Ann puts the square on it", () => deeds.connect(P.Ann.s).stakeLand(d1, LAT, LON));
   await refused("Ann puts land on duel 1 a second time", () => deeds.connect(P.Ann.s).stakeLand.staticCall(d1, LAT, LON));
   await refused("Ann claims before the duel is even played", () => deeds.connect(P.Ann.s).claim.staticCall(d1));
   const r1 = await finishDuel(d1, P.Ann, P.Ben);
@@ -119,19 +117,36 @@ async function deploy(signer, label, c, args) { const ct = await new ethers.Cont
   await refused(`${r1.W.name} claims duel 1's land again`, () => deeds.connect(r1.W.s).claim.staticCall(d1));
   const H = r1.W, notH = r1.Lz;
 
-  console.log(`\n== 5. the challenge rule: ${H.name} holds the square ==`);
-  const d2 = await startDuel(P.Cat, notH, false);
-  await refused(`Cat puts ${H.name}'s square on a duel against ${notH.name} (who does not hold it)`, () => deeds.connect(P.Cat.s).stakeLand.staticCall(d2, LAT, LON));
-  console.log(`       (duel 2 is left unmatched; Cat can take that stake back after the refund window)`);
-  const d3 = await startDuel(P.Cat, H, true);
-  const d4 = await startDuel(notH, H, true);
-  console.log(`       two challenges to ${H.name} are open on the same square: duel 3 (Cat) and duel 4 (${notH.name})`);
-  const r4 = await finishDuel(d4, notH, H);
-  await refused(`Cat puts land on a fresh duel (duel ${n + 1}) after ${H.name} matched the stake`, async () => { const x = await startDuel(P.Cat, H, false); await mined(await aff.connect(H.s).approve(gate.target, STAKE)); await mined(await gate.connect(H.s).join(x)); return deeds.connect(P.Cat.s).stakeLand.staticCall(x, LAT, LON); });
+  console.log(`\n== 5. who puts a held square on a duel: ${H.name} holds it ==`);
+  const d2 = await startDuel(P.Cat, notH, null);
+  await refused(`Cat puts ${H.name}'s square on a duel against ${notH.name} (neither holds it)`, () => deeds.connect(P.Cat.s).stakeLand.staticCall(d2, LAT, LON));
+  console.log(`       (duel 2 is left unmatched; Cat takes that stake back after the refund window, below)`);
+  const d3 = await startDuel(P.Cat, H, null);
+  await refused(`Cat (the challenger) puts ${H.name}'s square on her own challenge`, () => deeds.connect(P.Cat.s).stakeLand.staticCall(d3, LAT, LON));
+  await send(`duel ${d3 - BASE}: ${H.name}, the holder, puts the square on Cat's challenge`, () => deeds.connect(H.s).stakeLand(d3, LAT, LON));
+  const d4 = await startDuel(notH, H, null);
+  await refused(`${H.name} puts the same square on a second duel (${d4 - BASE}) while duel ${d3 - BASE} is still being played`, () => deeds.connect(H.s).stakeLand.staticCall(d4, LAT, LON));
   const r3 = await finishDuel(d3, P.Cat, H);
-  await claimLand(d4, r4.W);
-  console.log(`       duel 3 was staked while ${H.name} held the square; now the holder is ${await sq()}, so duel 3 still decides it only if that is still ${H.name}:`);
   await claimLand(d3, r3.W);
+  const H2 = r3.W;
+  if (H2 === H) { await send(`duel ${d4 - BASE}: ${H.name} kept the square and now puts it on ${notH.name}'s challenge (duel ${d3 - BASE} is over)`, () => deeds.connect(H.s).stakeLand(d4, LAT, LON));
+    const r4 = await finishDuel(d4, notH, H); await claimLand(d4, r4.W); }
+  else { await refused(`${H.name} lost the square in duel ${d3 - BASE}, so cannot put it on duel ${d4 - BASE} any more`, () => deeds.connect(H.s).stakeLand.staticCall(d4, LAT, LON));
+    await finishDuel(d4, notH, H); console.log(`       duel ${d4 - BASE} was played for the stakes only`); }
+  { const x = await startDuel(P.Cat, P.Ann, null); await mined(await aff.connect(P.Ann.s).approve(gate.target, STAKE)); await mined(await gate.connect(P.Ann.s).join(x));
+    const hNow = await deeds.holder(LAT, LON), hh = Object.values(P).find(q => q.s.address === hNow);
+    await refused(`land put on duel ${x - BASE} after the opponent matched the stake`, () => deeds.connect(hh.s).stakeLand.staticCall(x, LAT, LON));
+    console.log(`       (duel ${x - BASE} is never accepted; both stakes go back after the refund window, below)`); }
+
+  console.log("\n== 5b. a land duel that is refunded decides nothing (void) ==");
+  const hvA = await deeds.holder(LAT, LON), hv = Object.values(P).find(q => q.s.address === hvA), cv = Object.values(P).find(q => q !== hv);
+  const dv = await startDuel(cv, hv, hv);
+  console.log(`       ${hv.name} holds the square and put it on ${cv.name}'s challenge (duel ${dv - BASE}); ${hv.name} never matches`);
+  await p.send("anvil_mine", ["0x" + (TIMEOUT + 2).toString(16)]); console.log(`       (${TIMEOUT + 2} blocks pass: every stake on the market can now come back)`);
+  for (let k = 1; k <= n; k++) { const id = BASE + BigInt(k), st = Number((await gate.duels(id)).state); if (st >= 1 && st <= 3) await send(`duel ${k}: refund (state ${st})`, () => gate.connect(relay).refund(id)); }
+  const v0 = await deeds.holder(LAT, LON); await send(`resolve duel ${dv - BASE} (anyone may)`, () => deeds.connect(relay).resolve(dv));
+  console.log(`       duel ${dv - BASE} land status ${(await deeds.onDuel(dv)).status} (3 = void) | holder still ${await sq()} (${v0 === (await deeds.holder(LAT, LON)) ? "unchanged" : "CHANGED"}) | square free for its next duel: ${(await deeds.activeDuel(LAT, LON)) === 0n}`);
+  await refused(`${cv.name} claims the land of the void duel`, () => deeds.connect(cv.s).claim.staticCall(dv));
 
   console.log("\n== 6. taking VITUS and H2O out of a YUE (fix 7) ==");
   const hAddr = await deeds.holder(LAT, LON); const holderNow = Object.values(P).find(x => x.s.address === hAddr) || r3.W;
@@ -150,13 +165,13 @@ async function deploy(signer, label, c, args) { const ct = await new ethers.Cont
   for (const X of Object.values(P)) console.log(`  ${X.name}: ${ethers.formatUnits(await aff.balanceOf(X.s.address), 18)} AFF (started with 400)`);
   console.log(`  relay (the cut): ${ethers.formatUnits(await aff.balanceOf(relay.address), 18)} AFF | LandDeeds holds ${ethers.formatUnits(await aff.balanceOf(deeds.target), 18)} AFF`);
   const inEscrow = await aff.balanceOf(cabs.target);
-  console.log(`  escrow: ${ethers.formatUnits(inEscrow, 18)} AFF (duel 2: Cat's unmatched 100; duel ${n}: Cat's and Ben's 100 each, never opened; both can be refunded after the window)`);
+  console.log(`  escrow: ${ethers.formatUnits(inEscrow, 18)} AFF (every unplayed stake was refunded) | gate: ${ethers.formatUnits(await aff.balanceOf(gate.target), 18)} AFF`);
   let total = inEscrow + (await aff.balanceOf(relay.address)) + (await aff.balanceOf(deeds.target));
   for (const X of Object.values(P)) total += await aff.balanceOf(X.s.address);
   console.log(`  total: ${ethers.formatUnits(total, 18)} AFF (3 x 400 lent at the start)`);
   console.log(`\nrefusals: ${blocked}/${tried} refused`);
   console.log("\n== gas ==");
   for (const [k, v] of gas) console.log(`  ${String(v).padStart(10)}  ${k}`);
-  if (OUT_JSON) fs.writeFileSync(OUT_JSON, JSON.stringify({ HOST, MRPK, GATE: gate.target, CABS: cabs.target, WORLD: world.target, WAR: war.target, GWAT: gwat.target, LANDDEEDS: deeds.target, VITUS: vitus.target, H2O: h2o.target, RELAY: relay.address,
+  if (OUT_JSON) fs.writeFileSync(OUT_JSON, JSON.stringify({ HOST, MRPK, GATE: gate.target, CABS: cabs.target, ZMACHINE: MK.zmachine, WINDOW, TIMEOUT, ROOM: LIVE.ROOM, WORLD: world.target, WAR: war.target, GWAT: gwat.target, LANDDEEDS: deeds.target, VITUS: vitus.target, H2O: h2o.target, RELAY: relay.address,
     players: Object.fromEntries(Object.values(P).map(x => [x.name, { wallet: x.s.address, lau: x.lau, yue: x.yue }])), duels: n }, null, 2));
 })().catch(e => { console.error("STOPPED:", e.shortMessage || e.message); process.exit(1); });

@@ -1,3 +1,53 @@
+# Retest after the review: gate v3 (2026-12-19)
+
+Everything was reviewed before anything more is added: `../review/README.md` lists each finding and what changed.
+The gate became v3 (moves recorded on chain, relay-only posting checked against the moves, fixed rules, stake
+tokens listed, per-player refunds, add-ons registered on the gate), and LandDeeds, LandRent, PowerLog and PrizeHall
+were fixed as the review asked. Every rehearsal and page test was rewritten for it and run on fresh local copies of
+PulseChain mainnet (anvil fork, chain 31337, forked at blocks 28,348,936 to 28,349,083), compiled from one file set.
+Nothing was sent to mainnet or testnet. Outputs: `v3/`, `../together/`, `../duel-safety/` and `../gate-v3/`.
+
+| Suite | Result |
+|---|---|
+| `../gate-v3/test_gate.js` (the gate alone) | 63 passed, 0 failed |
+| `../duel-safety/test_escrow_paths.js` | 16 passed, 0 failed: stakes refused until the escrow is given up; every outside call to the escrow's own refund and settle; a late post after a direct refund; a second escrow owner fools the gate's own check but not the play page (6b) |
+| `../world-fixes/rehearse_land_duel.js` | 18 of 18 wrong moves refused (H2O was drawn, so the YUE refusal ran) |
+| `../world-fixes/test_land_page.js` | 26 passed, 0 failed |
+| `../world-fixes/test_land_setup_page.js` | 23 passed, 0 failed (seven steps, 18,744,362 gas; a second market on the same World 1,092,636) |
+| `../world-fixes/test_land_extras.js` | 18 passed, 0 failed |
+| `../world-fixes/rehearse_land_rent.js` | 12 passed, 0 failed; 16 of 16 wrong moves refused |
+| `../world-fixes/test_land_rent_pages.js` | 34 passed, 0 failed |
+| `../world-fixes/rehearse_power.js` | 16 passed, 0 failed; 12 of 12 wrong moves refused |
+| `../world-fixes/test_power_pages.js` | 44 passed, 0 failed: the desk deploys and registers PowerLog in two steps; one made for another gate is refused; a second registration is refused; the shared rule decides at once when no seal could turn the duel and waits while one could |
+| `../mainnet-rehearsal/test_setup_page.js` | 8 of 8 steps, 8,311,298 gas; a move window too long for the refund window refused; nothing left to send after a reload |
+| `../mainnet-rehearsal/relay_prep.js` | all steps ok |
+| `../mainnet-rehearsal/test_relay_page.js` | 49 passed, 0 failed |
+| `../mainnet-rehearsal/test_play_page.js` | 42 passed, 0 failed (a site's `market.json` refuses another gate's link) |
+| `../prize-hall/rehearse_prize_hall.js` | 32 passed, 0 failed; 36 of 36 wrong moves refused |
+| `../prize-hall/test_arcade_pages.js` | 58 passed, 0 failed: the host registers the hall on the gate and both links carry only the gate; 4 of 8 bot runs won and were awarded, Cat's copy refused; a day-0 duel recorded on day 1; Ann's day-0 claim paid exactly her share |
+| `../together/test_together.js` (one market with all four add-ons, after land, rent and power rehearsals on the same copy: 19/19, 17/17 and 12/12 refused) | 28 passed, 0 failed: the desk, given only the gate, finds all four add-ons and gives one link with only the gate; the players' pages show land, rent and power-ups from it; one duel with land at stake and both players sealed, paid as Charge times (1 + boost) says; the holder collects rent; the hall records the duel |
+
+No page showed a script error.
+
+Found while retesting, all fixed before these results (also in `../review/README.md`):
+
+- The land setup page never marked its register step as done.
+- The relay desk said "connected" before it had read the gate's add-ons.
+- A PowerLog registered from the desk's recovery button was not used until the desk reconnected.
+- The arcade page asked for `market.json` when opened from disk.
+
+Test changes, not page or contract bugs: the escrow test now gives each LAU a starter pack (an empty LAU scores 0,
+so every duel tied); the power and together tests work out from chain data whether the desk should decide at once
+or wait, instead of always expecting it to wait; the power rehearsal seals just over what is free instead of a fixed
+25 Fornax.
+
+The arcade page test needed two runs besides the one above. The first stalled inside a wait in the test script
+after section D, with nothing left pending on the chain (51 checks had passed); it was stopped and the runner now
+gives that test 40 minutes before stopping it. The second passed every check (56) but failed the "no page errors"
+check, because the browser logs a 404 when a site has no `market.json` and the arcade page asks for one. The pages
+treat a missing file as "no list" on purpose (the play page test covers both cases), so the test now ignores that
+one 404. The third run, above, passed everything.
+
 # Retest after power-ups (2026-12-19)
 
 New: `contracts/PowerLog.sol` (ours), the "Power-ups" panel on `relay.html`, and sealing and opening a power-up on

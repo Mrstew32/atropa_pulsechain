@@ -139,6 +139,7 @@ const when = (blocks) => { const m = Math.max(0, Math.round(blocks * SECONDS_A_B
 const tokCache = {};
 // The markets this site hosts, if the host put a market.json next to the pages (the same file the duel pages read).
 async function siteGates() {
+  if (location.protocol !== "http:" && location.protocol !== "https:") return null;   // a page opened from disk has no site to ask
   try { const r = await fetch("market.json", { cache: "no-store" }); if (!r.ok) return null; const j = await r.json(); const list = (j.gates || (j.gate ? [j.gate] : [])).filter(a => ethers.isAddress(a));
     return list.length ? { chainId: BigInt(j.chainId || 369), gates: list } : null; } catch (e) { return null; }
 }

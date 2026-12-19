@@ -1,0 +1,53 @@
+local copy at block 28350877, day 6 of LandRent 0x547e27DB858E16894905eC95e5Af10c3D89b4E0A (a day is 200 blocks; a land win pays for 3 days); the deed is held by Ben
+
+[PASS] Ben holds the deed after the rent rehearsal
+== A. the host's rent desk on relay.html ==
+[PASS] the desk takes the rent contract from the gate (add-on 3)
+[PASS] the desk reads the rent: "Day 6 (a day is 200 blocks, about 33 min; this one ends at block 28351072). 1 square earns rent; a holder earns for 3 days after each land win on the square. You are the host. Today's rent for the first square has not been collected yet.Fomalhaute: 7 a square "
+[PASS] it lists all five rent tokens by name (Fomalhaute, Fornax, Eris, Tethys, qZů)
+[PASS] the host's buttons are on
+[PASS] set the Fomalhaute rent to 6 a square a day: "Rent set: 6 Fomalhaute per square per day, from the next day that opens. Send enough in to cover it. Tx 0xd91ec087d2a2bd"
+[PASS] the summary shows the new rent applies from the next day, and that the free stock does not cover it yet
+[PASS] sent 50 Fornax in: LandRent holds 60.0
+[PASS] took 20 Fornax back: "Took back 20 Fornax to your wallet. Tx 0x3e9ad8f5111479eaf9dd8351a1dad43462aa200471d1c8495c3fa737117"
+[PASS] sent 30 Fomalhaute in to cover the coming days: free stock 30.0, and the warning is gone
+[PASS] taking back more than the free stock is refused: "Not done: that much is set aside for today's rent (free stock now: 30 Fomalhaute)"
+[PASS] a wallet that is not the host can read the rent but every button is off
+
+== B. the deed holder collects on play.html ==
+       Rent: this square pays its deed holder 7 Fomalhaute, 10 Fornax, 1 Tethys, 0.01 qZů today. Day 6 ends at block 28351072 (about 32 min).
+       You can collect it: your land win in duel 102 keeps this square paying you through day 7 (until block 28351272). Win another land duel on it to keep earning after that.
+[PASS] the card shows day 6's rent from the chain, and leaves out Eris (its stock ran out)
+[PASS] Ben is told they can collect, and the button shows
+       You collected today's rent: 7 Fomalhaute, 10 Fornax, 1 Tethys, 0.01 qZů, into your wallet. Tx 0x273a105bd080eef814a20f719534981b5334161d3d99404fd847b43828679079
+[PASS] Ben's wallet got exactly the set-aside rent: Fomalhaute 7.0, Fornax 10.0, Eris 0.0, Tethys 1.0, Phobos 0.01
+[PASS] after collecting: "Come back tomorrow: your land win keeps this square paying you through day 7."
+[PASS] Ann, who does not hold the deed: "Only the deed holder collects it, once a day. Win the deed in a land duel to earn it; each land win on the square keeps it paying for 3 days."
+
+== C. the next day, at the new rent; then the win is too old ==
+       (the local chain moves on to block 28351072: day 7)
+       Rent: this square pays its deed holder 6 Fomalhaute, 10 Fornax today. Day 7 ends at block 28351272 (about 33 min).
+[PASS] day 7: the card shows the new Fomalhaute rent (6) and Ben can collect
+[PASS] Ben collects day 7: +6 Fomalhaute
+[PASS] on the last day a win pays, the page says so: "That was the last day your land win pays. Win another land duel on this square to earn rent again."
+       (the local chain moves on to block 28351272: day 8)
+[PASS] day 8: "You hold the deed but cannot collect: your last land win on this square is too old: win a land duel on it to earn rent again."
+
+== D. the optional rent step on land-setup.html (a second market's land, in MrStu) ==
+       a second market whose gate plays in MrStu: 0xC89B9D55e83448D60729639bae0425DDC7c115fa
+[PASS] market 2's gate refuses the first market's LandRent: "that contract is not made for this gate"
+[PASS] the host connects the setup page for market 2: Market PKI Tester, hosted by you. Balance 175859110 PLS. Steps left: about 18.5 million gas. REHEARSAL CHAIN - not mainn
+[PASS] the rent step stays hidden until LandDeeds is built and registered
+[PASS] LandDeeds for MrStu at 0x0a13336F055B469F82BB02406f62718753e7D728, registered on market 2's gate; the rent step shows
+[PASS] 0 active days is refused before anything is sent: "Not done: Days a land win keeps paying must be 1 to 365."
+       LandRent 0x7F99d15B224F7B59E0384DFc87d55Bb11282bB09 is deployed (tx 0xf2ff2dec928684ebcd010ca3cb68b34d2ebf887d9c080864245e71a0dfb4465d). Now register it on your
+[PASS] after the deploy the same button registers LandRent on the gate
+[PASS] LandRent 0x7F99d15B224F7B59E0384DFc87d55Bb11282bB09 is registered on market 2's gate (add-on 3)
+[PASS] LandRent at 0x7F99d15B224F7B59E0384DFc87d55Bb11282bB09: tied to that LandDeeds and the host, a 300-block day, 2 active days, listing MrStu's own square
+[PASS] the players' link carries only the gate: play.html?gate=0xC89B9D55e83448D60729639bae0425DDC7c115fa
+[PASS] the summary lists LandRent and its day
+[PASS] land.json has the rent contract and the link
+[PASS] the play page on market 2 finds its rent through the gate, for MrStu's square: "Rent: this square pays nothing today (the host has not stocked or set rent for it). Day 0 ends at block 28351583 (about 50 min)."
+[PASS] no script errors on any page
+
+34 passed, 0 failed

@@ -1,45 +1,48 @@
-local copy at block 28342028; the deed is held by Cat after the rehearsal
+local copy at block 28349632; the deed is held by Ben after the rehearsal
 
 == A. what the land card shows ==
-[PASS] without land= in the link there is no land card and no land box on Start
-[PASS] land= pointing at the gate is refused: "Land is not available on this page: That address is not a land contract."
-[PASS] land= pointing at an address with no contract is refused: "Land is not available on this page: The land contract address is not a contract on this chain."
-[PASS] Ben's card: deed held by Cat, matching the contract -> "Deed: held by 0x90F79bf6EB2c4f870365E785982E1f101E93b906 (CatLand). Decided by 3 duels so far."
-[PASS] Ben's card: Bun 541460, Ben's Buzz 22224013651116032 (World says 22224013651116032)
-[PASS] Ben's card: VITUS 28 in the YUE, 0 in the wallet; H2O 0 in the YUE (as on chain)
+[PASS] the land card comes from the LandDeeds registered on the gate (the link carries only the gate) -> "Land: 0x16Cd38AC6b23a18924d2FfC899B47084ACd471E8. Re"
+[PASS] a land= left in an old link is ignored: the page still uses the gate's LandDeeds
+[PASS] Ben's card: deed held by Ben, matching the contract -> "Deed: held by you. Decided by 3 duels so far."
+[PASS] Ben's card: Bun 812190, Ben's Buzz 33336020476674048 (World says 33336020476674048)
+[PASS] Ben's card: VITUS 0 in the YUE, 42 in the wallet; H2O 0 in the YUE (as on chain)
 [PASS] Ben's buttons: claim on World and try for H2O are on; each 'take out' button is on only when his YUE holds some
-       holder Cat; Ben and Ann do not hold it
+       host lends Cat 50.0 more AFF for the stakes below
+       holder Ben; Cat and Ann do not hold it
 
 == B. the challenge rule on the page ==
-[PASS] Ben ticks the land box against Ann (who does not hold it): refused before any stake moves -> "Stake was not done: The square's deed is held by 0x90F79bf6EB2c4f870365E785982E1f101E93b906. A held square can only be f"
-[PASS] duel 6 (Ben vs Ann, no land): the 'put the square on' button is off and says why
+[PASS] Cat ticks the land box against Ann (neither holds the square): refused before any stake moves -> "Stake was not done: The square's deed is held by 0x3C44CdDdB6a900fa2b585dd299e03d12FA4293BC. Only its holder can put it "
+[PASS] duel 7 (Cat vs Ann, no land): no 'put the square on' button, and the duel says why
 
 == C. a land duel through the pages ==
-       Ann: Duel 7 started: 100 Ⓐ staked. Tell your opponent to open this page and match it. Tx 0x9a3c653b72023f0cfdef1a90c2d96c041552449cffa384e4283171430aaa52e9. The room's square is on it (tx 0x932853b146e9fc011f725e90d9fd9706a30
-[PASS] Ann starts duel 7 against the holder Cat with the land box ticked: stake and square both on
-[PASS] Cat's page shows the square is on duel 7 before matching the stake
-       moves: Ann 130988231174974837, Cat 2106748288363425689 -> Cat wins
-[PASS] after the result: Cat's page offers 'Claim the land', Ann's page does not
-       Cat: The deed is yours. You defended it. The claim on World did not go through this time (World refuses claims on some blocks); the deed moved anyway, and you can claim the square on World later from the T
-[PASS] Cat claims through the page: deed is Cat's, decided 3 -> 4, VITUS in Cat's YUE 0 -> 0; World refused this block (META divide by zero) and the page says so; the deed moved anyway
-[PASS] Cat's duel now reads 'Land: settled. You hold the deed.' and the claim button is gone
-[PASS] Ben's land card shows the new holder (Cat)
+[PASS] Ann ticks the land box against the holder Ben: refused before any stake moves, because only the holder puts a held square on -> "Stake was not done: Your opponent holds the square's deed, so only they can put it on the duel: they do that when they m"
+       Ann: Duel 8 started: 100 Ⓐ staked. Tell your opponent to open this page and match it. Tx 0x44313a64acd489721c7f67c6bf162d03cad1857e61163dbe357c204c34b378c2.
+[PASS] Ann starts duel 8 against the holder Ben; Ann's page says only Ben can put the square on
+[PASS] Ben's page offers 'Put my square on this duel, then match'
+[PASS] Ben puts the square on duel 8
+[PASS] Ann's page shows the square on duel 8 before Ben matches
+       moves: Ann 4226034429448714969, Ben 4244110625317981957 -> Ben wins
+[PASS] after the result: Ben's page offers 'Claim the land', Ann's page does not
+       Ben: The deed is yours. You defended it. The square is also claimed on World in your name. Tx 0x7d25cf140c726ac7190f2fa9bba0eb566600e45bd58e0bba00adbf18637abf5b
+[PASS] Ben claims through the page: deed is Ben's, decided 3 -> 4, VITUS in Ben's YUE 0 -> 14; the World claim went through and the page says so
+[PASS] Ben's duel now reads 'Land: settled. You hold the deed.' and the claim button is gone
+[PASS] Cat's land card shows the new holder (Ben)
 
-== D. putting the square on from the duel itself ==
-[PASS] duel 8 (Ben vs the holder Cat, no land yet): the 'put the square on' button is on
-[PASS] Ben puts the square on duel 8 from the duel's own button
+== D. the holder puts the square on from the duel itself, and a page that read the duel before that ==
+[PASS] duel 9 (Ben vs Cat): Cat's page shows no land on it, and Cat, who does not hold the square, gets no 'put it on' button
+[PASS] Ben's page offers to put the square on duel 9
+[PASS] Ben puts the square on duel 9 from the duel's own button
+[PASS] Cat presses 'Match the stake' on the old view: the page re-reads the duel, sees the land changed and sends nothing -> "Match the stake was not done: The land on this duel changed since this page read it. Look at the duel again be"
+[PASS] after a refresh Cat's page shows the square on duel 9 and can match it knowingly
 
 == E. claiming on World directly, H2O, and taking items out of the YUE ==
-       Ben: Claim on World was not done: World cannot take a claim right now: a step inside the game's own META contract divides by zero on some blocks. Nothing was sent an
-[PASS] World refuses Ben's claim on this block (META divide by zero): the page says so plainly and sends nothing
-       Ann makes a move in the room, then Ben tries again
-       Ben: Claimed on World: 0.000000000000000014 VITUS went into your YUE. Tx 0x072c8cc7cc2ce3d82b92de839680892916ca194c14a593d96814df63e36118cb
-[PASS] Ben claims on World without a duel: VITUS 28 -> 42, Buzz up, the deed stays with Cat
-       Ben: No H2O this time: this block's draw did not beat the best one recorded for position 1. Tx 0x522325283d3681bee48142e4578ee981047f434fe20ffc6e92e1107e2aa72b3d
-[PASS] Ben tries for H2O on position 1: the page's message matches the chain (YUE H2O 0 -> 0)
+       Cat: Claimed on World: 0.000000000000000014 VITUS went into your YUE. Tx 0x768d3dad52ea4d6ff8412f230bc93b43991a81cc6a09353995aa6db2f70f39aa
+[PASS] Cat claims on World without a duel: VITUS 0 -> 14, Buzz up, the deed stays with Ben
+       Cat: No H2O this time: this block's draw did not beat the best one recorded for position 1. Tx 0xf3f60e1b4975d7ac585c8ffd360994029ea94344bf53c705a864cd14695b00e6
+[PASS] Cat tries for H2O on position 1: the page's message matches the chain (YUE H2O 0 -> 0)
 [PASS] a position past the last claim is refused by the page
-[PASS] Ben takes VITUS out: YUE 42 -> 0, wallet 0 -> 42; the button turns off
-       (Ben's YUE holds no H2O, so there is none to take out)
+[PASS] Cat takes VITUS out: YUE 14 -> 0, wallet 0 -> 14; the button turns off
+       (Cat's YUE holds no H2O, so there is none to take out)
 
 page errors: none
-RESULT: 22 passed, 0 failed
+RESULT: 26 passed, 0 failed

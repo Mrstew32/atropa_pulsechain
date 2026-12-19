@@ -61,13 +61,14 @@ on chain, played on the seed the chain gave by a bot from the original game's ar
 the stronger Lookahead plays for the farmer), handed in on chain, and replayed and awarded by the relay.
 Output: [`rehearse_prize_hall.out.txt`](rehearse_prize_hall.out.txt).
 
-Result: **32 checks passed, 0 failed; 35 of 35 wrong moves refused** (local copy forked at block 28,344,965). Nothing
+Result: **32 checks passed, 0 failed; 36 of 36 wrong moves refused** (gate v3, local copy forked at block 28,349,083; the table below is
+from the run before, at block 28,344,965, unless it says otherwise). Nothing
 was sent to mainnet or testnet.
 
 | What | Result |
 |---|---|
 | Prices | Start 2 each. Day 0 had 4 passes in Fomalhaute and 1 in Eris, so day 1 cost Fomalhaute 2.5 and the rest 1.6. Day 1 had one pass each in Eris, Fornax and Tethys, so day 2 was back to 2 each. |
-| Runs | 14 started, each on its own seed. 6 won (Greedy 2 of 8, Lookahead 4 of 6); the relay awarded exactly those 6 and none of the 8 lost ones. The seeds come from block hashes, so another copy of the chain gives other runs: earlier ones had Greedy winning 3 of 8 and Lookahead 1 to 4 of 6. |
+| Runs | 14 started, each on its own seed. 6 won (Greedy 2 of 8, Lookahead 4 of 6); the relay awarded exactly those 6 and none of the 8 lost ones. Latest run (gate v3): 5 won (Greedy 1 of 8, Lookahead 4 of 6), 5 awarded, 9 not. The seeds come from block hashes, so another copy of the chain gives other runs: earlier ones had Greedy winning 3 of 8 and Lookahead 1 to 4 of 6. |
 | A tie | the farmer's two wallets have the same starter pack, and in duel 2 their moves scored exactly the same Charge. As on the relay desk, nothing was posted and the hall refused to record it. Once the refund window was over, anyone could send both stakes back: each wallet got its 100 AFF back, with no cut. The two wallets then played again. |
 | Refused | a hall opened by anyone but the market creator; a pass token, price step, difficulty or run time changed by a player or out of range; a second pass in a day; a price over the buyer's limit; the host taking back a set-aside prize; a fourth run on a 3-run pass; a run started twice, without a pass, or on yesterday's pass; a hand-in for a run never started, empty, twice, or after its time; an award twice, for a run never handed in, by a non-relay, by the relay for itself, or after claims opened; a duel recorded during its own day, twice, never staked, or staked in Eris; claiming early, twice, or with no points; closing a day that can still be claimed; the host taking back more than the free stock |
 | Dials | the host raised the difficulty to Hard: a run started afterwards must be played on Hard; one started before stays on Normal |
@@ -76,7 +77,7 @@ was sent to mainnet or testnet.
 
 ### What the farmer got
 
-With three real players the farmer's two passed wallets took **61.5% of day 0's prize** (30.8 Fomalhaute and 61.5
+Latest run (gate v3): the farmer's two passed wallets took **66.7%** of day 0's prize. In the run before, with three real players the farmer's two passed wallets took **61.5% of day 0's prize** (30.8 Fomalhaute and 61.5
 Fornax; 50% to 57% on earlier copies of the chain). Its Lookahead bot won 4 of 6 runs; the people's stand-in (Greedy) won 2 of 8. It paid 4 Fomalhaute for passes,
 50 AFF in duel cuts (to the host's relay) and an Eris duel that earned nothing. It could not take more than the day's
 prize, but it took most of it. What decides whether farming pays:
@@ -96,21 +97,21 @@ dials keep it from paying.
 
 | Page | Who | What |
 |---|---|---|
-| `../mainnet-setup/hall-setup.html` | host | opens the hall in five steps (deploy, pass tokens, prize, stock, dials); built by `build_hall_setup_page.js` |
-| `../mainnet-setup/calm.html?hall=0x...` | players | the day's prize, the pass with the best deal marked, runs and the lockout, the real game, hand-in, claims, and the fine print (the host keeps the fees, prizes are game tokens, bots can play, check your local rules) |
-| `../mainnet-setup/relay.html?hall=0x...` | relay | "Prize hall" panel: replays and awards runs, records yesterday's duels |
+| `../mainnet-setup/hall-setup.html` | host | opens the hall in six steps (deploy, register on the gate, pass tokens, prize, stock, dials); built by `build_hall_setup_page.js` |
+| `../mainnet-setup/calm.html?gate=0x...` | players | the day's prize, the pass with the best deal marked, runs and the lockout, the real game, hand-in, claims, and the fine print (the host keeps the fees, prizes are game tokens, bots can play, check your local rules) |
+| `../mainnet-setup/relay.html?gate=0x...` | relay | "Prize hall" panel: replays and awards runs, records yesterday's duels |
 
 Host `mainnet-setup/` and `calm-arena/` side by side (the game frame loads `../calm-arena/game/`).
 
 Page test on a local copy of mainnet: [`test_arcade_pages.out.txt`](test_arcade_pages.out.txt), screenshots in
-[`screens/`](screens/). Result: **56 checks passed, 0 failed**, no page errors (55 on an earlier copy, where the bots won one run fewer: each won run adds a check). Through the pages, with a test wallet
+[`screens/`](screens/). Result: **58 checks passed, 0 failed** with gate v3, no page errors (4 of 8 bot runs won; each won run adds a check). Through the pages, with a test wallet
 standing in for the browser wallet:
 
-- The host opens the hall in five steps (a player's wallet and a day under 10 blocks are refused).
+- The host opens the hall in six steps, the second registering it on the gate (a player's wallet and a day under 10 blocks are refused).
 - Ann buys a pass and plays run 1 with the game's own buttons. The moves recorded off the screen replay to the same
   round and score, and after a reload the page offers "Go on playing" and picks the run up where it was.
 - Ann, Ben and Bot1 start their runs; Ann is then locked out for the day. The arena's Lookahead bot plays the 8 seeds
-  the chain gave; the page replays each line to the bot's own ending and offers a hand-in only for the won runs (3 of 8 in the latest run).
+  the chain gave; the page replays each line to the bot's own ending and offers a hand-in only for the won runs (4 of 8 in the latest run).
 - The relay desk replays the hand-ins, awards the wins and refuses Cat's copy of a won run (it does not win on her
   seed). A duel from day 0 is recorded on day 1. On day 2 Ann claims her share, and the pass card shows Fomalhaute at
   125% and Tethys at 80% with Tethys marked as the best deal.

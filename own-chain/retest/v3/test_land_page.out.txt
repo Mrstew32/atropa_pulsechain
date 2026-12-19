@@ -1,0 +1,48 @@
+local copy at block 28349632; the deed is held by Ben after the rehearsal
+
+== A. what the land card shows ==
+[PASS] the land card comes from the LandDeeds registered on the gate (the link carries only the gate) -> "Land: 0x16Cd38AC6b23a18924d2FfC899B47084ACd471E8. Re"
+[PASS] a land= left in an old link is ignored: the page still uses the gate's LandDeeds
+[PASS] Ben's card: deed held by Ben, matching the contract -> "Deed: held by you. Decided by 3 duels so far."
+[PASS] Ben's card: Bun 812190, Ben's Buzz 33336020476674048 (World says 33336020476674048)
+[PASS] Ben's card: VITUS 0 in the YUE, 42 in the wallet; H2O 0 in the YUE (as on chain)
+[PASS] Ben's buttons: claim on World and try for H2O are on; each 'take out' button is on only when his YUE holds some
+       host lends Cat 50.0 more AFF for the stakes below
+       holder Ben; Cat and Ann do not hold it
+
+== B. the challenge rule on the page ==
+[PASS] Cat ticks the land box against Ann (neither holds the square): refused before any stake moves -> "Stake was not done: The square's deed is held by 0x3C44CdDdB6a900fa2b585dd299e03d12FA4293BC. Only its holder can put it "
+[PASS] duel 7 (Cat vs Ann, no land): no 'put the square on' button, and the duel says why
+
+== C. a land duel through the pages ==
+[PASS] Ann ticks the land box against the holder Ben: refused before any stake moves, because only the holder puts a held square on -> "Stake was not done: Your opponent holds the square's deed, so only they can put it on the duel: they do that when they m"
+       Ann: Duel 8 started: 100 Ⓐ staked. Tell your opponent to open this page and match it. Tx 0x44313a64acd489721c7f67c6bf162d03cad1857e61163dbe357c204c34b378c2.
+[PASS] Ann starts duel 8 against the holder Ben; Ann's page says only Ben can put the square on
+[PASS] Ben's page offers 'Put my square on this duel, then match'
+[PASS] Ben puts the square on duel 8
+[PASS] Ann's page shows the square on duel 8 before Ben matches
+       moves: Ann 4226034429448714969, Ben 4244110625317981957 -> Ben wins
+[PASS] after the result: Ben's page offers 'Claim the land', Ann's page does not
+       Ben: The deed is yours. You defended it. The square is also claimed on World in your name. Tx 0x7d25cf140c726ac7190f2fa9bba0eb566600e45bd58e0bba00adbf18637abf5b
+[PASS] Ben claims through the page: deed is Ben's, decided 3 -> 4, VITUS in Ben's YUE 0 -> 14; the World claim went through and the page says so
+[PASS] Ben's duel now reads 'Land: settled. You hold the deed.' and the claim button is gone
+[PASS] Cat's land card shows the new holder (Ben)
+
+== D. the holder puts the square on from the duel itself, and a page that read the duel before that ==
+[PASS] duel 9 (Ben vs Cat): Cat's page shows no land on it, and Cat, who does not hold the square, gets no 'put it on' button
+[PASS] Ben's page offers to put the square on duel 9
+[PASS] Ben puts the square on duel 9 from the duel's own button
+[PASS] Cat presses 'Match the stake' on the old view: the page re-reads the duel, sees the land changed and sends nothing -> "Match the stake was not done: The land on this duel changed since this page read it. Look at the duel again be"
+[PASS] after a refresh Cat's page shows the square on duel 9 and can match it knowingly
+
+== E. claiming on World directly, H2O, and taking items out of the YUE ==
+       Cat: Claimed on World: 0.000000000000000014 VITUS went into your YUE. Tx 0x768d3dad52ea4d6ff8412f230bc93b43991a81cc6a09353995aa6db2f70f39aa
+[PASS] Cat claims on World without a duel: VITUS 0 -> 14, Buzz up, the deed stays with Ben
+       Cat: No H2O this time: this block's draw did not beat the best one recorded for position 1. Tx 0xf3f60e1b4975d7ac585c8ffd360994029ea94344bf53c705a864cd14695b00e6
+[PASS] Cat tries for H2O on position 1: the page's message matches the chain (YUE H2O 0 -> 0)
+[PASS] a position past the last claim is refused by the page
+[PASS] Cat takes VITUS out: YUE 14 -> 0, wallet 0 -> 14; the button turns off
+       (Cat's YUE holds no H2O, so there is none to take out)
+
+page errors: none
+RESULT: 26 passed, 0 failed

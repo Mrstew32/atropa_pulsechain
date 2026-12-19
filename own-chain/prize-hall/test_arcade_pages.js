@@ -2,13 +2,16 @@
 //   hall-setup.html (the host opens the hall), calm.html (players buy a pass, start runs, play the original Calm the
 //   Machine in the page, hand runs in, claim), relay.html (the relay replays and awards runs, records duels).
 // Stand-in wallet objects forward the pages' requests to the local copy. Nothing reaches the real chain.
-// Needs: the market and players from rehearse_prize_hall.js (its OUT_JSON), the own-chain folder served over http, and
-// the Calm the Machine repository (only read: its arena bots play the seeds the chain gives).
-//   node test_arcade_pages.js MARKET_JSON BASE_URL CALM_REPO SHOTS_DIR
+// Needs: the players from rehearse_prize_hall.js (its OUT_JSON), the own-chain folder served over http, and the Calm the
+// Machine repository (only read: its arena bots play the seeds the chain gives). That market already has its hall registered
+// on its gate (a gate takes one, for good), so this test builds a fresh market (gate v3) the way setup.html does and the
+// players register on it; the hall setup page then opens and registers a hall for it, and every link carries only the gate.
+//   node test_arcade_pages.js MARKET_JSON BASE_URL CALM_REPO SHOTS_DIR GATE_JSON SOLC [RPC]
 const { chromium } = require("playwright"); const { ethers } = require("ethers"); const fs = require("fs"); const path = require("path"); const { execFileSync } = require("child_process");
 const V = require("../calm-arena/verify_run.js");
-const [MJ, BASE_URL, CALM, SHOTS] = process.argv.slice(2); if (!SHOTS) throw new Error("usage: node test_arcade_pages.js MARKET_JSON BASE_URL CALM_REPO SHOTS_DIR");
-const M = JSON.parse(fs.readFileSync(MJ, "utf8")); const RPC = "http://127.0.0.1:8545";
+const [MJ, BASE_URL, CALM, SHOTS, GJ, SOLC, RPC_ARG] = process.argv.slice(2); if (!SOLC) throw new Error("usage: node test_arcade_pages.js MARKET_JSON BASE_URL CALM_REPO SHOTS_DIR GATE_JSON SOLC [RPC]");
+const M = JSON.parse(fs.readFileSync(MJ, "utf8")); const RPC = RPC_ARG || "http://127.0.0.1:8545";
+const { buildMarket, movedCharge } = require("../scripts/market.js");
 const HOST = "0x765414e37D836d3EFDe7613d2C576D063A8340BE", CHEON = "0x3d23084cA3F40465553797b5138CFC456E61FB5D", ROOM = "0xb0Ba7D36B7F0505879179ecE7401F24eB653c6E1";
 const T = { FOMAL: "0x7aE73C498A308247BE73688c09c96B3fd06dDB84", ERIS: "0xE843765114992e18061498aeD708537cE9d924FA", FORNAX: "0xF6C50fFE7efbDeE63A92E52A4D5E9afF7fb4A4D7", CHO: "0xB6be11F0A788014C1F68C92F8D6CcC1AbF78F2aB", AFF: "0x24F0154C1dCe548AdF15da2098Fdd8B8A3B8151D" };
 const PERIOD = 200, RUN_TIME = 100, POINTS = 20;
@@ -30,9 +33,15 @@ const HALL = ["function currentPeriod() view returns (uint256)", "function Start
   const W = Object.fromEntries(Object.entries(M.players).map(([n, x]) => [n, x.wallet])); const relayAddr = M.relay;
   const signerOf = async (a) => { const all = await p.listAccounts(); return all.find(s => s.address.toLowerCase() === a.toLowerCase()); };
   const erc = (a) => new ethers.Contract(a, ERC, p);
+  const sendTx = async (label, fn) => { const r = await (await fn()).wait(); if (r.status !== 1) throw new Error(label + " reverted"); return r; };
+  const deployC = async (signer, label, a, args) => { const c = await new ethers.ContractFactory(a.abi, a.bin, signer).deploy(...args); await c.waitForDeployment(); return c; };
+  const MK = await buildMarket({ host, relay: relayAddr, gateJson: GJ, solc: SOLC, timeout: 600, window: 120, send: sendTx, deploy: deployC });
+  const GATE = MK.gate.target, MRPK = MK.MRPK; for (const n of Object.keys(W)) await (await new ethers.Contract(MRPK, ["function ha()"], await signerOf(W[n])).ha()).wait();
+  console.log(`a fresh market for the arcade: gate ${GATE}, market token ${MRPK}; ${Object.keys(W).join(", ")} registered on it\n`);
   const browser = await chromium.launch(); const errors = [];
   const open = async (file, acct, query, wide) => { const ctx = await browser.newContext({ viewport: { width: wide ? 1100 : 980, height: 1300 } }); const page = await ctx.newPage();
-    page.on("pageerror", e => errors.push(file + ": " + String(e))); page.on("console", m => { if (m.type() === "error" && !/fonts\.(googleapis|gstatic)|Failed to load resource.*(fonts|favicon)/.test(m.text() + (m.location().url || ""))) errors.push(file + ": " + m.text() + " " + (m.location().url || "")); });
+    // The browser logs a 404 for market.json when the site has none; the pages read that as "no list" and go on (tested in test_play_page.js).
+    page.on("pageerror", e => errors.push(file + ": " + String(e))); page.on("console", m => { if (m.type() === "error" && !/fonts\.(googleapis|gstatic)|Failed to load resource.*(fonts|favicon|market\.json)/.test(m.text() + (m.location().url || ""))) errors.push(file + ": " + m.text() + " " + (m.location().url || "")); });
     await page.exposeFunction("__rpc", rpc); await page.addInitScript(shim, acct); await page.goto(BASE_URL + "/mainnet-setup/" + file + query); return page; };
   const shot = (page, name) => page.screenshot({ path: path.join(SHOTS, name), fullPage: false });
   const RQ = "?rehearsal=1&rpc=" + encodeURIComponent(RPC);
@@ -41,16 +50,18 @@ const HALL = ["function currentPeriod() view returns (uint256)", "function Start
   const toPeriod = async (w) => { const target = Number(await hl.Start()) + w * PERIOD; const now = await p.getBlockNumber(); if (target > now) await mine(target - now); console.log(`       (the local chain moves on to block ${await p.getBlockNumber()}: day ${await hl.currentPeriod()})`); };
 
   console.log("== A. the host opens the hall with hall-setup.html ==");
-  { const pg = await open("hall-setup.html", W.Ann, RQ + "&gate=" + M.GATE); await pg.click("#connect"); await pg.waitForSelector("#pre.bad, #pre.ok", { timeout: 60000 }); const t = await pg.textContent("#pre");
+  { const pg = await open("hall-setup.html", W.Ann, RQ + "&gate=" + GATE); await pg.click("#connect"); await pg.waitForSelector("#pre.bad, #pre.ok", { timeout: 60000 }); const t = await pg.textContent("#pre");
     check(t.includes("created by") && t.includes(HOST), `a player's wallet cannot open the market's hall -> "${t.slice(0, 120)}"`); await pg.context().close(); }
-  const HS = await open("hall-setup.html", HOST, RQ + "&gate=" + M.GATE);
+  const HS = await open("hall-setup.html", HOST, RQ + "&gate=" + GATE);
   await HS.fill("#period", "5"); await HS.click("#connect"); await HS.waitForSelector("#pre.bad", { timeout: 60000 }); check((await HS.textContent("#pre")).includes("at least 10 blocks"), "a day shorter than 10 blocks is refused before anything is sent");
   await HS.fill("#period", String(PERIOD)); await HS.fill("#runTime", String(RUN_TIME)); await HS.fill("#points", String(POINTS));
   for (const a of [T.FOMAL, T.ERIS, T.FORNAX, T.CHO]) await HS.fill(`[id="pass-${a}"]`, "2");
   await HS.click("#connect"); await HS.waitForSelector("#pre.ok", { timeout: 60000 }); console.log("       " + await HS.textContent("#pre"));
-  for (const id of ["hall", "passes", "prize", "stock", "dials"]) { await HS.click("#btn-" + id); await HS.waitForFunction((id) => { const b = document.querySelector("#btn-" + id); const s = document.querySelector("#st-" + id); return (b && b.textContent === "Done") || (s && s.className.includes("bad")); }, id, { timeout: 180000 });
+  for (const id of ["hall", "register", "passes", "prize", "stock", "dials"]) { await HS.click("#btn-" + id); await HS.waitForFunction((id) => { const b = document.querySelector("#btn-" + id); const s = document.querySelector("#st-" + id); return (b && b.textContent === "Done") || (s && s.className.includes("bad")); }, id, { timeout: 180000 });
     const st = await HS.textContent("#st-" + id); console.log(`       step ${id}: ${st.slice(0, 200)}`); check((await HS.textContent("#btn-" + id)) === "Done", `setup step "${id}" done through the page`); }
   const HALL_ADDR = (await HS.textContent("#summary")).match(/Prize hall(0x[0-9a-fA-F]{40})/)[1]; hl = new ethers.Contract(HALL_ADDR, HALL, p);
+  { const reg = await new ethers.Contract(GATE, ["function addon(uint8) view returns (address)"], p).addon(4), pl = await HS.textContent("#plink"), rl = await HS.textContent("#rlink");
+    check(reg === HALL_ADDR && pl.endsWith("calm.html?gate=" + GATE) && rl.endsWith("relay.html?gate=" + GATE), `the hall is registered on the gate (add-on 4) and both links carry only the gate: "${pl}", "${rl}"`); }
   await shot(HS, "hall_setup_done.png"); await HS.context().close();
   const ent = await hl.entryList();
   check(ent.length === 4 && ent.every(e => e.base === E(2)), "4 pass tokens listed at 2");
@@ -58,7 +69,7 @@ const HALL = ["function currentPeriod() view returns (uint256)", "function Start
   check(Number(await hl.PeriodBlocks()) === PERIOD && Number(await hl.RunsPerPass()) === 3 && (await hl.RunPoints()) === E(POINTS) && Number(await hl.RunBlocks()) === RUN_TIME && Number(await hl.Difficulty()) === 1 && Number(await hl.StepUp()) === 125, "the hall's settings are the ones typed into the page");
 
   console.log("\n== B. Ann buys a pass and plays a run of the real game in calm.html ==");
-  const CQ = RQ + "&hall=" + HALL_ADDR;
+  const CQ = RQ + "&gate=" + GATE;
   const idle = (page) => page.waitForFunction(() => !busy && !acting, null, { timeout: 240000 });
   const refresh = async (page) => { await idle(page); const n = await page.evaluate(() => loads); await page.click("#refresh"); await page.waitForFunction((n) => loads > n && !busy, n, { timeout: 240000 }); };
   const connect = async (page) => { await page.click("#connect"); await page.waitForFunction(() => loads > 0 || document.querySelector("#pre").className.includes("bad"), null, { timeout: 120000 }); await idle(page); return page.textContent("#pre"); };
@@ -140,8 +151,8 @@ const HALL = ["function currentPeriod() view returns (uint256)", "function Start
   if (won) { const mv = bySeed[won.seed].actions.split(" "); await (await halls.handIn(0, 1, V.runText("teddy", "normal", mv))).wait(); doctored = true; console.log(`       Cat hands in a copy of ${won.name}'s won run ${won.k} as her own run 1 (outside the page)`); }
 
   console.log("\n== D. the relay desk replays the hand-ins and awards the wins ==");
-  const R = await open("relay.html", relayAddr, RQ + "&hall=" + HALL_ADDR, true);
-  await R.fill("#gate", M.GATE); await R.click("#connect"); await R.waitForSelector("#pre.ok, #pre.bad", { timeout: 120000 }); console.log("       " + (await R.textContent("#pre")).slice(0, 150));
+  const R = await open("relay.html", relayAddr, RQ, true);
+  await R.fill("#gate", GATE); await R.click("#connect"); await R.waitForSelector("#pre.ok, #pre.bad", { timeout: 120000 }); console.log("       " + (await R.textContent("#pre")).slice(0, 150));
   await R.waitForFunction(() => !document.querySelector("#hall-load").disabled, null, { timeout: 60000 });
   const hallCheck = async () => { await R.click("#hall-load"); await R.waitForFunction(() => !hallBusy && !/^Reading/.test(document.querySelector("#hallSum").textContent) && document.querySelector("#hallSum").textContent, null, { timeout: 240000 }); };
   await hallCheck(); const runsTxt = await R.textContent("#hallRuns"); console.log("       " + runsTxt.replace(/(Day \d)/g, "\n       $1").trim());
@@ -155,13 +166,15 @@ const HALL = ["function currentPeriod() view returns (uint256)", "function Start
   check((await hl.points(0, W.Ann)) + (await hl.points(0, W.Ben)) + (await hl.points(0, W.Bot1)) === BigInt(handed) * E(POINTS), `points so far: ${fmt(await hl.points(0, W.Ann))} Ann, ${fmt(await hl.points(0, W.Ben))} Ben, ${fmt(await hl.points(0, W.Bot1))} Bot1 (${POINTS} a won run)`);
 
   console.log("\n== E. a duel on day 0 is recorded on day 1 from the desk ==");
-  const gate = new ethers.Contract(M.GATE, ["function stake(uint256,address,address,uint256)", "function join(uint256)", "function open(uint256,uint256)", "function post(uint256,address,uint256,bytes)"], p);
-  const mail = new ethers.Contract(M.MRPK, ["function ho(address,uint256) returns (uint256)"], p);
+  const gate = new ethers.Contract(GATE, ["function stake(uint256,address,address,uint256)", "function join(uint256)", "function open(uint256,uint256)", "function post(uint256,address,uint256,bytes)", "function move(uint256) returns (uint256)",
+    "event Moved(uint256 indexed duelId, address indexed player, uint256 charge, uint256 hypobar, uint256 epibar)"], p);
+  const mail = new ethers.Contract(MRPK, ["function ho(address,uint256) returns (uint256)"], p);
   const annS = await signerOf(W.Ann), benS = await signerOf(W.Ben), relS = await signerOf(relayAddr); const id = (1n << 128n) + 777n;
-  await (await erc(T.AFF).connect(annS).approve(M.GATE, E(100))).wait(); await (await gate.connect(annS).stake(id, W.Ben, T.AFF, E(100))).wait();
-  await (await erc(T.AFF).connect(benS).approve(M.GATE, E(100))).wait(); await (await gate.connect(benS).join(id)).wait();
-  await (await mail.connect(host).ho(M.GATE, E(180))).wait(); const idx = (await mail.connect(host).ho.staticCall(M.GATE, 0)) - 1n; await (await gate.connect(relS).open(id, idx)).wait();
-  const ch = {}; for (const [n, s] of [["Ann", annS], ["Ben", benS]]) { const rc = await (await new ethers.Contract(CHEON, ["function Su(address)"], s).Su(ROOM, { gasLimit: 10000000n })).wait(); ch[n] = ethers.AbiCoder.defaultAbiCoder().decode(["uint256", "uint256", "uint256"], (await p.send("debug_traceTransaction", [rc.hash, { tracer: "callTracer" }])).output)[0]; }
+  await (await erc(T.AFF).connect(annS).approve(GATE, E(100))).wait(); await (await gate.connect(annS).stake(id, W.Ben, T.AFF, E(100))).wait();
+  await (await erc(T.AFF).connect(benS).approve(GATE, E(100))).wait(); await (await gate.connect(benS).join(id)).wait();
+  await (await mail.connect(host).ho(GATE, E(180))).wait(); const idx = (await mail.connect(host).ho.staticCall(GATE, 0)) - 1n; await (await gate.connect(relS).open(id, idx)).wait();
+  const ch = {}; for (const [n, s] of [["Ann", annS], ["Ben", benS]]) { const rc = await (await gate.connect(s).move(id, { gasLimit: 10000000n })).wait(); ch[n] = movedCharge(gate, rc); }
+  if (ch.Ann === ch.Ben) throw new Error("duel 777 tied; run the test again");
   const wn = ch.Ann > ch.Ben ? "Ann" : "Ben"; await (await gate.connect(relS).post(id, M.players[wn].lau, E(180), ethers.hexlify(ethers.toUtf8Bytes(JSON.stringify({ game: "duel", outcome: "win" }))), { gasLimit: 3000000n })).wait();
   console.log(`       duel 777: Ann vs Ben for 100 AFF each on day 0, ${wn} wins (posted as the relay desk does)`);
   await toPeriod(1); await hallCheck(); const dTxt = await R.textContent("#hallDuels"); console.log("       " + dTxt.trim().slice(0, 200));

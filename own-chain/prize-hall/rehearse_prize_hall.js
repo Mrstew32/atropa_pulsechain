@@ -6,8 +6,10 @@
 // room, start Calm the Machine runs on chain, play them (bots from the original game's arena stand in for the players;
 // CALM_REPO is only read), hand the moves in on chain, have the relay replay and award the won runs, and claim the
 // period's prize. It shows the prices moving with use, the lockout, every refusal, and what the farmer paid and got.
+// Gate v3: the market is built as setup.html builds it (scripts/market.js), with AFF and Eris as its stake tokens; players move
+// through the gate (gate.move), the relay posts, and the hall is registered on the gate (add-on 4) so the pages find it.
 const L = require("../scripts/lib.js"); const { ethers, fs, path, art, decErr } = L; const { execFileSync } = require("child_process");
-const p = L.p; p.pollingInterval = 250;
+const p = L.p; p.pollingInterval = 250; const { buildMarket, movedCharge } = require("../scripts/market.js");
 const [GATE_LAND, SOLC, CALM, OUT_JSON] = process.argv.slice(2); if (!CALM) throw new Error("usage: node rehearse_prize_hall.js GATE_LAND_JSON SOLC_0_8_21 CALM_REPO [OUT_JSON]");
 const V = require("../calm-arena/verify_run.js"); const SCRATCH = process.env.ARENA_OUT || require("os").tmpdir();
 const ROOT = "/home/user/atropa_pulsechain";
@@ -45,14 +47,8 @@ function yul(file) { const out = execFileSync(SOLC, ["--strict-assembly", "--evm
   const aff = new ethers.Contract(LIVE.AFF, ERC, p), erc = (t) => new ethers.Contract(t, ERC, p);
 
   console.log("== 1. the host sets up a market (as setup.html does) ==");
-  const PK = art("pkminter.sol", "PKMinter"); const pk = await deploy(host, "PKMinter(CHO)", PK, [LIVE.CHO]); const MRPK = await pk.MRPK();
-  const mail = new ethers.Contract(MRPK, art("pkminter.sol", "TT").abi, p);
-  const zr = await send("Z-Machine (zmachine.yul)", () => host.sendTransaction({ data: yul("zmachine.yul"), gasLimit: 15000000n }));
-  const CB = art("CABSMarketMachine.sol", "CABSMarketMachine"); const cabs = await deploy(host, "escrow (CABSMarketMachine)", CB, [ethers.ZeroAddress, ethers.ZeroAddress, LIVE.XIAO]);
-  const gate = await deploy(host, "DuelGate (ours)", ours("DuelGate"), [await cabs.getAddress(), MRPK, LIVE.CHO, zr.contractAddress, 600]);
-  await send("escrow pointed at the gate", () => cabs.setBoundAddresses(ethers.ZeroAddress, gate.target));
-  await send("host gives up control of the escrow (setup step 8): it stays tied to the gate", () => cabs.renounceOwnership(HOST));
-  await send("relay gets level 5", () => mail.connect(host).hu(relay.address, 5)); await send("gate gets level 5", () => mail.connect(host).hu(gate.target, 5));
+  const MK = await buildMarket({ host, relay, gateJson: GATE_LAND, solc: SOLC, timeout: 600, window: 120, tokens: [LIVE.AFF, LIVE.ERIS], send, deploy });
+  const MRPK = MK.MRPK, mail = new ethers.Contract(MRPK, art("pkminter.sol", "TT").abi, p), gate = MK.gate;
 
   console.log("\n== 2. three people and a farmer's three wallets join, get a starter pack and register ==");
   const chan = new ethers.Contract(LIVE.CHAN, ["function Yan(address) view returns (address)"], p);
@@ -82,7 +78,11 @@ function yul(file) { const out = execFileSync(SOLC, ["--strict-assembly", "--evm
   await refused("the host sets a step up of 250% (most is 200%)", () => hl.connect(host).setStep.staticCall(250, 80));
   await refused("the host sets a step down of 40% (least is 50%)", () => hl.connect(host).setStep.staticCall(125, 40));
   await refused("the host sets difficulty 4 (0 to 3)", () => hl.connect(host).setDifficulty.staticCall(4));
-  await refused("the host gives a run more time than a period", () => hl.connect(host).setRuns.staticCall(RUN_POINTS, RUNS_PER_PASS, PERIOD + 1));
+  await refused("the host gives a run more time than half a period", () => hl.connect(host).setRuns.staticCall(RUN_POINTS, RUNS_PER_PASS, PERIOD / 2 + 1));
+  await refused("Ann registers the hall on the gate", () => gate.connect(ann).setAddon.staticCall(4, hl.target));
+  await send("host registers the hall on the gate (add-on 4, once, for good)", () => gate.connect(host).setAddon(4, hl.target));
+  check((await gate.addon(4)) === hl.target, "the gate names this hall as its prize hall: the pages find it from the gate");
+  await refused("the host registers a second hall", () => gate.connect(host).setAddon.staticCall(4, ann.address));
   await send("price step: 25% up, 20% down (the defaults, set again to show it)", () => hl.connect(host).setStep(125, 80));
   await send("prize per period: 50 Fomalhaute", () => hl.connect(host).setBudget(LIVE.FOMAL, E(50)));
   await send("prize per period: 100 Fornax", () => hl.connect(host).setBudget(LIVE.FORNAX, E(100)));
@@ -110,9 +110,9 @@ function yul(file) { const out = execFileSync(SOLC, ["--strict-assembly", "--evm
     const idx = (await mail.connect(host).ho.staticCall(gate.target, 0)) - 1n;
     await send(`duel ${k}: relay accepts`, () => gate.connect(relay).open(id, idx), true);
     const ch = {};
-    for (const X of [A, B]) { const r = await send(`duel ${k}: ${X.name} moves`, () => new ethers.Contract(LIVE.CHEON, ["function Su(address)"], X.s).Su(LIVE.ROOM, { gasLimit: 10000000n }), true);
-      const tr = await p.send("debug_traceTransaction", [r.hash, { tracer: "callTracer" }]); ch[X.name] = ethers.AbiCoder.defaultAbiCoder().decode(["uint256", "uint256", "uint256"], tr.output)[0]; }
-    if (ch[A.name] === ch[B.name]) { // the desk's rule: a tie posts nothing, and both stakes go back after the refund window, with no cut
+    for (const X of [A, B]) { const r = await send(`duel ${k}: ${X.name} moves`, () => gate.connect(X.s).move(id, { gasLimit: 10000000n }), true); ch[X.name] = movedCharge(gate, r); }
+    if (ch[A.name] === ch[B.name]) { // a tie: the gate takes no result, and both stakes go back after the refund window, with no cut
+      await refused(`duel ${k}: the relay posts a tie as a win`, () => gate.connect(relay).post.staticCall(id, A.lau, PAY, "0x"));
       if (again >= 2) throw new Error("three ties in a row between the same two players");
       console.log(`       duel ${k}: a tie (both scored ${ch[A.name]}): the relay posts nothing; both stakes go back after the refund window. ${A.name} and ${B.name} play again`);
       ties.push({ id, k, A, B, token }); return duel(A, B, token, again + 1); }
@@ -289,6 +289,6 @@ function yul(file) { const out = execFileSync(SOLC, ["--strict-assembly", "--evm
   console.log(`checks: ${checks - failed} passed, ${failed} failed`);
   console.log("\n== gas ==");
   for (const [l, g] of gas.filter(([l]) => /PrizeHall|list |prize per period|price step|buys period|starts run|hands in|records duel|awards|claims period|closes period|takes back|difficulty/.test(l))) console.log(`  ${String(g).padStart(10)}  ${l}`);
-  if (OUT_JSON) fs.writeFileSync(OUT_JSON, JSON.stringify({ HALL: hl.target, GATE: gate.target, MRPK, HOST, relay: relay.address, players: Object.fromEntries(Object.values(P).map(X => [X.name, { wallet: X.s.address, lau: X.lau }])) }, null, 2));
+  if (OUT_JSON) fs.writeFileSync(OUT_JSON, JSON.stringify({ HALL: hl.target, GATE: gate.target, MRPK, HOST, WINDOW: MK.window, TIMEOUT: MK.timeout, relay: relay.address, players: Object.fromEntries(Object.values(P).map(X => [X.name, { wallet: X.s.address, lau: X.lau }])) }, null, 2));
   if (failed || blocked !== tried) process.exitCode = 1;
 })().catch(e => { console.error("STOPPED:", e.shortMessage || e.message); process.exitCode = 1; });

@@ -1,17 +1,21 @@
 // SAFETY TEST on a LOCAL COPY of PulseChain mainnet (anvil fork, chain id 31337). Nothing is sent to the real chain.
-//   usage: node test_escrow_paths.js GATE_ARTIFACT_JSON [OUT_LABEL]
-// GATE_ARTIFACT_JSON is solc --combined-json output holding DuelGate (the gate to test).
+//   usage: node test_escrow_paths.js GATE_ARTIFACT_JSON
+// GATE_ARTIFACT_JSON is solc --combined-json output holding DuelGate (gate v3, the gate to test). SOLC (env) is solc 0.8.21.
 // A market is built the way setup.html builds one (the dev's PKMinter, Z-Machine and CABSMarketMachine, unmodified, and our
 // DuelGate), from the host wallet (the user's own, impersonated locally). Then every way to reach the stakes without going
 // through the gate is tried:
+//   0. a stake before the host has given up the escrow (setup's last step) is refused by the gate
 //   1. an outsider calls the escrow's own refund before the refund window is over
 //   2. an outsider calls the escrow's own settle in the middle of a duel
 //   3. an outsider calls the escrow's own refund after the window, then the players ask the gate for their stakes
 //   4. the relay posts a result after an outsider refunded one stake directly
 //   5. a duel only one player staked in, refunded directly, then through the gate
 //   5b. the opponent tries to match a duel whose refund window is almost over
-//   6. the escrow's owner (the host) points the escrow at a contract that always says "release"
-//   7. the host gives up ownership of the escrow; nobody can point it anywhere after that
+//   6. once given up, nobody (the host included) can point the escrow anywhere or make a new owner
+//   6b. a second market where the host makes another wallet an owner first and then gives up its own: the gate's on-chain
+//       check (it only looks at the market creator) is fooled, the other owner can point the escrow away, and the play
+//       page, which lists every owner from the escrow's own OwnershipUpdate events, refuses the market
+//   7. a normal duel, moves through the gate: winner +180, relay +20
 const L = require("../scripts/lib.js"); const { ethers, fs, path, art, decErr } = L; const { execFileSync } = require("child_process");
 const p = L.p; p.pollingInterval = 250;
 const [GATE_JSON] = process.argv.slice(2); if (!GATE_JSON) throw new Error("usage: node test_escrow_paths.js GATE_ARTIFACT_JSON");
@@ -19,9 +23,11 @@ const ROOT = "/home/user/atropa_pulsechain", SOLC = process.env.SOLC;
 const HOST = "0x765414e37D836d3EFDe7613d2C576D063A8340BE";
 const LIVE = { CHEON: "0x3d23084cA3F40465553797b5138CFC456E61FB5D", SEI: "0x3dC54d46e030C42979f33C9992348a990acb6067",
   CHO: "0xB6be11F0A788014C1F68C92F8D6CcC1AbF78F2aB", XIAO: "0xB680F0cc810317933F234f67EB6A9E923407f05D", LAUF: "0xbA6CcD38992839aEE20D5bF9125b1d94190b091C",
-  AFF: "0x24F0154C1dCe548AdF15da2098Fdd8B8A3B8151D", ROOM: "0xb0Ba7D36B7F0505879179ecE7401F24eB653c6E1" };
+  AFF: "0x24F0154C1dCe548AdF15da2098Fdd8B8A3B8151D", ROOM: "0xb0Ba7D36B7F0505879179ecE7401F24eB653c6E1",
+  FOMAL: "0x7aE73C498A308247BE73688c09c96B3fd06dDB84", ERIS: "0xE843765114992e18061498aeD708537cE9d924FA" };
 const BASE = 1n << 128n, E = (n) => ethers.parseUnits(String(n), 18), fmt = (x) => ethers.formatUnits(x, 18);
-const STAKE = E(100), PAY = E(180), TIMEOUT = 100;
+const STAKE = E(100), PAY = E(180), TIMEOUT = 100, WINDOW = 20;   // gate v3 bounds: refund window 100..100000, move window >= 10 and window + 40 <= refund window
+const RPC = process.env.LOCAL_RPC || "http://127.0.0.1:8545"; const { buildMarket, movedCharge } = require("../scripts/market.js");
 const ALWAYS_RELEASE = "0x600a600c600039600a6000f3600160005260206000f3";   // a contract that answers 1 to every call
 const ERC = ["function balanceOf(address) view returns (uint256)", "function transfer(address,uint256) returns (bool)", "function approve(address,uint256) returns (bool)"];
 const err = (e) => e.reason || decErr(e.data || e.info?.error?.data || e.error?.data) || e.shortMessage || e.message;
@@ -41,18 +47,15 @@ function yul(file) { const out = execFileSync(SOLC, ["--strict-assembly", "--evm
   if ((await p.send("eth_chainId", [])) !== "0x7a69") throw new Error("refusing: not the local copy (chain id must be 31337)");
   console.log(`local copy of PulseChain mainnet, block ${await p.getBlockNumber()}; gate under test: ${path.basename(GATE_JSON)}\n`);
   await p.send("anvil_impersonateAccount", [HOST]); const host = new ethers.JsonRpcSigner(p, HOST);
-  const [ann, ben, relay, out] = await Promise.all([1, 2, 4, 6].map(i => p.getSigner(i)));
-  for (const s of [ann, ben, relay, out]) await p.send("anvil_setBalance", [s.address, "0x" + E(1000000).toString(16)]);   // gas money on the local copy only
+  const [ann, ben, relay, out, other] = await Promise.all([1, 2, 4, 6, 7].map(i => p.getSigner(i)));
+  for (const s of [ann, ben, relay, out, other]) await p.send("anvil_setBalance", [s.address, "0x" + E(1000000).toString(16)]);   // gas money on the local copy only
   const aff = new ethers.Contract(LIVE.AFF, ERC, p);
+  const sendQ = (label, fn) => send(label, fn, false);
 
-  console.log("== a market, built as setup.html builds it ==");
-  const PK = art("pkminter.sol", "PKMinter"); const pk = await deploy(host, "PKMinter(CHO)", PK, [LIVE.CHO]); const MRPK = await pk.MRPK();
-  const mail = new ethers.Contract(MRPK, art("pkminter.sol", "TT").abi, p);
-  const zr = await send("Z-Machine (zmachine.yul)", () => host.sendTransaction({ data: yul("zmachine.yul"), gasLimit: 15000000n }));
-  const CB = art("CABSMarketMachine.sol", "CABSMarketMachine"); const cabs = await deploy(host, "escrow (CABSMarketMachine)", CB, [ethers.ZeroAddress, ethers.ZeroAddress, LIVE.XIAO]);
-  const gate = await deploy(host, "DuelGate (ours)", fromJson(GATE_JSON, "DuelGate"), [cabs.target, MRPK, LIVE.CHO, zr.contractAddress, TIMEOUT]);
-  await send("escrow pointed at the gate", () => cabs.setBoundAddresses(ethers.ZeroAddress, gate.target));
-  await send("relay gets level 5", () => mail.connect(host).hu(relay.address, 5)); await send("gate gets level 5", () => mail.connect(host).hu(gate.target, 5));
+  const START = await p.getBlockNumber();   // every escrow below is made after this block
+  console.log("== a market, built as setup.html builds it (the escrow not given up yet) ==");
+  const MK = await buildMarket({ host, relay, gateJson: GATE_JSON, solc: SOLC, timeout: TIMEOUT, window: WINDOW, send: sendQ, deploy, renounce: false });
+  const gate = MK.gate, cabs = MK.cabs, MRPK = MK.MRPK, mail = new ethers.Contract(MRPK, art("pkminter.sol", "TT").abi, p);
   for (const [name, s] of [["Ann", ann], ["Ben", ben]]) {
     const lauf = new ethers.Contract(LIVE.LAUF, ["function New(string,string) returns (address)"], s); const lau = await lauf.New.staticCall(name, name.toUpperCase(), { gasLimit: 25000000n });
     await send(`${name}: LAU`, () => lauf.New(name, name.toUpperCase(), { gasLimit: 25000000n }), true);
@@ -60,10 +63,13 @@ function yul(file) { const out = execFileSync(SOLC, ["--strict-assembly", "--evm
     await send(`${name}: SEI.Start`, () => new ethers.Contract(LIVE.SEI, ["function Start(address,string,string)"], s).Start(lau, name + " YUE", name.toUpperCase(), { gasLimit: 15000000n }), true);
     await send(`${name}: registers (ha)`, () => mail.connect(s).ha(), true);
     await mined(await aff.connect(host).transfer(s.address, E(1000)));
+    for (const [t, v] of [[LIVE.ROOM, "0.02"], [LIVE.FOMAL, "5"], [LIVE.ERIS, "1"]]) await mined(await new ethers.Contract(t, ERC, host).transfer(lau, E(v)));   // a move's Charge comes from what the LAU holds
   }
-  console.log("[ok]   Ann and Ben: LAU, YUE, registered, 1,000 AFF each (local copy only)");
+  console.log("[ok]   Ann and Ben: LAU, YUE, registered, 1,000 AFF each, and a starter pack in the LAU so a move scores a Charge (local copy only)");
   const trade = async (t) => { const r = await cabs.activeTrades(t); return { amount: r.amount, active: r.active, lock: r.lockBlock }; };
-  let promiseIdx = 0n;
+  // the play page's check, the same steps as escrowOwners() in duel-common.js: everyone ever named in the escrow's OwnershipUpdate events who is still an owner
+  async function owners(c) { const logs = await p.getLogs({ address: c.target, topics: [c.interface.getEvent("OwnershipUpdate").topicHash], fromBlock: START, toBlock: "latest" });
+    const seen = new Set(logs.map(l => ethers.getAddress("0x" + l.topics[1].slice(26)))); const now = []; for (const o of seen) if (await c["owner(address)"](o)) now.push(o); return now; }
   async function duel(n, opts = {}) {
     const id = BASE + BigInt(n);
     await send(`duel ${n}: Ann stakes 100 AFF`, async () => { await mined(await aff.connect(ann).approve(gate.target, STAKE)); return gate.connect(ann).stake(id, ben.address, LIVE.AFF, STAKE); }, true);
@@ -72,10 +78,18 @@ function yul(file) { const out = execFileSync(SOLC, ["--strict-assembly", "--evm
     if (opts.open === false) return id;
     await mined(await mail.connect(host).ho(gate.target, PAY)); const idx = (await mail.connect(host).ho.staticCall(gate.target, 0)) - 1n;
     await send(`duel ${n}: host promises 180, relay accepts`, () => gate.connect(relay).open(id, idx), true);
+    if (opts.moves) { const ch = {}; for (const [nm, s] of [["Ann", ann], ["Ben", ben]]) ch[nm] = movedCharge(gate, await send(`duel ${n}: ${nm} moves (through the gate)`, () => gate.connect(s).move(id, { gasLimit: 10000000n }), true)); return { id, ch }; }
     return id;
   }
   const bal = async () => ({ ann: await aff.balanceOf(ann.address), ben: await aff.balanceOf(ben.address), gate: await aff.balanceOf(gate.target), cabs: await aff.balanceOf(cabs.target), out: await aff.balanceOf(out.address) });
   const mine = async (n) => p.send("anvil_mine", ["0x" + n.toString(16)]);
+
+  console.log("\n== 0. a stake before the host has given up the escrow ==");
+  check(!(await gate.escrowTied()), "the gate sees that the market creator still owns the escrow");
+  const r0 = await tryIt(async () => { await mined(await aff.connect(ann).approve(gate.target, STAKE)); return mined(await gate.connect(ann).stake(BASE + 99n, ben.address, LIVE.AFF, STAKE)); });
+  check(r0 !== null && /not tied/.test(r0), `the stake is refused, so no money goes in while the host could still point the escrow away -> ${r0}`);
+  await send("host gives up the escrow (setup's last step: renounceOwnership(host))", () => cabs.connect(host).renounceOwnership(HOST));
+  check((await gate.escrowTied()) && (await owners(cabs)).length === 0, "now the gate sees the escrow as tied for good, and the escrow's own events show no owner left");
 
   console.log("\n== 1. an outsider calls the escrow's own refund before the window is over ==");
   const d1 = await duel(1); const D1 = await gate.duels(d1);
@@ -95,14 +109,15 @@ function yul(file) { const out = execFileSync(SOLC, ["--strict-assembly", "--evm
   console.log(`       the escrow allowed it: ${r3a === null && r3b === null ? "yes" : "no (" + (r3a || r3b) + ")"}; where the 200 AFF went: gate +${fmt(a3.gate - b3.gate)}, Ann +${fmt(a3.ann - b3.ann)}, Ben +${fmt(a3.ben - b3.ben)}, outsider +${fmt(a3.out - b3.out)}`);
   const g3 = await tryIt(async () => mined(await gate.connect(ann).refund(d1)));
   const a3b = await bal();
-  check(g3 === null && a3b.ann - a3.ann === STAKE && a3b.ben - a3.ben === STAKE && a3b.gate === b3.gate, g3 === null ? `the players get their stakes back through the gate's refund all the same (Ann +${fmt(a3b.ann - a3.ann)}, Ben +${fmt(a3b.ben - a3.ben)})` : `STAKES STUCK: the gate's refund now fails (${g3}) and 200 AFF sit in the gate with no way out`);
+  check(g3 === null && a3b.ann - a3.ann === STAKE && a3b.ben - a3.ben === STAKE && a3b.gate === b3.gate, g3 === null ? `the players get their stakes back through the gate's refund all the same (Ann +${fmt(a3b.ann - a3.ann)}, Ben +${fmt(a3b.ben - a3.ben)})` : `STAKES STUCK: the gate's refund now fails (${g3}) and 200 AFF sit in the gate`);
 
   console.log("\n== 4. the relay posts a result after an outsider refunded one stake directly ==");
-  const d4 = await duel(4); const D4 = await gate.duels(d4); await mine(TIMEOUT + 1);
+  const { id: d4, ch: c4 } = await duel(4, { moves: true }); const D4 = await gate.duels(d4); await mine(TIMEOUT + 1);
   await mined(await cabs.connect(out).refundEscrow(D4.tradeA));
-  const lauA = (await gate.duels(d4)).lauA;
-  const r4 = await tryIt(async () => mined(await gate.connect(relay).post(d4, lauA, PAY, ethers.toUtf8Bytes('{"game":"duel"}'))));
-  check(r4 !== null, `the late result is refused -> ${r4}`);
+  const w4 = c4.Ann === c4.Ben ? null : c4.Ann > c4.Ben ? D4.lauA : D4.lauB;
+  const r4 = await tryIt(() => gate.connect(relay).post.staticCall(d4, w4 || D4.lauA, PAY, ethers.toUtf8Bytes('{"game":"duel"}'), { gasLimit: 3000000n }));
+  const r4b = await tryIt(async () => mined(await gate.connect(relay).post(d4, w4 || D4.lauA, PAY, ethers.toUtf8Bytes('{"game":"duel"}'), { gasLimit: 3000000n })));
+  check(w4 !== null && r4 !== null && r4b !== null && /not active/.test(r4), `the late result is refused by the escrow, the stake it would pay from having already left -> ${r4}`);
   const b4 = await bal(); const g4 = await tryIt(async () => mined(await gate.connect(ben).refund(d4))); const a4 = await bal();
   check(g4 === null && a4.ann - b4.ann === STAKE && a4.ben - b4.ben === STAKE, g4 === null ? "both players get their stakes back through the gate (one came back from the gate, one from the escrow)" : `STAKES STUCK: the gate's refund fails (${g4})`);
 
@@ -117,30 +132,38 @@ function yul(file) { const out = execFileSync(SOLC, ["--strict-assembly", "--evm
   const j8 = await tryIt(async () => { await mined(await aff.connect(ben).approve(gate.target, STAKE)); return mined(await gate.connect(ben).join(d8)); });
   check(j8 !== null, j8 !== null ? `refused, so Ben's stake is not locked up in a duel that can no longer be played -> ${j8}` : "Ben's stake went into a duel that can no longer be accepted, and stays locked until his own refund window ends");
 
-  console.log("\n== 6. the escrow's owner (the host) points the escrow somewhere else ==");
-  const d6 = await duel(6); const D6 = await gate.duels(d6);
-  const o6 = await tryIt(async () => mined(await cabs.connect(out).setBoundAddresses(ethers.ZeroAddress, out.address)));
-  check(o6 !== null, `an outsider cannot point the escrow anywhere -> ${o6}`);
-  const fake = (await send("host deploys a contract that always says 'release' (to show what the escrow's owner could do)", () => host.sendTransaction({ data: ALWAYS_RELEASE }))).contractAddress;
-  await send("host points the escrow at it", () => cabs.connect(host).setBoundAddresses(ethers.ZeroAddress, fake));
-  const b6 = await bal(); await mined(await cabs.connect(out).evaluateAndSettle(D6.tradeA)); await mined(await cabs.connect(out).evaluateAndSettle(D6.tradeB)); const a6 = await bal();
-  console.log(`       an outsider then settles both stakes: gate +${fmt(a6.gate - b6.gate)}, outsider +${fmt(a6.out - b6.out)} (the escrow's 10% goes to whoever sends the settle)`);
-  check(a6.out - b6.out === E(20), "so whoever owns the escrow can break any open duel: the escrow's owner has to be trusted, or give the ownership up");
-  await send("host points the escrow back at the gate", () => cabs.connect(host).setBoundAddresses(ethers.ZeroAddress, gate.target));
-  const b6b = await bal(); const g6 = await tryIt(async () => mined(await gate.connect(ann).refund(d6))); const a6b = await bal();
-  console.log(`       the gate's refund of that duel: ${g6 === null ? "Ann +" + fmt(a6b.ann - b6b.ann) + ", Ben +" + fmt(a6b.ben - b6b.ben) + " (180 came back to the gate, the other 20 went to whoever sent the settle)" : "fails (" + g6 + "); 180 AFF stay in the gate"}`);
+  console.log("\n== 6. once given up, nobody can point the escrow anywhere ==");
+  const fake = (await send("host deploys a contract that always says 'release' (to show what an escrow owner could do)", () => host.sendTransaction({ data: ALWAYS_RELEASE }))).contractAddress;
+  const o6a = await tryIt(async () => mined(await cabs.connect(host).setBoundAddresses(ethers.ZeroAddress, fake)));
+  const o6b = await tryIt(async () => mined(await cabs.connect(out).setBoundAddresses(ethers.ZeroAddress, fake)));
+  const o6c = await tryIt(async () => mined(await cabs.connect(host).addOwner(out.address)));
+  check(o6a !== null && o6b !== null && o6c !== null && (await cabs.zmachineAddress()).toLowerCase() === gate.target.toLowerCase(), `the host cannot (${String(o6a).slice(0, 40)}), an outsider cannot, and the host cannot make a new owner either (${String(o6c).slice(0, 40)})`);
 
-  console.log("\n== 7. the host gives up ownership of the escrow ==");
-  await send("host renounces the escrow (renounceOwnership(host))", () => cabs.connect(host).renounceOwnership(HOST));
-  const o7a = await tryIt(async () => mined(await cabs.connect(host).setBoundAddresses(ethers.ZeroAddress, fake)));
-  const o7b = await tryIt(async () => mined(await cabs.connect(out).setBoundAddresses(ethers.ZeroAddress, fake)));
-  check(o7a !== null && o7b !== null && (await cabs.zmachineAddress()).toLowerCase() === gate.target.toLowerCase(), `after that nobody can point the escrow anywhere (host -> ${o7a}; outsider -> ${o7b})`);
-  const d7 = await duel(7); const D7 = await gate.duels(d7);
-  const ch = {}; for (const [n, s] of [["Ann", ann], ["Ben", ben]]) { const rc = await send(`duel 7: ${n} moves (CHEON.Su)`, () => new ethers.Contract(LIVE.CHEON, ["function Su(address)"], s).Su(LIVE.ROOM, { gasLimit: 10000000n }), true); ch[n] = rc.blockNumber; }
-  const b7 = await bal(); const rp = await (await p.getSigner(4)).getAddress(); const relayBefore = await aff.balanceOf(rp);
-  await send("duel 7: the relay posts Ann as the winner", () => gate.connect(relay).post(d7, D7.lauA, PAY, ethers.toUtf8Bytes('{"game":"duel","outcome":"win"}'), { gasLimit: 3000000n }));
+  console.log("\n== 6b. a second market: the host makes another wallet an owner of the escrow, then gives up its own ownership ==");
+  const MB = await buildMarket({ host, relay, gateJson: GATE_JSON, solc: SOLC, timeout: TIMEOUT, window: WINDOW, send: async (l, fn) => mined(await fn()), deploy: async (s, l, c, a) => { const ct = await new ethers.ContractFactory(c.abi, c.bin, s).deploy(...a, { gasLimit: 30000000n }); await mined(ct.deploymentTransaction()); return ct; }, renounce: false });
+  await send("market 2: host adds another wallet as an owner of its escrow", () => MB.cabs.connect(host).addOwner(other.address));
+  await send("market 2: host renounces its own ownership", () => MB.cabs.connect(host).renounceOwnership(HOST));
+  const left = await owners(MB.cabs);
+  check((await MB.gate.escrowTied()) && left.length === 1 && left[0] === other.address, `the gate's own check says "tied" (it can only ask about the market creator), but the escrow's events show an owner left: ${left.join(", ")}`);
+  await send("market 2: that other owner points the escrow at the 'always release' contract", () => MB.cabs.connect(other).setBoundAddresses(ethers.ZeroAddress, fake));
+  check((await MB.cabs.zmachineAddress()) === fake && !(await MB.gate.escrowTied()), "so the other owner could break any duel there: the gate's check now fails, but only after the fact");
+  await send("market 2: and points it back, so the gate's check passes again", () => MB.cabs.connect(other).setBoundAddresses(ethers.ZeroAddress, MB.gate.target));
+  { const { chromium } = require("playwright"); const browser = await chromium.launch(); const page = await browser.newPage(); const rpcCall = async (method, params) => (await fetch(RPC, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ jsonrpc: "2.0", id: 1, method, params }) })).json();
+    await page.exposeFunction("__rpc", rpcCall);
+    await page.addInitScript((acct) => { window.ethereum = { isRehearsal: true, on() {}, removeListener() {}, request: async ({ method, params }) => { if (method === "eth_requestAccounts" || method === "eth_accounts") return [acct]; const r = await window.__rpc(method, params || []); if (r.error) { const e = new Error(r.error.message); e.code = r.error.code; throw e; } return r.result; } }; }, ann.address);
+    await page.goto("file://" + path.resolve(__dirname, "../mainnet-setup/play.html") + "?rehearsal=1&rpc=" + encodeURIComponent(RPC) + "&gate=" + MB.gate.target);
+    await page.click("#connect"); await page.waitForSelector("#pre.ok, #pre.bad", { timeout: 180000 }); const t = await page.textContent("#pre"), cls = await page.getAttribute("#pre", "class");
+    check(cls.includes("bad") && t.includes("still has an owner") && t.includes(other.address), `the play page refuses market 2: "${t.slice(0, 200)}"`);
+    await page.goto("file://" + path.resolve(__dirname, "../mainnet-setup/play.html") + "?rehearsal=1&rpc=" + encodeURIComponent(RPC) + "&gate=" + gate.target);
+    await page.click("#connect"); await page.waitForSelector("#pre.ok, #pre.bad", { timeout: 180000 }); const t1 = await page.textContent("#pre");
+    check((await page.getAttribute("#pre", "class")).includes("ok"), `and accepts market 1, whose escrow has no owner: "${t1.slice(0, 120)}"`); await browser.close(); }
+
+  console.log("\n== 7. a normal duel on market 1, moves through the gate ==");
+  let D7, c7, d7; for (let n = 7; ; n += 100) { ({ id: d7, ch: c7 } = await duel(n, { moves: true })); D7 = await gate.duels(d7); if (c7.Ann !== c7.Ben) break; console.log(`       duel ${n} tied (${c7.Ann}): the gate takes no result; playing another`); if (n > 400) throw new Error("ties every time"); }
+  const W7 = c7.Ann > c7.Ben ? "ann" : "ben"; const b7 = await bal(); const relayBefore = await aff.balanceOf(relay.address);
+  await send(`duel ${d7 - BASE}: the relay posts ${W7 === "ann" ? "Ann" : "Ben"} as the winner (Charge ${c7.Ann} vs ${c7.Ben})`, () => gate.connect(relay).post(d7, W7 === "ann" ? D7.lauA : D7.lauB, PAY, ethers.toUtf8Bytes('{"game":"duel","outcome":"win"}'), { gasLimit: 3000000n }));
   const a7 = await bal();
-  check(a7.ann - b7.ann === PAY && (await aff.balanceOf(rp)) - relayBefore === E(20), "duels still pay as before with the escrow given up: winner +180, relay's wallet +20");
+  check(a7[W7] - b7[W7] === PAY && (await aff.balanceOf(relay.address)) - relayBefore === E(20), "duels pay as before with the escrow given up: winner +180, relay's wallet +20");
 
   console.log(`\nchecks: ${checks - failed} passed, ${failed} failed`);
   if (failed) process.exitCode = 1;

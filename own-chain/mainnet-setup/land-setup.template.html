@@ -152,7 +152,7 @@ const STEPS = [
       if (!eq(await d.c.Gate(), M.gate) || !eq(await d.c.Room(), M.room) || !eq(await d.c.World(), S.world)) throw new Error("LandDeeds at " + d.a + " is not tied to your gate, room and World.");
       S.deeds = d.a; return "LandDeeds " + d.a + ". Tx " + d.rc.hash; } },
   { id: "regDeeds", title: "Register LandDeeds on your gate (once, for good)", gas: GAS.reg, run: async () => {
-      const h = await register(LAND, S.deeds, "land"); return "Players' pages now find your land through the gate. " + h; } },
+      const h = await register(LAND, S.deeds, "land"); S.regDeeds = true; return "Players' pages now find your land through the gate. " + h; } },
 ];
 // Registers an add-on on the gate. The gate takes one of each kind, for good.
 async function register(kind, a, what) {

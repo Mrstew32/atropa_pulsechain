@@ -1,12 +1,13 @@
 // One market with everything on at once, through the pages, in headless Chromium, against a LOCAL COPY of mainnet (anvil
 // fork, chain 31337). Nothing reaches the real chain. Run it after rehearse_land_duel.js, rehearse_land_rent.js and
-// rehearse_power.js have run on the SAME copy (so one gate has LandDeeds, LandRent and PowerLog); this adds a prize hall
-// for that gate and then plays one duel that uses all of it:
-//  - the relay desk, opened with one link that names the land, rent, power-up and hall contracts, reads all four panels
-//    and gives ONE players' link (gate, window, land, rent, power) and the arcade link;
-//  - the players open the play page with exactly that link: the land card, the rent line and the power-up card show;
-//  - a challenger puts the square at stake against its holder; both seal a power-up; both move; both open; the relay desk
-//    decides on Charge times (1 + boost) and posts; the winner claims the deed;
+// rehearse_power.js have run on the SAME copy (so one gate (v3) has LandDeeds, LandRent and PowerLog registered on it as
+// add-ons 2, 3 and 1); this adds a prize hall for that gate, registers it (add-on 4), and then plays one duel that uses all of it:
+//  - the relay desk, given only the gate, reads all four add-ons from it, shows all four panels, and gives ONE players' link
+//    (only the gate) and the arcade link (only the gate);
+//  - the players open the play page with exactly that link: the land card, the rent line and the power-up card show, and the
+//    market's fixed rules (room, move window, add-ons) come from the gate;
+//  - a challenger names the square's holder; the holder puts the square on the duel and matches; both seal a power-up; both
+//    move through the gate; both open; the relay desk decides on Charge times (1 + boost) and posts; the winner claims the deed;
 //  - the next rent day the deed holder collects that day's rent on the play page;
 //  - the next hall day the desk records the duel for the prize hall: both players held a pass, so both get points;
 //  - the money check: AFF moved only as 180 to the winner and 20 to the host; PowerLog holds no token; LandRent and the hall
@@ -26,7 +27,7 @@ const shim = (acct) => { window.ethereum = { isRehearsal: true, on() {}, removeL
 const head = async () => Number((await rpc("eth_blockNumber", [])).result);
 const mine = async (n) => { if (n > 0) await rpc("anvil_mine", ["0x" + n.toString(16)]); };
 const E = (n) => ethers.parseUnits(String(n), 18), F = (x) => ethers.formatUnits(x, 18);
-const WINDOW = 40, HALL_PERIOD = 600; let fails = 0, passes = 0; const check = (ok, t) => { ok ? passes++ : fails++; console.log(`${ok ? "[PASS]" : "[FAIL]"} ${t}`); };
+const WINDOW = Number(M.WINDOW), HALL_PERIOD = 600; const { movedCharge } = require("../scripts/market.js"); let fails = 0, passes = 0; const check = (ok, t) => { ok ? passes++ : fails++; console.log(`${ok ? "[PASS]" : "[FAIL]"} ${t}`); };
 const idle = (page) => page.waitForFunction(() => typeof busy !== "undefined" && !busy && !acting, null, { timeout: 240000 });
 const panelsIdle = (page) => page.waitForFunction(() => !powerBusy && !rentBusy && !landBusy && !hallBusy && ![...document.querySelectorAll("#powerSum, #rentSum, #landSum, #hallSum")].some(e => /^Reading/.test(e.textContent)), null, { timeout: 240000 });
 async function refresh(page) { await idle(page); const n = await page.evaluate(() => loads); await page.click("#refresh"); await page.waitForFunction((n) => loads > n && !busy, n, { timeout: 240000 }); if ((await page.getAttribute("#load", "class")) !== "ok") throw new Error("page could not read the chain: " + (await page.textContent("#load"))); }
@@ -49,10 +50,11 @@ function hallArtifact() { const out = execFileSync(SOLC, ["--optimize", "--optim
   const erc = (a) => new ethers.Contract(a, ERC, p); const aff = erc(AFF);
   const pl = new ethers.Contract(M.POWER, artifact("PowerLog").abi, p), rent = new ethers.Contract(M.RENT, artifact("LandRent").abi, p);
   const deeds = new ethers.Contract(M.LANDDEEDS, ["function holder(int256,int256) view returns (address)", "function onDuel(uint256) view returns (int256 lat, int256 lon, address holderThen, uint8 status)"], p);
-  const gate = new ethers.Contract(M.GATE, ["function duels(uint256) view returns (address a, address b, address token, uint256 stake, uint256 tradeA, uint256 tradeB, uint256 lockA, uint256 pay, address lauA, address lauB, uint8 state, address winner)"], p);
+  const gate = new ethers.Contract(M.GATE, ["function duels(uint256) view returns (address a, address b, address token, uint256 stake, uint256 tradeA, uint256 tradeB, uint256 lockA, uint256 pay, address lauA, address lauB, uint8 state, address winner)",
+    "function addon(uint8) view returns (address)", "function setAddon(uint8,address)", "function moves(uint256,address) view returns (uint64 blockNumber, uint256 charge)", "event Moved(uint256 indexed duelId, address indexed player, uint256 charge, uint256 hypobar, uint256 epibar)"], p);
   const tt = new ethers.Contract(M.MRPK, ["function ho(address,uint256) returns (uint256)"], p);
   const BASE = 1n << 128n, idOf = (n) => BASE + BigInt(n);
-  const truth = async (hash) => ethers.AbiCoder.defaultAbiCoder().decode(["uint256", "uint256", "uint256"], (await p.send("debug_traceTransaction", [hash, { tracer: "callTracer" }])).output)[0];
+  const truth = async (hash) => movedCharge(gate, await p.getTransactionReceipt(hash));   // the Charge the gate recorded for the move
   const send = async (label, fn) => { const r = await (await fn()).wait(); console.log(`       ${label} (gas ${r.gasUsed})`); return r; };
 
   console.log(`local copy at block ${await head()}; one gate ${M.GATE} with LandDeeds ${M.LANDDEEDS}, LandRent ${M.RENT} and PowerLog ${M.POWER}\n`);
@@ -61,6 +63,8 @@ function hallArtifact() { const out = execFileSync(SOLC, ["--optimize", "--optim
   const H = hallArtifact(); const hf = new ethers.ContractFactory(H.abi, H.bin, host);
   const hd = await hf.deploy(M.GATE, AFF, HALL_PERIOD, E(100), 3, 100, { gasLimit: 30000000n }); await hd.waitForDeployment(); const HALL = await hd.getAddress(); const hall = new ethers.Contract(HALL, H.abi, p);
   console.log(`       PrizeHall for the same gate at ${HALL}: a day is ${HALL_PERIOD} blocks here, points in AFF`);
+  await send("the host registers the hall on the gate (add-on 4)", () => gate.connect(host).setAddon(4, HALL));
+  { const a = []; for (const k of [1, 2, 3, 4]) a.push(await gate.addon(k)); check(a[0] === M.POWER && a[1] === M.LANDDEEDS && a[2] === M.RENT && a[3] === HALL, `the gate names all four add-ons: power-ups ${a[0]}, land ${a[1]}, rent ${a[2]}, hall ${a[3]}`); }
   await send("hall: Eris is the pass token, at 1", () => hall.connect(host).listEntry(TOK.Eris, E(1)));
   await send("hall: the prize is 20 Fomalhaute a day", () => hall.connect(host).setBudget(TOK.Fomalhaute, E(20)));
   await send("hall: the host sends 60 Fomalhaute in", () => erc(TOK.Fomalhaute).connect(host).transfer(HALL, E(60)));
@@ -75,18 +79,18 @@ function hallArtifact() { const out = execFileSync(SOLC, ["--optimize", "--optim
     await page.exposeFunction("__rpc", rpc); await page.addInitScript(shim, acct); await page.goto(DIR + file + query); return page; };
   const connect = async (page) => { await page.click("#connect"); await page.waitForSelector("#pre.ok, #pre.bad", { timeout: 120000 }); await idle(page); return page.textContent("#pre"); };
   const RQ = "?rehearsal=1&rpc=" + encodeURIComponent(RPC);
-  const deskQ = RQ + "&land=" + M.LANDDEEDS + "&rent=" + M.RENT + "&power=" + M.POWER + "&hall=" + HALL;
 
-  console.log("\n== B. the relay desk with everything in one link ==");
-  const desk = async (acct, shot) => { const R = await open("relay.html", acct, deskQ, shot); await R.fill("#gate", M.GATE); await R.fill("#window", String(WINDOW)); const pre = await connect(R); await panelsIdle(R); return { R, pre }; };
+  console.log("\n== B. the relay desk, given only the gate ==");
+  const desk = async (acct, shot) => { const R = await open("relay.html", acct, RQ, shot); await R.fill("#gate", M.GATE); const pre = await connect(R); await panelsIdle(R); return { R, pre }; };
   const { R: RH } = await desk(M.HOST, true);
-  const want = "play.html?gate=" + M.GATE + "&window=" + WINDOW + "&land=" + ethers.getAddress(M.LANDDEEDS) + "&rent=" + ethers.getAddress(M.RENT) + "&power=" + ethers.getAddress(M.POWER);
+  const want = "play.html?gate=" + M.GATE;
   const plink = await text(RH, "#plink"), alink = await text(RH, "#alink");
   console.log("       players' link: " + plink); console.log("       arcade link:   " + alink);
-  check(plink === want, "the desk gives ONE players' link with the gate, the move window, the land, the rent and the power-ups");
-  check(alink === "calm.html?hall=" + HALL && !(await RH.isHidden("#alinkBox")), "the desk gives the arcade link for the hall");
+  check(plink === want, "the desk gives ONE players' link, and it carries only the gate: everything else is read from the gate");
+  check(alink === "calm.html?gate=" + M.GATE && !(await RH.isHidden("#alinkBox")), "the desk gives the arcade link, also only the gate");
+  { const f = await text(RH, "#marketFacts"); check(f.includes("power-ups " + M.POWER) && f.includes("land " + M.LANDDEEDS) && f.includes("rent " + M.RENT) && f.includes("prize hall " + HALL), `the desk lists the four add-ons it read from the gate: "${f.slice(0, 260)}"`); }
   { const cls = await RH.evaluate(() => ["#powerSum", "#rentSum", "#landSum", "#hallSum"].map(s => s + ":" + document.querySelector(s).className + ":" + document.querySelector(s).textContent.slice(0, 60)));
-    check(cls.every(c => !/:st bad:/.test(c)), "all four panels (power-ups, rent, land pay-outs, prize hall) read themselves from the link, with no error: " + cls.map(c => c.split(":")[0] + " ok").join(", "));
+    check(cls.every(c => !/:st bad:/.test(c)), "all four panels (power-ups, rent, land pay-outs, prize hall) read themselves from the gate, with no error: " + cls.map(c => c.split(":")[0] + " ok").join(", "));
     check(await RH.isHidden("#landMismatch"), "the land panel and the rent contract name the same land"); }
   await RH.waitForTimeout(500); await RH.screenshot({ path: path.join(__dirname, "desk_everything.png"), fullPage: true }); await RH.context().close();
   const { R } = await desk(M.RELAY);
@@ -96,8 +100,9 @@ function hallArtifact() { const out = execFileSync(SOLC, ["--optimize", "--optim
   const PQ = RQ + "&" + want.split("?")[1];
   const PG = {}; for (const k of Object.keys(W)) { PG[k] = await open("play.html", W[k], PQ, k === "Ann"); await connect(PG[k]); }
   for (const k of Object.keys(W)) { const pg = PG[k];
-    check(!(await pg.isHidden("#landCard")) && (await text(pg, "#rentLine")) && !(await pg.isHidden("#boostCard")) && (await pg.inputValue("#window")) === String(WINDOW),
-      `${k}'s page shows the land card, the rent line and the power-up card, with the desk's move window (${WINDOW})`); }
+    const f = await text(pg, "#marketFacts");
+    check(!(await pg.isHidden("#landCard")) && (await text(pg, "#rentLine")) && !(await pg.isHidden("#boostCard")) && f.includes("Moves within " + WINDOW + " blocks") && f.includes("Land: " + M.LANDDEEDS) && f.includes("Rent: " + M.RENT) && f.includes("Power-ups: " + M.POWER),
+      `${k}'s page shows the land card, the rent line and the power-up card, and the gate's fixed rules (move window ${WINDOW})`); }
   // passes for today's hall day, bought the way the arcade page does it (enter with the price as the most to pay)
   let erisPaid = 0n; for (const k of Object.keys(W)) { const s = await p.getSigner(W[k]); const price = await hall.priceNow(0); erisPaid += price; await (await erc(TOK.Eris).connect(s).approve(HALL, price)).wait(); await send(`${k} buys today's hall pass for ${F(price)} Eris`, () => hall.connect(s).enter(0, price)); }
 
@@ -107,9 +112,11 @@ function hallArtifact() { const out = execFileSync(SOLC, ["--optimize", "--optim
   const Xn = Object.keys(W).filter(k => k !== Hn)[0]; const PX = PG[Xn], PH = PG[Hn];
   console.log(`       ${Hn} holds the square; ${Xn} challenges for it`);
   const before = {}; for (const a of [W[Xn], W[Hn], M.HOST, M.RELAY, M.CABS, M.GATE]) before[a] = await aff.balanceOf(a);
-  await PX.fill("#opp", W[Hn]); await PX.fill("#stake", "100"); await PX.check("#withLand"); await press(PX, "#start"); const n = started(await text(PX, "#st-start")); const id = idOf(n);
-  { const o = await deeds.onDuel(id); check(!!n && Number(o.status) === 1 && o.holderThen.toLowerCase() === holderW.toLowerCase(), `${Xn} starts duel ${n} with the square at stake (LandDeeds: waiting, holder then ${Hn})`); }
-  await refresh(PH); await press(PH, "#join-" + n); await (await tt.connect(host).ho(M.GATE, E(180))).wait(); await refresh(R); await press(R, "#accept-" + n);
+  await PX.fill("#opp", W[Hn]); await PX.fill("#stake", "100"); await PX.uncheck("#withLand"); await press(PX, "#start"); const n = started(await text(PX, "#st-start")); const id = idOf(n);
+  await refresh(PH); check(await has(PH, "#putland-" + n), `${Xn} starts duel ${n} against the holder; ${Hn}'s page offers to put the square on it`);
+  await press(PH, "#putland-" + n);
+  { const o = await deeds.onDuel(id); check(!!n && Number(o.status) === 1 && o.holderThen.toLowerCase() === holderW.toLowerCase(), `${Hn} puts the square on duel ${n} (LandDeeds: waiting, holder then ${Hn})`); }
+  await press(PH, "#join-" + n); await (await tt.connect(host).ho(M.GATE, E(180))).wait(); await refresh(R); await press(R, "#accept-" + n);
   for (const pg of [PX, PH]) await refresh(pg);
   const amtX = (await pl.free(W[Xn], TOK.Fornax)) >= E(5) ? E(5) : await pl.free(W[Xn], TOK.Fornax), amtH = (await pl.free(W[Hn], TOK.Tethys)) >= E(3) ? E(3) : await pl.free(W[Hn], TOK.Tethys);
   if (amtX > 0n) { await PX.selectOption("#ptok-" + n, TOK.Fornax); await PX.fill("#pamt-" + n, F(amtX)); } else await PX.selectOption("#ptok-" + n, "");
@@ -119,7 +126,9 @@ function hallArtifact() { const out = execFileSync(SOLC, ["--optimize", "--optim
   check((await pl.seals(id, W[Xn])).hash !== ethers.ZeroHash && (await pl.seals(id, W[Hn])).hash !== ethers.ZeroHash, `both sealed: ${Xn} ${F(amtX)} Fornax, ${Hn} ${F(amtH)} Tethys (only fingerprints on chain)`);
   await press(PX, "#move-" + n); const mvX = await p.getTransactionReceipt(txOf(await text(PX, "#st-" + n)));
   await refresh(PH); await press(PH, "#move-" + n); const mvH = await p.getTransactionReceipt(txOf(await text(PH, "#st-" + n)));
-  await refresh(R); check((await R.getAttribute("#d-" + n, "data-decision")) === "revealing", "both moved: the desk waits for the seals to be opened");
+  { await refresh(R); const cap = await pl.Cap(), cx = (await gate.moves(id, W[Xn])).charge, ch = (await gate.moves(id, W[Hn])).charge;
+    const want = cx * 10000n > ch * (10000n + cap) || ch * 10000n > cx * (10000n + cap) ? "win" : "revealing";   // the relay's rule: a closed seal counts as anything up to the cap
+    check((await R.getAttribute("#d-" + n, "data-decision")) === want, want === "revealing" ? "both moved: the desk waits for the seals to be opened" : `both moved: Charge ${cx} vs ${ch} is too far apart for any power-up up to +${Number(cap) / 100}% to turn, so the desk can decide without waiting`); }
   await refresh(PX); await press(PX, "#open-" + n); await refresh(PH); await press(PH, "#open-" + n);
   const sX = await pl.seals(id, W[Xn]), sH = await pl.seals(id, W[Hn]);
   if (sX.counted && amtX > 0n) { const [amt] = await pl.cooling(W[Xn], TOK.Fornax); await refresh(PX);

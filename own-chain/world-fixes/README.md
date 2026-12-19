@@ -122,8 +122,8 @@ duels still in the escrow).
 
 ### The play page
 
-`../mainnet-setup/play.html` shows a land card when the host's link has `&land=<LandDeeds address>`. The page checks
-that the land contract belongs to the same gate and room. The card shows the deed holder, the square's Bun, your Buzz,
+`../mainnet-setup/play.html` shows a land card when the market has LandDeeds registered on its gate (gate v3: the link
+carries only the gate). The page checks that the land contract belongs to the same gate and room. The card shows the deed holder, the square's Bun, your Buzz,
 and your VITUS and H2O in the YUE and in the wallet. Its buttons claim the square on World directly, try WAR.Faa for
 H2O, and take VITUS or H2O out of the YUE. Start a duel has a box to put the square on it. Each duel shows whether land
 is on it, and the winner gets a Claim the land button.
@@ -133,7 +133,7 @@ after a replay of the rehearsal ([`rehearse_land_duel.replay.out.txt`](rehearse_
 28,341,245; in that run the holder won the second duel, so no claim came back void). Rerun on the game look after a
 later replay (block 28,341,943): World refused both the winner's claim and one direct claim on those blocks, and the
 test checks that the page says so and that nothing else changed; the direct claim then went through after one more
-move in the room. Output: [`test_land_page.out.txt`](test_land_page.out.txt), 22 passed, 0 failed. Screenshot:
+move in the room. Output: [`test_land_page.out.txt`](test_land_page.out.txt), 26 passed, 0 failed (gate v3). Screenshot:
 [`land_page.png`](land_page.png).
 
 ```bash
@@ -145,7 +145,7 @@ node own-chain/world-fixes/test_land_page.js /tmp/land.json
 
 `../mainnet-setup/land-setup.html` deploys all of this from the host's wallet, step by step, and gives the players'
 link at the end. A second room can reuse the same World and only deploy a LandDeeds. Tested in
-[`test_land_setup_page.js`](test_land_setup_page.js): 19 passed, 0 failed
+[`test_land_setup_page.js`](test_land_setup_page.js): 23 passed, 0 failed (gate v3)
 ([`test_land_setup_page.out.txt`](test_land_setup_page.out.txt), screenshot [`land_setup_page.png`](land_setup_page.png)).
 
 ### The rest of World on the pages: founding a room, paying landholders, selling items back
@@ -166,7 +166,7 @@ These use Maria's World, GWAT, VITUS and H2O as they are (with our seven fixes).
   the room's owner only; the panel does it if you are World's owner and tells anyone else so). The panel reads
   every position's Buzz, buys any VITUS or H2O it is short of from Maria's own reserve, approves World and pays.
   World pays nothing for an amount of 1,111,111,111 smallest units or less; the panel refuses those before
-  sending. Open it with `relay.html?gate=...&land=<LandDeeds address>`, or paste the address in the panel.
+  sending. The desk finds the LandDeeds registered on the gate.
 - **What a payout is worth.** One claim in Zurich leaves about 0.011 of Buzz, so the payout is about 0.011 VITUS a
   claim. In MrStu one claim leaves about 3.27. A payout uses up the Buzz it pays, so the same claim can't be paid
   twice. Founding a room and WAR.Faa (H2O) need a claim position that still holds Buzz, so a payout ends both for
@@ -229,12 +229,13 @@ DuelGate or LandDeeds, and it is not audited.
 On the pages:
 
 - **Land setup page:** an optional last step, "Land rent", once LandDeeds is built: the length of a rent day and
-  how many days a land win keeps paying, then one deploy. The players' link and `land.json` get `&rent=`.
+  how many days a land win keeps paying, then a deploy and a register on the gate. `land.json` gets the address;
+  the players' link does not change.
 - **Relay desk, "Land rent" panel:** reads the day, each token's rent today and from the next day, the free stock
   and your balance; sets the rent, sends tokens in and takes free stock back. Taking back more than the free stock
-  is refused before anything is sent. A wallet that is not the host can read it but every button is off. Open it
-  with `relay.html?gate=...&rent=<LandRent address>`, or paste the address in the panel.
-- **Play page, land card:** with `&rent=` in the link, a line shows what the square pays its holder today and when
+  is refused before anything is sent. A wallet that is not the host can read it but every button is off. The desk
+  finds the LandRent registered on the gate.
+- **Play page, land card:** when the market has LandRent registered, a line shows what the square pays its holder today and when
   the day ends. The holder gets a "Collect today's rent" button, found from their newest land win on the square;
   otherwise the card says why not (not the holder; already collected, come back tomorrow; the win is too old).
 - Fomalhaute, Fornax and Eris all call themselves "CHATLOG Shio" (SHIO) on chain, so the pages name the five tokens
@@ -246,14 +247,14 @@ the next day, a day nobody collects (its rent goes back to the free stock), a ch
 refused the same day (the old holder already collected), then collects the next day while the old holder is refused,
 a win that gets too old and a fresh win, and the host taking back free stock. Every token adds up: sent in =
 collected + taken back + still set aside. Output: [`rehearse_land_rent.out.txt`](rehearse_land_rent.out.txt),
-12 checks passed, 16 of 16 wrong moves refused.
+12 checks passed, 16 of 16 wrong moves refused (gate v3).
 
 [`test_land_rent_pages.js`](test_land_rent_pages.js) then drives the three pages in a headless browser: the desk
 (read, set, stock, take back, a refused take-back, a read-only wallet), the holder collecting on the play page
 (exactly what was set aside), the next day at the new rent, the last paying day and a win that is too old, a player
 who doesn't hold the deed, and the setup page's rent step for a second market's land (refused with 0 active days,
 then deployed, listing MrStu's square, with the link and `land.json`). Output:
-[`test_land_rent_pages.out.txt`](test_land_rent_pages.out.txt), 33 passed, 0 failed. Screenshots:
+[`test_land_rent_pages.out.txt`](test_land_rent_pages.out.txt), 34 passed, 0 failed (gate v3). Screenshots:
 [`rent_desk_relay.png`](rent_desk_relay.png), [`rent_collect_play.png`](rent_collect_play.png),
 [`rent_setup_page.png`](rent_setup_page.png).
 
@@ -311,13 +312,12 @@ DuelGate, LandDeeds or LandRent. It holds no tokens and it is not audited.
 
 On the pages:
 
-- **Relay desk:** a "Power-up contract" box under the gate (the desk refuses to connect if it is not this market's
-  PowerLog), the power-up rule in its rules list, a line per player on each battle ("sealed, not opened yet", "10
+- **Relay desk:** reads the PowerLog registered on the gate, the power-up rule in its rules list, a line per player on each battle ("sealed, not opened yet", "10
   Fornax, +5%", "sealed but never opened"...), an "Opening seals" stage while it waits, and a "Power-ups" panel: the
-  market creator deploys PowerLog from it and the players' link gets `&power=`; the host lists tokens and their
+  market creator deploys PowerLog from it and registers it on the gate (once, for good); the host lists tokens and their
   values and changes the settings (a reveal window that does not fit before refunds open is refused). Other wallets
   can only read it.
-- **Play page:** with `&power=` in the link, a "Power-ups" card lists each token's value and what you hold, have
+- **Play page:** when the market has a PowerLog registered, a "Power-ups" card lists each token's value and what you hold, have
   cooling down and have free. On each duel: your opponent's free power, a picker (token and amount, or no power-up)
   with "Seal my choice", then after both moves "Open my seal". The page refuses a choice larger than what is free.
 
@@ -325,7 +325,7 @@ On the pages:
 reveal window 30): both players boosted; a seal larger than what is free; a player who borrows Fornax just for the
 opening (dropped); a seal never opened; a seal sent after the move; a seal opened too late; the cooldown running
 out. Nothing moves: every player holds what they held before and PowerLog holds nothing. Output:
-[`rehearse_power.out.txt`](rehearse_power.out.txt), 16 checks passed, 9 of 9 wrong moves refused.
+[`rehearse_power.out.txt`](rehearse_power.out.txt), 16 checks passed, 12 of 12 wrong moves refused (gate v3).
 
 [`test_power_pages.js`](test_power_pages.js) then drives the pages in a headless browser: the host's panel (reads,
 lists Eris as "+10% for 1% of its supply", refuses a reveal window that does not fit, raises the cap), a relay wallet
@@ -334,7 +334,7 @@ Tethys as he moves, neither page offers to open before both moved, the desk wait
 winner by Charge times (1 + boost), checked against Charge read from the chain; a second duel with a choice larger
 than what is free refused (for Cat, and for Ann while 10 of hers cool down), a browser without the choice, and a
 seal never opened; the cooldown ending; and the market creator deploying a new PowerLog from the desk while a
-player cannot. Output: [`test_power_pages.out.txt`](test_power_pages.out.txt), 38 passed, 0 failed. Screenshots:
+player cannot. Output: [`test_power_pages.out.txt`](test_power_pages.out.txt), 44 passed, 0 failed (gate v3). Screenshots:
 [`power_desk_relay.png`](power_desk_relay.png), [`power_duel_play.png`](power_duel_play.png),
 [`power_card_play.png`](power_card_play.png).
 

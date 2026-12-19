@@ -3,11 +3,12 @@
 //  - relay.html, "Land: pay your landholders": World.Whitelist + World.Distribute, paid in VITUS bought with WM from
 //    VITUS's own reserve (Maria's Purchase, 1:1). Each landholder gets up to their Buzz, into their YUE.
 //  - play.html: a landholder takes the VITUS out of the YUE (fix 7) and sells it back for WM (Maria's Redeem).
-//  - play.html: founding a room with Maria's GWAT. Refused in Zurich (547 tokens, her rule needs 777), done in MrStu.
+//  - play.html: founding a room with Maria's GWAT. Refused in Zurich (547 tokens, her rule needs 777), done in MrStu
+//    (on a second market whose gate plays in MrStu, with land on the same World).
 // The host wallet is the user's own, impersonated on the local copy only; the players are anvil test accounts.
-// Usage: node test_land_extras.js LAND_FORK_JSON GATE_LAND_JSON [RPC]
+// Usage: node test_land_extras.js LAND_FORK_JSON GATE_LAND_JSON SOLC [RPC]
 const { chromium } = require("playwright"); const { ethers } = require("ethers"); const fs = require("fs"); const path = require("path");
-const [, , FORK_JSON, GATE_LAND, RPC_ARG] = process.argv; if (!GATE_LAND) { console.error("usage: node test_land_extras.js LAND_FORK_JSON GATE_LAND_JSON [RPC]"); process.exit(2); }
+const [, , FORK_JSON, GATE_LAND, SOLC, RPC_ARG] = process.argv; if (!SOLC) { console.error("usage: node test_land_extras.js LAND_FORK_JSON GATE_LAND_JSON SOLC [RPC]"); process.exit(2); }
 const RPC = RPC_ARG || "http://127.0.0.1:8545"; const DIR = "file://" + path.resolve(__dirname, "../mainnet-setup") + "/";
 const M = JSON.parse(fs.readFileSync(FORK_JSON, "utf8"));
 const ZURICH = "0xb0Ba7D36B7F0505879179ecE7401F24eB653c6E1", MRSTU = "0x1299bBac80F7038c19C20843f80608Bd80C14A74", WM = "0xA1BEe1daE9Af77dAC73aA0459eD63b4D93fC6d29";
@@ -16,7 +17,7 @@ const p = new ethers.JsonRpcProvider(RPC, undefined, { staticNetwork: true, batc
 const rpc = async (method, params) => { const r = await fetch(RPC, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ jsonrpc: "2.0", id: 1, method, params }) }); return r.json(); };
 const shim = (acct) => { window.ethereum = { isRehearsal: true, on() {}, removeListener() {}, request: async ({ method, params }) => { if (method === "eth_requestAccounts" || method === "eth_accounts") return [acct]; const r = await window.__rpc(method, params || []); if (r.error) { const e = new Error(r.error.message); e.code = r.error.code; e.data = r.error.data; throw e; } return r.result; } }; };
 const E = (n) => ethers.parseUnits(String(n), 18);
-const WINDOW = 40; let fails = 0, passes = 0; const check = (ok, text) => { ok ? passes++ : fails++; console.log(`${ok ? "[PASS]" : "[FAIL]"} ${text}`); };
+const WINDOW = Number(M.WINDOW); let fails = 0, passes = 0; const check = (ok, text) => { ok ? passes++ : fails++; console.log(`${ok ? "[PASS]" : "[FAIL]"} ${text}`); };
 const idle = (page) => page.waitForFunction(() => typeof busy !== "undefined" && !busy && !acting, null, { timeout: 240000 });
 async function refresh(page) { await idle(page); const n = await page.evaluate(() => loads); await page.click("#refresh"); await page.waitForFunction((n) => loads > n && !busy, n, { timeout: 240000 }); if ((await page.getAttribute("#load", "class")) !== "ok") throw new Error("page could not read the chain: " + await page.textContent("#load")); }
 async function press(page, sel) { await idle(page); await page.click(sel); await page.waitForTimeout(300); await idle(page); await refresh(page); }
@@ -37,24 +38,24 @@ function artifact(name) { const j = JSON.parse(fs.readFileSync(GATE_LAND, "utf8"
   const open = async (file, acct, query, shot) => { const ctx = await browser.newContext(shot ? { viewport: { width: 940, height: 1200 }, deviceScaleFactor: 2 } : {}); const page = await ctx.newPage(); page.on("pageerror", e => errors.push(file + ": " + String(e)));
     await page.exposeFunction("__rpc", rpc); await page.addInitScript(shim, acct); await page.goto(DIR + file + query); return page; };
   const connect = async (page) => { await page.click("#connect"); await page.waitForSelector("#pre.ok, #pre.bad", { timeout: 120000 }); await idle(page); return page.textContent("#pre"); };
-  const base = "?rehearsal=1&rpc=" + encodeURIComponent(RPC) + "&gate=" + M.GATE + "&window=" + WINDOW, RQ = "?rehearsal=1&rpc=" + encodeURIComponent(RPC);
+  const base = "?rehearsal=1&rpc=" + encodeURIComponent(RPC) + "&gate=" + M.GATE, RQ = "?rehearsal=1&rpc=" + encodeURIComponent(RPC);
   console.log(`local copy at block ${await p.getBlockNumber()}, after rehearse_land_duel.js\n`);
 
   console.log("== A. founding a room is refused in Zurich (Maria's GWAT needs a room of at least 777 tokens) ==");
-  { const pg = await open("play.html", W.Ann, base + "&land=" + M.LANDDEEDS); await connect(pg); const t = await text(pg, "#gwat");
+  { const pg = await open("play.html", W.Ann, base); await connect(pg); const t = await text(pg, "#gwat");
     check(t && t.includes("not possible here") && t.includes("777") && t.includes("547") && !(await pg.locator("#b-gwat").count()), `Zurich: the card says founding is not possible and shows no button -> "${t}"`); await pg.context().close(); }
 
   console.log("\n== B. the host pays the Zurich landholders from the relay desk ==");
   if ((await tails(ZURICH)).length === 0) { // World refused the rehearsal's claims on those blocks (its META divides by zero on some chain states)
     console.log("       nobody holds Buzz in Zurich: World refused the rehearsal's claims on those blocks, so Ann and Ben claim on World from the play page");
-    for (const [n, other] of [["Ann", "Ben"], ["Ben", "Ann"]]) { const pg = await open("play.html", W[n], base + "&land=" + M.LANDDEEDS); await connect(pg); let t = "";
+    for (const [n, other] of [["Ann", "Ben"], ["Ben", "Ann"]]) { const pg = await open("play.html", W[n], base); await connect(pg); let t = "";
       for (let i = 0; i < 6; i++) { await press(pg, "#b-code"); t = await text(pg, "#st-land"); console.log(`       ${n}: ` + t.slice(0, 140)); if (!t.includes("cannot take a claim right now")) break;
         await rpc("anvil_impersonateAccount", [W[other]]); await (await new ethers.Contract(CHEON, ["function Su(address)"], new ethers.JsonRpcSigner(p, W[other])).Su(ZURICH, { gasLimit: 10000000n })).wait(); console.log(`       ${other} makes a move in Zurich, then ${n} tries again`); await refresh(pg); }
       await pg.context().close(); }
     check((await tails(ZURICH)).length > 0, `Ann and Ben claimed on World: Tail(Zurich, 1) = ${await world.Tail(ZURICH, 1)}`); }
   const before = await tails(ZURICH); const yv0 = {}; for (const n of Object.keys(W)) yv0[n] = await vit.balanceOf(YUE[n]);
   console.log(`       Buzz by claim position in Zurich: ${before.join(", ")}; host WM ${ethers.formatUnits(await wm.balanceOf(M.HOST), 18)}, host VITUS ${await vit.balanceOf(M.HOST)}`);
-  const R = await open("relay.html", M.HOST, RQ + "&land=" + M.LANDDEEDS, true); await R.fill("#gate", M.GATE); await R.fill("#window", String(WINDOW)); await connect(R);
+  const R = await open("relay.html", M.HOST, RQ, true); await R.fill("#gate", M.GATE); await connect(R);
   await R.click("#land-load"); await landIdle(R); const s1 = await text(R, "#landSum");
   check(s1.includes(before.length + " claim position") && s1.includes("WM"), `the desk reads the land: "${s1.slice(0, 200)}"`);
   { await R.selectOption("#landTok", "VITUS"); await R.fill("#landAmt", "0.000000001"); await R.click("#b-land-pay"); await R.waitForTimeout(300); await landIdle(R);
@@ -67,13 +68,13 @@ function artifact(name) { const j = JSON.parse(fs.readFileSync(GATE_LAND, "utf8"
     check(after.length === 0, `the Buzz that was paid is used up: Tail(Zurich, 1) is now ${await world.Tail(ZURICH, 1)}`);
     check((await text(R, "#landSum")).includes("nobody holds Buzz") && (await R.isDisabled("#b-land-pay")), "the desk then says there is nobody to pay, and the pay button is off"); }
   await R.locator("#landPay").screenshot({ path: path.join(__dirname, "land_pay_relay.png") });
-  { const C = await open("relay.html", W.Cat, RQ + "&land=" + M.LANDDEEDS); await C.fill("#gate", M.GATE); await connect(C); await C.click("#land-load"); await landIdle(C);
+  { const C = await open("relay.html", W.Cat, RQ); await C.fill("#gate", M.GATE); await connect(C); await C.click("#land-load"); await landIdle(C);
     check((await text(C, "#landSum")).includes("not World's owner"), "a wallet that is not World's owner is told it can only pay a token the owner already allowed"); await C.context().close(); }
 
   console.log("\n== C. a landholder takes the VITUS out and sells it back for WM ==");
   let who = null; for (const n of Object.keys(W)) if ((await vit.balanceOf(YUE[n])) > yv0[n] + 1000n) { who = n; break; }
   check(!!who, `a landholder was paid: ${who}`);
-  if (who) { const PX = await open("play.html", W[who], base + "&land=" + M.LANDDEEDS, true); await connect(PX);
+  if (who) { const PX = await open("play.html", W[who], base, true); await connect(PX);
     const y = await vit.balanceOf(YUE[who]), w0 = await vit.balanceOf(W[who]); await press(PX, "#b-wvit");
     check((await vit.balanceOf(YUE[who])) === 0n && (await vit.balanceOf(W[who])) === w0 + y, `${who} takes the VITUS out of the YUE (fix 7): wallet ${w0} -> ${await vit.balanceOf(W[who])}`);
     await PX.locator("#landCard").screenshot({ path: path.join(__dirname, "land_sell_play.png") });
@@ -83,11 +84,16 @@ function artifact(name) { const j = JSON.parse(fs.readFileSync(GATE_LAND, "utf8"
     await PX.context().close(); }
 
   console.log("\n== D. founding a room with GWAT in the MrStu room (2,244 tokens) ==");
-  const LD = artifact("LandDeeds"); const f = await new ethers.ContractFactory(LD.abi, LD.bin, host).deploy(M.GATE, M.WORLD, M.WAR, M.GWAT, MRSTU, { gasLimit: 10000000n });
-  await f.waitForDeployment(); const deeds2 = await f.getAddress(); console.log(`       host: LandDeeds for MrStu at ${deeds2} (as the land setup page does for a second room)`);
+  const { buildMarket } = require("../scripts/market.js");
+  const G2 = await buildMarket({ host, relay: M.RELAY, gateJson: GATE_LAND, solc: SOLC, room: MRSTU, send: async (l, fn) => (await fn()).wait(),
+    deploy: async (sg, l, c, args) => { const x = await new ethers.ContractFactory(c.abi, c.bin, sg).deploy(...args, { gasLimit: 30000000n }); await x.waitForDeployment(); return new ethers.Contract(await x.getAddress(), c.abi, sg); } });
+  const LD = artifact("LandDeeds"); const f = await new ethers.ContractFactory(LD.abi, LD.bin, host).deploy(G2.gate.target, M.WORLD, M.WAR, M.GWAT, MRSTU, { gasLimit: 10000000n });
+  await f.waitForDeployment(); const deeds2 = await f.getAddress(); await (await G2.gate.setAddon(2, deeds2)).wait();
+  for (const n of ["Ann", "Ben"]) { await rpc("anvil_impersonateAccount", [W[n]]); await (await G2.mail.connect(new ethers.JsonRpcSigner(p, W[n])).ha()).wait(); }
+  console.log(`       host: a second market whose gate plays in MrStu (${G2.gate.target}), with LandDeeds ${deeds2} on the same World, registered on that gate; Ann and Ben register on it`);
   for (const n of ["Ann", "Ben"]) await (await erc(MRSTU).connect(host).transfer(M.players[n].lau, E("0.5"))).wait();
   console.log("       host puts 0.5 MrStu tokens in Ann's and Ben's LAU (local copy only)");
-  const PQ2 = base + "&room=" + MRSTU + "&land=" + deeds2; const PA = await open("play.html", W.Ann, PQ2, true); await connect(PA);
+  const PQ2 = "?rehearsal=1&rpc=" + encodeURIComponent(RPC) + "&gate=" + G2.gate.target; const PA = await open("play.html", W.Ann, PQ2, true); await connect(PA);
   { const c0 = (await tails(MRSTU)).length, t = await text(PA, "#gwat");
     check(c0 > 0 ? (await has(PA, "#b-gwat")) : (t.includes("possible once someone claims") && !(await PA.locator("#b-gwat").count())), `MrStu, ${c0} claim(s) so far: "${t}"`); }
   { let t = ""; for (let i = 0; i < 6; i++) { await press(PA, "#b-code"); t = await text(PA, "#st-land"); console.log("       Ann: " + t.slice(0, 140)); if (!t.includes("cannot take a claim right now")) break;

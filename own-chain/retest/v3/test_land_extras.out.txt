@@ -1,0 +1,37 @@
+local copy at block 28349632, after rehearse_land_duel.js
+
+== A. founding a room is refused in Zurich (Maria's GWAT needs a room of at least 777 tokens) ==
+[PASS] Zurich: the card says founding is not possible and shows no button -> "Found a room: not possible here. Maria's GWAT needs a room with at least 777 tokens, and this one has 547."
+
+== B. the host pays the Zurich landholders from the relay desk ==
+       Buzz by claim position in Zurich: 33336020476674048; host WM 1068900.186719747972523975, host VITUS 0
+[PASS] the desk reads the land: "Room qZů: 1 claim position on World hold Buzz. A payment gives each up to its Buzz, counted in the token's smallest units, so at most 0.033336020476674048 VITUS or 0.033336020476674048 H2O in all; the"
+[PASS] an amount at World's own floor is refused before anything is sent: "Payment was not made: World pays nothing for an amount this small: offer more than 0.000000001111111111 VITUS."
+       Paid 0.033336020476674048 VITUS into the landholders' YUEs; the rest stayed in your wallet. Each of them can take it out on the play page (Take my VITUS out of my YUE). Tx 0x65d1460968ad56383715c9ba1e9396d95fcbecb595cf99
+[PASS] paid: the landholders' YUEs got 0.033336020476674048 VITUS, exactly the Buzz they held (0.033336020476674048)
+[PASS] the host bought 1 VITUS for 1 WM from VITUS's own reserve; the 0.966663979523325952 VITUS not paid out stayed with the host
+[PASS] the Buzz that was paid is used up: Tail(Zurich, 1) is now 0
+[PASS] the desk then says there is nobody to pay, and the pay button is off
+[PASS] a wallet that is not World's owner is told it can only pay a token the owner already allowed
+
+== C. a landholder takes the VITUS out and sells it back for WM ==
+[PASS] a landholder was paid: Ben
+[PASS] Ben takes the VITUS out of the YUE (fix 7): wallet 42 -> 33336020476674090
+[PASS] the sell button shows once the wallet holds VITUS
+       0.03333602047667409 VITUS sold back for 0.03333602047667409 WM at Maria's rate. Tx 0x50a5244c52842a830536f1c94c0abb4f496c4ecae3c8b4d8c3c47a61c08eb351
+[PASS] Ben sells 0.03333602047667409 VITUS back for 0.03333602047667409 WM at Maria's rate; the button goes away
+
+== D. founding a room with GWAT in the MrStu room (2,244 tokens) ==
+       host: a second market whose gate plays in MrStu (0x72903B436c4DD84514a2C10BAC32bC96a1964636), with LandDeeds 0x61F32CA173e37d600Cb85bEb0711CbB7EF4d31C0 on the same World, registered on that gate; Ann and Ben register on it
+       host puts 0.5 MrStu tokens in Ann's and Ben's LAU (local copy only)
+[PASS] MrStu, 0 claim(s) so far: "Found a room: possible once someone claims in this room on World (it needs a claim that still holds Buzz)."
+       Ann: Claimed on World: 0.000000000000000066 VITUS went into your YUE. Tx 0x97802773a5337fd69e90209331faecc13948361a09c94bfe1f062c448ba9b92d
+[PASS] Ann claims MrStu's square on World: Tail(MrStu, 1) = 3274345789399515136
+[PASS] with a claim in a big enough room, the Found a room button turns on
+       Ann: You founded AnnLand's MrStu GWAT (骨🕊️) at 0x79951E9Bb8e98dB506382CE0C4E8a781973A41B0. You own it, and GWAT tokens went to your wallet. Moves cannot be played inside it yet: Maria's live map does not list GWAT rooms. Tx 
+[PASS] Ann founds "AnnLand's MrStu GWAT" at 0x79951E9Bb8e98dB506382CE0C4E8a781973A41B0: Ann owns it and got 92447.0 GWAT tokens
+[PASS] the card then says Ann already founded one, and the button is gone: "Found a room: you already founded one off this one (0x79951E9Bb8e98dB506382CE0C4E8a781973A41B0). Maria's GWAT allows one"
+[PASS] a second room off MrStu is refused by GWAT itself: "Found a room was not done: You have already founded a room off this one (0x79951E9Bb8e98dB506382CE0C4E8a781973A41B0). Maria's GWAT allows on"
+
+page errors: none
+RESULT: 18 passed, 0 failed

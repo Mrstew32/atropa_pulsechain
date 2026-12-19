@@ -15,11 +15,14 @@ const shim = (host) => { window.ethereum = { isRehearsal: true, on() {}, removeL
   const ctx = await browser.newContext({ viewport: { width: 900, height: 1200 }, deviceScaleFactor: 2 }); const page = await ctx.newPage(); page.on("pageerror", e => errors.push(String(e))); page.on("console", m => { if (m.type() === "error") errors.push(m.text()); });
   await page.exposeFunction("__rpc", rpc); await page.addInitScript(shim, HOST); await page.goto(PAGE + "?rehearsal=1");
   console.log("B) before connecting: step buttons enabled:", await page.locator("ol.steps button:not([disabled])").count());
-  await page.fill("#name", "KING STU MARKET"); await page.fill("#symbol", "KSM"); await page.fill("#timeout", process.env.REFUND_WINDOW || "8640");
+  await page.fill("#name", "KING STU MARKET"); await page.fill("#symbol", "KSM"); await page.fill("#timeout", process.env.REFUND_WINDOW || "8640"); await page.fill("#window", "100000");   // too long on purpose first: the gate step must refuse it
   await page.click("#connect"); await page.waitForSelector("#pre.ok", { timeout: 60000 }); console.log("   connect ->", await page.textContent("#pre"));
   // relay left empty on purpose first: step 6 must refuse
   const g0 = BigInt((await rpc("eth_getBlockByNumber", ["latest", false])).result.number);
-  for (const id of ["token", "zmachine", "cabs", "gate", "bound"]) { await page.click("#btn-" + id); await page.waitForSelector(`#st-${id}.ok, #st-${id}.bad`, { timeout: 240000 }); console.log(`   ${id} -> ${await page.textContent("#st-" + id)}`); if (await page.locator(`#st-${id}.bad`).count()) throw new Error("step failed: " + id); }
+  for (const id of ["token", "zmachine", "cabs"]) { await page.click("#btn-" + id); await page.waitForSelector(`#st-${id}.ok, #st-${id}.bad`, { timeout: 240000 }); console.log(`   ${id} -> ${await page.textContent("#st-" + id)}`); if (await page.locator(`#st-${id}.bad`).count()) throw new Error("step failed: " + id); }
+  await page.click("#btn-gate"); await page.waitForSelector("#st-gate.bad", { timeout: 30000 }); console.log("   gate with a move window longer than the refund window ->", await page.textContent("#st-gate"));
+  await page.fill("#window", process.env.MOVE_WINDOW || "360");
+  for (const id of ["gate", "bound"]) { await page.click("#btn-" + id); await page.waitForSelector(`#st-${id}.ok, #st-${id}.bad`, { timeout: 240000 }); console.log(`   ${id} -> ${await page.textContent("#st-" + id)}`); if (await page.locator(`#st-${id}.bad`).count()) throw new Error("step failed: " + id); }
   await page.click("#btn-relayLevel"); await page.waitForSelector("#st-relayLevel.bad", { timeout: 30000 }); console.log("   relayLevel with no relay address ->", await page.textContent("#st-relayLevel"));
   await page.fill("#relay", HOST); await page.click("#btn-relayLevel"); await page.waitForSelector("#st-relayLevel.bad", { timeout: 30000 }); console.log("   relayLevel with the host's own address ->", await page.textContent("#st-relayLevel"));
   await page.fill("#relay", RELAY);
@@ -29,7 +32,9 @@ const shim = (host) => { window.ethereum = { isRehearsal: true, on() {}, removeL
   fs.writeFileSync(path.join(__dirname, "page_market.json"), JSON.stringify(saved, null, 2));
   { const ow = (a) => "0x666e1b39" + a.slice(2).toLowerCase().padStart(64, "0");   // owner(address)
     const hostOwns = BigInt((await rpc("eth_call", [{ to: saved.cabs, data: ow(HOST) }, "latest"])).result) !== 0n;
-    console.log(`   escrow after step 8: the host still controls it: ${hostOwns ? "YES (step 8 did not work)" : "no"}`); }
+    console.log(`   escrow after step 8: the host still controls it: ${hostOwns ? "YES (step 8 did not work)" : "no"}`);
+    const call = async (sig, args = []) => { const i = new (require("ethers").Interface)(["function " + sig]); const f = i.fragments[0]; const r = await rpc("eth_call", [{ to: saved.gate, data: i.encodeFunctionData(f.name, args) }, "latest"]); return i.decodeFunctionResult(f.name, r.result); };
+    console.log(`   the gate's fixed rules: room ${(await call("Room() view returns (address)"))[0]} | move window ${(await call("MoveWindow() view returns (uint256)"))[0]} | refund window ${(await call("TimeoutBlocks() view returns (uint256)"))[0]} | stake tokens ${[...(await call("stakeTokens() view returns (address[])"))[0]].join(",")} | escrowTied ${(await call("escrowTied() view returns (bool)"))[0]}`); }
   // gas the page's transactions used
   let gas = 0n, n = 0; const head = BigInt((await rpc("eth_blockNumber", [])).result); for (let b = g0 + 1n; b <= head; b++) { const blk = (await rpc("eth_getBlockByNumber", ["0x" + b.toString(16), false])).result; for (const h of blk.transactions) { const rc = (await rpc("eth_getTransactionReceipt", [h])).result; if (rc.from.toLowerCase() === HOST.toLowerCase()) { gas += BigInt(rc.gasUsed); n++; } } }
   console.log(`   host transactions sent by the page: ${n} | total gas ${gas}`);

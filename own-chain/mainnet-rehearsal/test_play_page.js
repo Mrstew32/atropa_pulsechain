@@ -8,7 +8,7 @@ const p = new ethers.JsonRpcProvider(RPC, undefined, { staticNetwork: true, batc
 const rpc = async (method, params) => { const r = await fetch(RPC, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ jsonrpc: "2.0", id: 1, method, params }) }); return r.json(); };
 const shim = (acct) => { window.ethereum = { isRehearsal: true, on() {}, removeListener() {}, request: async ({ method, params }) => { if (method === "eth_requestAccounts" || method === "eth_accounts") return [acct]; const r = await window.__rpc(method, params || []); if (r.error) { const e = new Error(r.error.message); e.code = r.error.code; e.data = r.error.data; throw e; } return r.result; } }; };
 const E = (n) => ethers.parseUnits(String(n), 18), fmt = (x) => (x < 0n ? "-" : "+") + ethers.formatUnits(x < 0n ? -x : x, 18).replace(/\.0$/, "");
-const WINDOW = 40; let fails = 0, passes = 0; const check = (ok, text) => { ok ? passes++ : fails++; console.log(`${ok ? "[PASS]" : "[FAIL]"} ${text}`); };
+const WINDOW = Number(M.window); let fails = 0, passes = 0; const check = (ok, text) => { ok ? passes++ : fails++; console.log(`${ok ? "[PASS]" : "[FAIL]"} ${text}`); };
 const idle = (page) => page.waitForFunction(() => typeof busy !== "undefined" && !busy && !acting, null, { timeout: 240000 });
 async function refresh(page) { await idle(page); const n = await page.evaluate(() => loads); await page.click("#refresh"); await page.waitForFunction((n) => loads > n && !busy, n, { timeout: 240000 }); if ((await page.getAttribute("#load", "class")) !== "ok") throw new Error("page could not read the chain: " + await page.textContent("#load")); }
 async function press(page, sel) { await idle(page); await page.click(sel); await page.waitForTimeout(300); await idle(page); await refresh(page); }
@@ -23,18 +23,28 @@ const lines = (page, sel) => page.locator(sel + " .line").allTextContents();
   const cho = new ethers.Contract(CHO, ["function GetUserTokenAddress(address) view returns (address)"], p);
   const who = { Cy: cy.address, Ann: ann.address, host: HOST, relay: relay.address, escrow: M.cabs, gate: M.gate }; const snap = async () => { const o = {}; for (const [k, a] of Object.entries(who)) o[k] = await aff.balanceOf(a); return o; }; const delta = (a, b) => Object.keys(a).map(k => `${k} ${fmt(b[k] - a[k])}`).join(" | ");
   const mine = (n) => rpc("anvil_mine", ["0x" + n.toString(16)]);
-  const truth = async (hash) => ethers.AbiCoder.defaultAbiCoder().decode(["uint256", "uint256", "uint256"], (await p.send("debug_traceTransaction", [hash, { tracer: "callTracer" }])).output)[0];
+  const MOVED = new ethers.Interface(["event Moved(uint256 indexed duelId, address indexed player, uint256 charge, uint256 hypobar, uint256 epibar)"]);
+  const truth = async (hash) => { const rc = await p.getTransactionReceipt(hash); for (const l of rc.logs) { if (l.address.toLowerCase() !== M.gate.toLowerCase()) continue; try { const e = MOVED.parseLog(l); if (e) return e.args.charge; } catch (er) {} } return null; };   // the Charge the gate recorded
   const txOf = (s) => (String(s).match(/Tx (0x[0-9a-f]{64})/) || [])[1];
   const gasFrom = async (addr, fromBlock) => { let g = 0n, n = 0; const head = await p.getBlockNumber(); for (let b = fromBlock + 1; b <= head; b++) { const blk = await p.getBlock(b, true); for (const t of blk.prefetchedTransactions) if (t.from.toLowerCase() === addr.toLowerCase()) { g += (await p.getTransactionReceipt(t.hash)).gasUsed; n++; } } return { gas: g, txs: n }; };
   const browser = await chromium.launch(); const errors = [];
   const open = async (file, acct, query, shot) => { const ctx = await browser.newContext(shot ? { viewport: { width: 940, height: 1200 }, deviceScaleFactor: 2 } : {}); const page = await ctx.newPage(); page.on("pageerror", e => errors.push(file + ": " + String(e))); page.on("console", m => { if (m.type() === "error") errors.push(file + ": " + m.text()); });
     await page.exposeFunction("__rpc", rpc); await page.addInitScript(shim, acct); await page.goto(DIR + file + query); return page; };
   const connect = async (page) => { await page.click("#connect"); await page.waitForSelector("#pre.ok, #pre.bad", { timeout: 120000 }); await idle(page); return page.textContent("#pre"); };
-  const PQ = "?rehearsal=1&rpc=" + encodeURIComponent(RPC) + "&gate=" + M.gate + "&window=" + WINDOW, RQ = "?rehearsal=1&rpc=" + encodeURIComponent(RPC);
+  const PQ = "?rehearsal=1&rpc=" + encodeURIComponent(RPC) + "&gate=" + M.gate, RQ = "?rehearsal=1&rpc=" + encodeURIComponent(RPC);
 
   console.log("== A. who the player page lets in ==");
   { const pg = await open("play.html", cy.address, "?gate=" + M.gate); await pg.click("#connect"); await pg.waitForSelector("#pre.bad", { timeout: 60000 }); const t = await pg.textContent("#pre"); check(t.includes("chain id 369"), `normal mode refuses the local chain -> "${t}"`); await pg.context().close(); }
   { const pg = await open("play.html", cy.address, "?rehearsal=1&rpc=" + encodeURIComponent(RPC)); await pg.click("#connect"); await pg.waitForSelector("#pre.bad", { timeout: 60000 }); const t = await pg.textContent("#pre"); check(t.includes("gate address is missing"), `a link without a gate address is refused -> "${t}"`); await pg.context().close(); }
+  { // the page served from a site whose market.json names the site's gate: a link to any other gate is refused
+    const os = require("os"), { spawn } = require("child_process"); const site = fs.mkdtempSync(path.join(process.env.SITE_TMP || os.tmpdir(), "site-"));
+    for (const f of ["play.html", "duel-common.js", "arena.js", "arena.css", "ethers.umd.min.js"]) fs.copyFileSync(path.join(__dirname, "../mainnet-setup", f), path.join(site, f));
+    const other = "0x" + "11".repeat(20); fs.writeFileSync(path.join(site, "market.json"), JSON.stringify({ chainId: 31337, gates: [other] }));
+    const port = 8700 + Math.floor(Math.random() * 200), srv = spawn("python3", ["-m", "http.server", String(port), "--bind", "127.0.0.1", "--directory", site], { stdio: "ignore" }); await new Promise(r => setTimeout(r, 1500));
+    try { const url = `http://127.0.0.1:${port}/play.html`; const go = async () => { const ctx = await browser.newContext(); const pg = await ctx.newPage(); await pg.exposeFunction("__rpc", rpc); await pg.addInitScript(shim, ann.address); await pg.goto(url + PQ); await pg.click("#connect"); await pg.waitForSelector("#pre.ok, #pre.bad", { timeout: 120000 }); const t = await pg.textContent("#pre"); const bad = (await pg.getAttribute("#pre", "class")).includes("bad"); await ctx.close(); return { t, bad }; };
+      let r = await go(); check(r.bad && r.t.includes("names another gate"), `a site whose market.json names another gate refuses this gate's link -> "${r.t.slice(0, 120)}..."`);
+      fs.writeFileSync(path.join(site, "market.json"), JSON.stringify({ chainId: 31337, gates: [M.gate] })); r = await go(); check(!r.bad, "with the site's own gate in market.json the same link connects");
+    } finally { srv.kill(); } }
   for (const [name, acct, lvl] of [["host", HOST, 255], ["relay", relay.address, 5]]) { const pg = await open("play.html", acct, PQ); await connect(pg); const t = (await lines(pg, "#ready")).join(" ");
     check(t.includes("level " + lvl) && t.includes("must not register") && !(await pg.locator("#b-reg").count()) && (await pg.isHidden("#startCard")), `${name} wallet (level ${lvl}): told it cannot play, no register button, no start form`);
     check(Number(await tt._hu(acct)) === lvl, `${name} wallet's level is still ${lvl}`); await pg.context().close(); }
@@ -62,8 +72,8 @@ const lines = (page, sel) => page.locator(sel + " .line").allTextContents();
   console.log("       " + (await lines(PC, "#strength")).join(" | ").slice(0, 400));
 
   console.log("\n== D. a duel played through the pages ==");
-  const PA = await open("play.html", ann.address, PQ), R = await open("relay.html", relay.address, RQ); await connect(PA); await R.fill("#gate", M.gate); await R.fill("#window", String(WINDOW)); await connect(R);
-  check((await text(R, "#plink")) === "play.html?gate=" + M.gate + "&window=" + WINDOW, `relay desk shows the link for players -> ${await text(R, "#plink")}`);
+  const PA = await open("play.html", ann.address, PQ), R = await open("relay.html", relay.address, RQ); await connect(PA); await R.fill("#gate", M.gate); await connect(R);
+  check((await text(R, "#plink")) === "play.html?gate=" + M.gate, `relay desk shows the link for players -> ${await text(R, "#plink")}`);
   let s0 = await snap(), blk = await p.getBlockNumber(); await PC.fill("#opp", ann.address); await PC.fill("#stake", "100"); await press(PC, "#start"); t = await text(PC, "#st-start"); console.log("       Cy: " + t); const n1 = (t.match(/Duel (\d+) started/) || [])[1];
   check(!!n1 && (await PC.getAttribute("#d-" + n1, "data-state")) === "1", `Cy staked 100 and named Ann: duel ${n1}`); const gStart = await gasFrom(cy.address, blk);
   await refresh(PA); check(await has(PA, "#join-" + n1), "Ann's page shows the challenge with a 'Match the stake' button"); blk = await p.getBlockNumber(); await press(PA, "#join-" + n1); console.log("       Ann: " + await text(PA, "#st-" + n1)); const gJoin = await gasFrom(ann.address, blk);
@@ -71,9 +81,9 @@ const lines = (page, sel) => page.locator(sel + " .line").allTextContents();
   const rP = await (await tt.connect(host).ho(M.gate, E(180))).wait(); await refresh(R); blk = await p.getBlockNumber(); await press(R, "#accept-" + n1); const gAccept = await gasFrom(relay.address, blk);
   await refresh(PC); await refresh(PA); check((await text(PC, "#out-" + n1)) === "It is your move." && (await has(PC, "#move-" + n1)) && (await has(PA, "#move-" + n1)), "after the relay accepts, both players' pages say it is their move");
   blk = await p.getBlockNumber(); await press(PC, "#move-" + n1); const hC = txOf(await text(PC, "#st-" + n1)); const tC = await truth(hC); const gMove = await gasFrom(cy.address, blk);
-  check(BigInt(await PC.getAttribute("#mine-" + n1, "data-charge")) === tC, `Cy moved through the page: page shows Charge ${await PC.getAttribute("#mine-" + n1, "data-charge")}; the mined transaction returned ${tC}`); check(!(await PC.locator("#move-" + n1).count()), "Cy cannot move twice from the page");
+  check(BigInt(await PC.getAttribute("#mine-" + n1, "data-charge")) === tC, `Cy moved through the page: page shows Charge ${await PC.getAttribute("#mine-" + n1, "data-charge")}; the gate recorded ${tC} for the mined move`); check(!(await PC.locator("#move-" + n1).count()), "Cy cannot move twice from the page");
   await refresh(PA); check(BigInt(await PA.getAttribute("#theirs-" + n1, "data-charge")) === tC, "Ann's page shows Cy's score before she moves (the second-mover view)");
-  await press(PA, "#move-" + n1); const tA = await truth(txOf(await text(PA, "#st-" + n1))); check(BigInt(await PA.getAttribute("#mine-" + n1, "data-charge")) === tA, `Ann moved through the page: page shows ${await PA.getAttribute("#mine-" + n1, "data-charge")}; the mined transaction returned ${tA}`);
+  await press(PA, "#move-" + n1); const tA = await truth(txOf(await text(PA, "#st-" + n1))); check(BigInt(await PA.getAttribute("#mine-" + n1, "data-charge")) === tA, `Ann moved through the page: page shows ${await PA.getAttribute("#mine-" + n1, "data-charge")}; the gate recorded ${tA}`);
   await refresh(PC); const W = tC > tA ? "Cy" : "Ann", PW = W === "Cy" ? PC : PA, PL = W === "Cy" ? PA : PC; check((await text(PW, "#out-" + n1)).startsWith("You have the higher Charge") && (await text(PL, "#out-" + n1)) === "Your opponent has the higher Charge.", `both pages agree before the result is posted: ${W} is ahead`);
   await PC.screenshot({ path: path.join(__dirname, "play_page_mid_duel.png"), fullPage: true });
   await refresh(R); check((await R.getAttribute("#d-" + n1, "data-decision")) === "win" && (await lines(R, "#d-" + n1)).join(" ").includes("Charge " + tC) && (await lines(R, "#d-" + n1)).join(" ").includes("Charge " + tA), "relay desk reads the same two scores");
