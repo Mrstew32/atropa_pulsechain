@@ -137,6 +137,14 @@ game and registering on the market, shows what a move would score, and handles s
 40 checks passed on the same local copy (`mainnet-rehearsal/test_play_page.out.txt`). The top of
 `mainnet-setup/README.md` explains in plain terms how the game works, how to host it and what it costs.
 
+## Prize hall (`prize-hall/`)
+
+`contracts/PrizeHall.sol` (ours, not deployed, not audited) lets the host pay weekly prizes in the tokens that make a
+player stronger in the duel. Players buy a weekly pass with any listed token; each token's price moves with how much
+it is used. Points come only from settled AFF duels and relay-checked side-game runs, and nothing can pay out more than
+the week's prize, which is fixed and set aside before anyone plays. Rehearsed on a local mainnet copy, with a farmer
+playing three wallets: `prize-hall/README.md`.
+
 ## TSFI2 engine build (Linux, native)
 
 From `tsfi2-deepseek/`, with `-Werror` relaxed on the command line (no repo file edited):

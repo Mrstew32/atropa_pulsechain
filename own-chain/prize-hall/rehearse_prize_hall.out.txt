@@ -1,0 +1,161 @@
+local copy of PulseChain mainnet, block 28343838
+
+== 1. the host sets up a market (as setup.html does) ==
+[ok]   PKMinter(CHO) at 0x0c37633cf1f90fDabe9B410aa11db189999D78a8  gas 6563695
+[ok]   Z-Machine (zmachine.yul)  gas 767851
+[ok]   escrow (CABSMarketMachine) at 0xC29f3ce7FDc6e7E21B939ec65b36395b088C7754  gas 2143150
+[ok]   DuelGate (ours) at 0x65a08A838Bbc7ab916D24bCCdDEAE23EbCf33333  gas 1902755
+[ok]   escrow pointed at the gate  gas 48691
+[ok]   relay gets level 5  gas 46892
+[ok]   gate gets level 5  gas 46892
+
+== 2. three people and a farmer's three wallets join, get a starter pack and register ==
+[ok]   Ann: LAU 0xD9F3B993B761bF5B3e6E447a2356A2f08a4b3B78; starter pack in the LAU; 400 AFF and 20 of each pass token in the wallet (rehearsal only)
+[ok]   Ben: LAU 0x16CED579604c2F4B165Bbc5Ea2Ef95B6ede7B15b; starter pack in the LAU; 400 AFF and 20 of each pass token in the wallet (rehearsal only)
+[ok]   Cat: LAU 0x562555Eb750c6DB0E8A13BBA21b806F2a6183A27; starter pack in the LAU; 400 AFF and 20 of each pass token in the wallet (rehearsal only)
+[ok]   Bot1: LAU 0x5e95f45dC1026B23D796dC9cE0F1beecBf1a49a7; starter pack in the LAU; 400 AFF and 20 of each pass token in the wallet (rehearsal only)
+[ok]   Bot2: LAU 0x1b797ACCB1E0E62DB73423aF070d4f98a6E04181; starter pack in the LAU; 400 AFF and 20 of each pass token in the wallet (rehearsal only)
+[ok]   Bot3: LAU 0x96fb2f9325B6349D2Fc461A2718279e0F9aB0A60; starter pack in the LAU; 400 AFF and 20 of each pass token in the wallet (rehearsal only)
+
+== 3. the host opens the prize hall and stocks the prizes ==
+[refused, as it should be] someone who is not the market creator opens a hall for this gate -> only the market creator can open its hall
+[ok]   PrizeHall (ours): a week is 200 blocks here (60,480 is about a week on PulseChain) at 0x5EBAD562d541BA2E6C7C16Cc833aD353B731cCaF  gas 2588042
+[ok]   list Fomalhaute as a pass token at 2  gas 137037
+[ok]   list Eris as a pass token at 2  gas 119937
+[ok]   list Fornax as a pass token at 2  gas 119937
+[ok]   list Tethys (CHO) as a pass token at 2  gas 119937
+[refused, as it should be] Ann lists a pass token -> only the host
+[ok]   weekly prize: 50 Fomalhaute  gas 112517
+[ok]   weekly prize: 100 Fornax  gas 95417
+[ok]   host sends 500 Fomalhaute to the hall  gas 51526
+[ok]   host sends 1,000 Fornax to the hall  gas 51526
+
+== 4. week 0: passes, duels and side-game runs ==
+       pass prices at the start: Fomalhaute 2 | Eris 2 | Fornax 2 | Tethys (CHO) 2
+[ok]   Ann buys week 0's pass with Fomalhaute for 2  gas 233911
+[ok]   Ben buys week 0's pass with Fomalhaute for 2  gas 89629
+[ok]   Cat buys week 0's pass with Eris for 2  gas 121548
+[ok]   Bot1 buys week 0's pass with Fomalhaute for 2  gas 89629
+[ok]   Bot2 buys week 0's pass with Fomalhaute for 2  gas 89629
+       Bot3 does not buy a pass
+[refused, as it should be] Ann buys a second pass the same week -> you already hold this week's pass
+[refused, as it should be] Bot3 buys with a price limit below the price -> the price moved above your limit
+[PASS] the hall is in week 0
+[PASS] week 0's prize was set aside when the week opened: 50 Fomalhaute and 100 Fornax
+[refused, as it should be] the host takes back all 500 Fomalhaute while 50 are set aside for this week -> that much is set aside for prizes
+[ok]   duel 1: Ann vs Ben in AFF: Ann wins; 180 to Ann, 20 cut to the relay  gas 234843
+[ok]   duel 2: Bot1 vs Bot2 in AFF: Bot1 wins; 180 to Bot1, 20 cut to the relay  gas 207483
+[ok]   duel 3: Bot2 vs Bot1 in AFF: Bot1 wins; 180 to Bot1, 20 cut to the relay  gas 207610
+[ok]   duel 4: Cat vs Bot3 in AFF: Bot3 wins; 180 to Bot3, 20 cut to the relay  gas 207610
+[ok]   duel 5: Bot1 vs Bot3 in Eris: Bot1 wins; 180 to Bot1, 20 cut to the relay  gas 218052
+[refused, as it should be] anyone records duel 1 during the week it was staked -> a duel is recorded during the week after it was staked
+       the relay checks side-game runs (Calm the Machine, replayed from the seed) and awards them:
+[ok]   relay awards Ann one checked run  gas 134242
+[ok]   relay awards Cat run 1  gas 117142
+[ok]   relay awards Cat run 2  gas 82942
+[ok]   relay awards Bot1 run 1  gas 117142
+[ok]   relay awards Bot1 run 2  gas 82942
+[ok]   relay awards Bot1 run 3  gas 82942
+[refused, as it should be] a fourth run for Bot1's pass (3 runs a pass a week) -> this pass has used all its runs
+[refused, as it should be] the same run awarded twice -> run already counted
+[refused, as it should be] a run for Bot3, who holds no pass -> the player did not hold that week's pass
+[refused, as it should be] Ann awards herself a run (not a relay) -> not an approved relay
+[refused, as it should be] the relay awards itself a run -> a relay cannot award itself
+[refused, as it should be] Ann claims week 0's prize during week 0 -> that week's prize is not out yet
+
+       (the local chain moves on to block 28344001: week 1)
+== 5. week 1: week 0's duels are recorded; prices have moved ==
+       pass prices in week 1 (week 0: 4 passes with Fomalhaute, 1 with Eris): Fomalhaute 2.5 | Eris 1.6 | Fornax 1.6 | Tethys (CHO) 1.6
+[PASS] the popular token went up 25% and the three others down 20%
+[ok]   Cat records duel 1  gas 296637
+[ok]   Cat records duel 2  gas 119584
+[ok]   Cat records duel 3  gas 102484
+[ok]   Cat records duel 4  gas 99684
+[refused, as it should be] duel 5, staked in Eris instead of AFF -> only duels staked in the market's token count
+[refused, as it should be] duel 1 recorded a second time -> already counted
+[refused, as it should be] a duel that never happened -> the duel is not settled
+[PASS] duel 4 counted for Cat (pass) and not for Bot3 (no pass)
+[ok]   Ann buys week 1's pass with Fornax for 1.6  gas 104448
+[ok]   Ben buys week 1's pass with Tethys (CHO) for 1.6  gas 121592
+[ok]   Cat buys week 1's pass with Eris for 1.6  gas 104448
+       nobody earns points in week 1
+
+       (the local chain moves on to block 28344141: week 2)
+== 6. week 2: week 0's prize is claimed ==
+       pass prices in week 2 (week 1: one pass each with Eris, Fornax and Tethys): Fomalhaute 2 | Eris 2 | Fornax 2 | Tethys (CHO) 2
+[PASS] Fomalhaute came back down 20% and the three others went up 25%, all back to 2
+[ok]   Ann claims week 0  gas 297803
+[ok]   Ben claims week 0  gas 128239
+[ok]   Cat claims week 0  gas 128239
+[ok]   Bot1 claims week 0  gas 128239
+[ok]   Bot2 claims week 0  gas 128239
+
+       week 0: 1,300 points in all
+       player | points | share | Fomalhaute won | Fornax won
+       Ann    |    200 | 15.38% |         7.6923 | 15.3846
+       Ben    |    100 |  7.69% |         3.8462 | 7.6923
+       Cat    |    300 | 23.07% |        11.5385 | 23.0769
+       Bot1   |    500 | 38.46% |        19.2308 | 38.4615
+       Bot2   |    200 | 15.38% |         7.6923 | 15.3846
+       Bot3   |      0 |  0.00% |              0 | 0
+[PASS] paid out for week 0: 50 of 50 Fomalhaute and 100 of 100 Fornax, never more
+[refused, as it should be] Ann claims week 0 again -> already claimed
+[refused, as it should be] Bot3 claims week 0 (no points) -> no points that week
+[refused, as it should be] anyone closes week 0 while it can still be claimed -> that week can still be claimed
+
+== 7. the farmer's books for week 0 ==
+       paid: 4 Fomalhaute for passes, 50 AFF in duel cuts on AFF duels (to the host's relay), plus the cut on the Eris duel that earned nothing
+       won:  26.9231 Fomalhaute and 53.8462 Fornax, out of a prize of 50 and 100 that was fixed before anyone played
+       the cut the relay collected this rehearsal: 80 AFF, 20 Eris
+[PASS] every Fomalhaute paid out went to a player with points
+
+       (the local chain moves on to block 28344336: week 3)
+== 8. week 3: week 1 had no points, so its prize goes back to the host's free stock ==
+[ok]   anyone closes week 1 (this also opens week 3 and sets its prize aside)  gas 175446
+[PASS] week 1's 50 Fomalhaute is free again; week 3's 50 is set aside (set aside in all 100 -> 100)
+[refused, as it should be] the host takes back more than the free stock -> that much is set aside for prizes
+[ok]   host takes back the free stock (358 Fomalhaute, including the pass fees)  gas 55144
+[PASS] the host got exactly the free stock back
+[PASS] the hall still holds what it has set aside (100 held, 100 set aside for weeks 2 and 3)
+
+== prices, week by week ==
+       at the start: Fomalhaute 2 | Eris 2 | Fornax 2 | Tethys (CHO) 2
+       in week 1 (week 0: 4 passes with Fomalhaute, 1 with Eris): Fomalhaute 2.5 | Eris 1.6 | Fornax 1.6 | Tethys (CHO) 1.6
+       in week 2 (week 1: one pass each with Eris, Fornax and Tethys): Fomalhaute 2 | Eris 2 | Fornax 2 | Tethys (CHO) 2
+
+refusals: 19/19 refused
+checks: 10 passed, 0 failed
+
+== gas ==
+     2588042  PrizeHall (ours): a week is 200 blocks here (60,480 is about a week on PulseChain)
+      137037  list Fomalhaute as a pass token at 2
+      119937  list Eris as a pass token at 2
+      119937  list Fornax as a pass token at 2
+      119937  list Tethys (CHO) as a pass token at 2
+      112517  weekly prize: 50 Fomalhaute
+       95417  weekly prize: 100 Fornax
+      233911  Ann buys week 0's pass with Fomalhaute for 2
+       89629  Ben buys week 0's pass with Fomalhaute for 2
+      121548  Cat buys week 0's pass with Eris for 2
+       89629  Bot1 buys week 0's pass with Fomalhaute for 2
+       89629  Bot2 buys week 0's pass with Fomalhaute for 2
+      134242  relay awards Ann one checked run
+      117142  relay awards Cat run 1
+       82942  relay awards Cat run 2
+      117142  relay awards Bot1 run 1
+       82942  relay awards Bot1 run 2
+       82942  relay awards Bot1 run 3
+      296637  Cat records duel 1
+      119584  Cat records duel 2
+      102484  Cat records duel 3
+       99684  Cat records duel 4
+      104448  Ann buys week 1's pass with Fornax for 1.6
+      121592  Ben buys week 1's pass with Tethys (CHO) for 1.6
+      104448  Cat buys week 1's pass with Eris for 1.6
+      297803  Ann claims week 0
+      128239  Ben claims week 0
+      128239  Cat claims week 0
+      128239  Bot1 claims week 0
+      128239  Bot2 claims week 0
+      175446  anyone closes week 1 (this also opens week 3 and sets its prize aside)
+       55144  host takes back the free stock (358 Fomalhaute, including the pass fees)
