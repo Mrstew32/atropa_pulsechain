@@ -2,12 +2,15 @@
 // NET-NEW contract (ours). It is NOT part of the dev's repo and changes none of the dev's contracts, nor DuelGate.
 //
 // Land you win in a duel. One LandDeeds per market: it reads that market's DuelGate and claims land in that market's room.
-//  - The player who starts a duel can put one square of the room on it, before the opponent matches the stake, so the
-//    opponent sees what they are fighting for.
-//  - A square nobody holds can be put on any duel. A held square can only be put on a duel the holder is in.
-//  - After the duel is settled, the winner claims: the deed is theirs, and in the same transaction the square is claimed
-//    on World (World.Code, which runs the winner's own CHEON.Su), so the win also shows on World and earns VITUS.
-//  - If the square changed hands in another duel while this one ran, this duel no longer decides it.
+//  - A square can be put on a duel before the opponent matches the stake, so both players see what they are fighting for.
+//  - A square nobody holds can be put on a duel by the player who started it. A held square can be put on a duel only by
+//    its holder, and only on a duel the holder is in: nobody can put someone else's square on a duel. A challenger who
+//    wants a held square starts a duel naming the holder, and the holder puts the square on it before joining.
+//  - A square is on one duel at a time. When that duel is over (settled or refunded), the square is free for the next.
+//  - After the duel is settled, the deed goes to the winner. Anyone can record that (resolve), and putting the square
+//    on its next duel records it too. The winner's claim records it and, in the same transaction, claims the square on
+//    World (World.Code, which runs the winner's own CHEON.Su), so the win also shows on World and earns VITUS.
+//  - A refunded duel decides nothing (status 3, void).
 // The duel's money is not touched here: the escrow and DuelGate pay exactly as before.
 pragma solidity ^0.8.21;
 
@@ -20,7 +23,12 @@ interface IWar { function World() external view returns (address); }
 interface IGwat { function War() external view returns (address); }
 
 contract LandDeeds {
+    uint8 constant STAKED_BY_A = 1;         // DuelGate state before the opponent matches the stake
     uint8 constant SETTLED = 4;             // DuelGate state for a paid-out duel
+    uint8 constant REFUNDED = 5;            // DuelGate state for a duel whose stakes went back
+    uint8 public constant WAITING = 1;      // land statuses
+    uint8 public constant DECIDED = 2;
+    uint8 public constant VOID = 3;
 
     IGate public immutable Gate;
     IWorld public immutable World;
@@ -28,10 +36,12 @@ contract LandDeeds {
     address public immutable Gwat;
     address public immutable Room;          // the market's room: duels are played and land is claimed here
 
-    struct Stake { int256 lat; int256 lon; address holderThen; uint8 status; }   // status: 0 none, 1 waiting, 2 used
+    struct Stake { int256 lat; int256 lon; address holderThen; uint8 status; }   // status: 0 none, 1 waiting, 2 decided, 3 void
     mapping(uint256 => Stake) public onDuel;
     mapping(int256 => mapping(int256 => address)) public holder;
     mapping(int256 => mapping(int256 => uint256)) public decided;   // how many duels have decided each square
+    mapping(int256 => mapping(int256 => uint256)) public activeDuel; // the duel a square is on now (0: none)
+    mapping(uint256 => bool) public worldClaimed;
 
     event LandStaked(uint256 indexed duelId, int256 lat, int256 lon, address holderThen);
     event DeedDecided(uint256 indexed duelId, int256 lat, int256 lon, address indexed from, address indexed to);
@@ -43,33 +53,58 @@ contract LandDeeds {
         Gate = IGate(gate); World = IWorld(world); War = war; Gwat = gwat; Room = room;
     }
 
-    /// The player who started the duel puts a square on it, before the opponent matches the stake.
+    /// Puts a square on a duel, before the opponent matches the stake. An unheld square: the player who started the duel.
+    /// A held square: its holder, on a duel they are in.
     function stakeLand(uint256 duelId, int256 lat, int256 lon) external {
         IGate.Duel memory d = Gate.duels(duelId);
-        require(d.state == 1, "land can only be added before the opponent matches the stake");
-        require(msg.sender == d.a, "only the player who started the duel");
+        require(d.state == STAKED_BY_A, "land can only be added before the opponent matches the stake");
         require(onDuel[duelId].status == 0, "this duel already has land on it");
+        uint256 prior = activeDuel[lat][lon];
+        if (prior != 0) require(_resolve(prior), "that square is on another duel that is still being played");
         address h = holder[lat][lon];
-        require(h == address(0) || h == d.a || h == d.b, "a held square can only be fought for against its holder");
-        onDuel[duelId] = Stake(lat, lon, h, 1);
+        if (h == address(0)) require(msg.sender == d.a, "only the player who started the duel puts an unheld square on it");
+        else require(msg.sender == h && (h == d.a || h == d.b), "only the square's holder puts it on a duel, and only one they are in");
+        onDuel[duelId] = Stake(lat, lon, h, WAITING);
+        activeDuel[lat][lon] = duelId;
         emit LandStaked(duelId, lat, lon, h);
+    }
+
+    /// Records the outcome of a land duel that is over: a settled duel gives the deed to its winner, a refunded one is
+    /// void. Anyone can call it. Returns false while the duel is still being played.
+    function resolve(uint256 duelId) external returns (bool) {
+        require(onDuel[duelId].status == WAITING, "no land waiting on this duel");
+        return _resolve(duelId);
     }
 
     /// After the duel is settled, the winner takes the deed and claims the square on World, from their own wallet.
     function claim(uint256 duelId) external {
         Stake storage s = onDuel[duelId];
-        require(s.status == 1, "no land waiting on this duel");
+        require(s.status == WAITING || s.status == DECIDED, "no land waiting on this duel");
         IGate.Duel memory d = Gate.duels(duelId);
         require(d.state == SETTLED, "the duel is not settled");
         require(msg.sender == d.winner && tx.origin == d.winner, "only the winner, from their own wallet");
-        s.status = 2;
-        address was = holder[s.lat][s.lon];
-        if (was != s.holderThen) { emit DeedVoid(duelId, s.holderThen, was); return; }
-        holder[s.lat][s.lon] = d.winner;
-        decided[s.lat][s.lon] += 1;
-        emit DeedDecided(duelId, s.lat, s.lon, was, d.winner);
+        if (s.status == WAITING) _resolve(duelId);
+        if (s.status != DECIDED) return;                                   // void: the deed did not move
+        require(!worldClaimed[duelId], "already claimed");
+        require(holder[s.lat][s.lon] == d.winner, "the square has changed hands since");
+        worldClaimed[duelId] = true;
         bool ok;
         try World.Code(s.lat, s.lon, Room) { ok = true; } catch { ok = false; }   // out of the room's reach this block: the deed still moves
         emit WorldClaimed(duelId, d.winner, ok);
+    }
+
+    function _resolve(uint256 duelId) internal returns (bool) {
+        Stake storage s = onDuel[duelId];
+        if (s.status != WAITING) return true;
+        IGate.Duel memory d = Gate.duels(duelId);
+        if (d.state != SETTLED && d.state != REFUNDED) return false;
+        if (activeDuel[s.lat][s.lon] == duelId) activeDuel[s.lat][s.lon] = 0;
+        address was = holder[s.lat][s.lon];
+        if (d.state == REFUNDED || was != s.holderThen) { s.status = VOID; emit DeedVoid(duelId, s.holderThen, was); return true; }
+        s.status = DECIDED;
+        holder[s.lat][s.lon] = d.winner;
+        decided[s.lat][s.lon] += 1;
+        emit DeedDecided(duelId, s.lat, s.lon, was, d.winner);
+        return true;
     }
 }

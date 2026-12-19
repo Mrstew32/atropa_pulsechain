@@ -17,6 +17,10 @@
 //    was sent before the player's move, opened by RevealBlocks after the move deadline, and only if the player could
 //    also have used that amount at the block it was sealed (so tokens borrowed just for the opening do not count).
 //    The relay checks those on the chain; this contract records the blocks.
+//  - With the gate's own moves (DuelGate.move), a seal is refused once the player has moved, and an opening is refused
+//    after the reveal deadline (the move deadline plus RevealBlocks), so those two rules are kept here, on the chain.
+//    The relay works the boost out again from the values and Cap as they stood when the relay accepted the duel, so a
+//    change the host makes while a duel is being played does not change that duel.
 pragma solidity ^0.8.21;
 
 interface IPowerToken { function balanceOf(address who) external view returns (uint256); }
@@ -25,6 +29,11 @@ interface IPowerGate {
     function duels(uint256 duelId) external view returns (Duel memory);
     function Mailbox() external view returns (address);
     function Cho() external view returns (address);
+    function moves(uint256 duelId, address player) external view returns (uint64 blockNumber, uint256 charge);
+    function openedAt(uint256 duelId) external view returns (uint256);
+    function MoveWindow() external view returns (uint256);
+    function TimeoutBlocks() external view returns (uint256);
+    function MARGIN() external view returns (uint256);
 }
 interface IPowerMailbox { function Creator() external view returns (address); }
 interface IPowerCho { function GetUserTokenAddress(address wallet) external view returns (address); }
@@ -33,13 +42,15 @@ contract PowerLog {
     uint256 public constant MAX_TOKENS = 8;
     uint256 public constant MAX_COOLING = 16;       // uses still cooling down, per player and token
     uint256 public constant MAX_CAP = 5000;         // no setting lets one player's boost pass +50%
-    uint256 public constant MAX_COOLDOWN = 201600;  // 28 days of 12-second blocks
+    uint256 public constant MAX_COOLDOWN = 201600;  // about 23 days of 10-second blocks
     uint256 public constant MAX_REVEAL = 8640;      // about a day
     uint8   public constant OPENED_BY_RELAY = 3;    // DuelGate state while the players move
 
     IPowerGate public immutable Gate;
     IPowerCho public immutable Cho;
     address public immutable Host;
+    uint256 public immutable MoveWindow;            // the gate's move window
+    uint256 internal immutable Span;                // the gate's refund window less its margin: moves and openings fit in it
 
     address[] public tokens;
     mapping(address => bool) public isToken;
@@ -66,6 +77,8 @@ contract PowerLog {
         Gate = IPowerGate(gate); Cho = IPowerCho(IPowerGate(gate).Cho());
         require(IPowerMailbox(IPowerGate(gate).Mailbox()).Creator() == msg.sender, "only the market creator can add power-ups to it");
         Host = msg.sender;
+        MoveWindow = IPowerGate(gate).MoveWindow();
+        Span = IPowerGate(gate).TimeoutBlocks() - IPowerGate(gate).MARGIN();
         _settings(cap, cooldown, revealBlocks);
     }
 
@@ -124,6 +137,7 @@ contract PowerLog {
         require(cap <= MAX_CAP, "the cap is at most 5000 basis points (+50%)");
         require(cooldown <= MAX_COOLDOWN, "the cooldown is at most 201,600 blocks");
         require(revealBlocks > 0 && revealBlocks <= MAX_REVEAL, "the reveal window must be 1 to 8,640 blocks");
+        require(MoveWindow + revealBlocks <= Span, "the move window and the reveal window must fit in the gate's refund window, with its margin");
         Cap = cap; Cooldown = cooldown; RevealBlocks = revealBlocks;
         emit SettingsSet(cap, cooldown, revealBlocks);
     }
@@ -138,6 +152,8 @@ contract PowerLog {
         require(hash != bytes32(0), "empty seal");
         Seal storage s = seals[duelId][msg.sender];
         require(s.hash == bytes32(0), "already sealed for this duel");
+        (uint64 moved, ) = Gate.moves(duelId, msg.sender);
+        require(moved == 0, "seal before you move");
         s.hash = hash; s.sealedAt = uint64(block.number);
         emit Sealed(duelId, msg.sender);
     }
@@ -150,6 +166,7 @@ contract PowerLog {
         require(block.number > s.sealedAt, "open it in a later block than the seal");
         require(sealHash(duelId, msg.sender, token, amount, salt) == s.hash, "that is not what was sealed");
         require(Gate.duels(duelId).state == OPENED_BY_RELAY, "that duel is not being played");
+        require(block.number <= Gate.openedAt(duelId) + MoveWindow + RevealBlocks, "too late: the time to open seals is over");
         require(amount <= type(uint128).max, "amount too large");
         s.openedAt = uint64(block.number); s.token = token; s.amount = uint128(amount);
         uint256 b = boostFor(token, amount);

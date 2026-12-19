@@ -31,6 +31,10 @@
 //    share of the period's points. Unclaimed prizes go back to the host's free stock after ClaimPeriods more periods,
 //    and a period with no points goes back as soon as its claims would have opened.
 //  - Nothing here can pay out more than the period's prize, however many wallets play.
+//  - A prize token that cannot be read or refuses a transfer does not stop the hall: it counts as holding nothing, and
+//    a payment it refuses stays set aside until the period closes. The points a won run gives are fixed for a period
+//    when the period opens, and a run's time to hand in is at most half a period, so a run started at the end of a
+//    period can still be handed in and awarded in the next.
 //  - Setting up: list the entry tokens, set the budgets and send the prize tokens before the first pass is bought. A
 //    period's prize is set aside the first time anyone uses the hall that period, from what the hall holds then.
 pragma solidity ^0.8.21;
@@ -95,6 +99,7 @@ contract PrizeHall {
     mapping(uint256 => mapping(address => bool)) public claimed;
     mapping(uint256 => bool) public duelCounted;
     mapping(bytes32 => Run) public runOf;
+    mapping(uint256 => uint256) public runPointsOf;                     // period => points for one won run, fixed when it opens
 
     bool private _busy;
     modifier lock() { require(!_busy, "busy"); _busy = true; _; _busy = false; }
@@ -113,6 +118,7 @@ contract PrizeHall {
     event RunHandedIn(uint256 indexed period, address indexed player, uint256 k, bytes32 indexed runId, string run);
     event RunAwarded(uint256 indexed period, address indexed player, bytes32 indexed runId, uint256 points);
     event PrizeClaimed(uint256 indexed period, address indexed player, address indexed token, uint256 amount);
+    event PrizeFailed(uint256 indexed period, address indexed player, address indexed token, uint256 amount);
     event PeriodClosed(uint256 indexed period);
 
     /// Deployed by the market creator for their own gate.
@@ -132,7 +138,12 @@ contract PrizeHall {
     function periodEnds(uint256 period) external view returns (uint256) { return Start + (period + 1) * PeriodBlocks; }
     function entryList() external view returns (Entry[] memory) { return entries; }
     function prizeList() external view returns (address[] memory) { return prizes; }
-    function free(address token) public view returns (uint256) { return IERC20Like(token).balanceOf(address(this)) - reserved[token]; }
+    /// What the hall holds of a token that is not set aside (0 if the token cannot be read, or holds less than is set aside).
+    function free(address token) public view returns (uint256) {
+        uint256 bal;
+        try IERC20Like(token).balanceOf(address(this)) returns (uint256 b) { bal = b; } catch { return 0; }
+        return bal > reserved[token] ? bal - reserved[token] : 0;
+    }
     function runIdOf(uint256 period, address player, uint256 k) public view returns (bytes32) { return keccak256(abi.encode(GAME, address(this), period, player, k)); }
 
     /// The price a pass costs right now, including a period change that has not been written yet.
@@ -148,15 +159,24 @@ contract PrizeHall {
         require(!isEntry[token], "already listed");
         require(entries.length < MAX_TOKENS, "too many entry tokens");
         require(basePrice >= MAX_TIMES, "price too small");
+        require(basePrice <= type(uint128).max, "price too large");
+        require(token.code.length > 0, "that token is not a contract");
         _movePrices();
         isEntry[token] = true;
         entries.push(Entry(token, basePrice, basePrice));
         emit EntryListed(token, basePrice);
     }
 
-    /// The prize per period for a token. It applies from the next period that opens.
+    /// The prize per period for a token. It applies from the next period that opens: this one, if nobody has used the hall
+    /// yet this period (then nobody holds its pass yet either).
     function setBudget(address token, uint256 perPeriod) external onlyHost {
-        if (!isPrize[token]) { require(prizes.length < MAX_TOKENS, "too many prize tokens"); isPrize[token] = true; prizes.push(token); }
+        if (!isPrize[token]) {
+            require(prizes.length < MAX_TOKENS, "too many prize tokens");
+            require(token.code.length > 0, "that token is not a contract");
+            IERC20Like(token).balanceOf(address(this));      // must be readable
+            isPrize[token] = true; prizes.push(token);
+        }
+        require(perPeriod <= type(uint128).max, "budget too large");
         budget[token] = perPeriod;
         emit BudgetSet(token, perPeriod);
     }
@@ -170,8 +190,8 @@ contract PrizeHall {
         emit StepSet(up, down);
     }
 
-    /// Points for a won run, runs a pass gives a period, and the blocks a started run has to be handed in. A run
-    /// already started keeps the time it was given.
+    /// Points for a won run, runs a pass gives a period, and the blocks a started run has to be handed in. New points
+    /// apply from the next period that opens; a run already started keeps the time it was given.
     function setRuns(uint256 runPoints, uint256 runsPerPass, uint256 runBlocks) external onlyHost { _setRuns(runPoints, runsPerPass, runBlocks); }
 
     /// The difficulty new runs must be played on (0 easy, 1 normal, 2 hard, 3 brutal). A run already started keeps its own.
@@ -251,7 +271,7 @@ contract PrizeHall {
     /// A relay wallet awards a handed-in run it replayed and found won on the run's difficulty, during that period or
     /// the next.
     function awardRun(address player, uint256 period, uint256 k) external lock {
-        require(Mailbox._hu(msg.sender) >= RELAY_LEVEL, "not an approved relay");
+        require(Mailbox._hu(msg.sender) == RELAY_LEVEL, "not an approved relay");
         require(msg.sender != player && tx.origin != player, "a relay cannot award itself");
         _roll();
         uint256 cur = currentPeriod();
@@ -262,8 +282,9 @@ contract PrizeHall {
         require(!r.counted, "run already counted");
         r.counted = true;
         runs[period][player] += 1;
-        points[period][player] += RunPoints; totalPoints[period] += RunPoints;
-        emit RunAwarded(period, player, id, RunPoints);
+        uint256 rp = runPointsOf[period];
+        points[period][player] += rp; totalPoints[period] += rp;
+        emit RunAwarded(period, player, id, rp);
     }
 
     /// Take your share of a period's prize, from two periods after that period started.
@@ -280,8 +301,8 @@ contract PrizeHall {
             address t = prizes[k];
             uint256 amt = allocated[period][t] * mine / all;
             if (amt == 0) continue;
+            if (!_trySend(t, msg.sender, amt)) { emit PrizeFailed(period, msg.sender, t, amt); continue; }   // stays set aside until the period closes
             paid[period][t] += amt; reserved[t] -= amt;
-            _send(t, msg.sender, amt);
             emit PrizeClaimed(period, msg.sender, t, amt);
         }
     }
@@ -307,7 +328,8 @@ contract PrizeHall {
 
     function _setRuns(uint256 runPoints, uint256 runsPerPass, uint256 runBlocks) internal {
         require(runsPerPass <= MAX_RUNS, "too many runs a pass");
-        require(runBlocks > 0 && runBlocks <= PeriodBlocks, "a run's time must be 1 block to one period");
+        require(runBlocks > 0 && runBlocks <= PeriodBlocks / 2, "a run's time must be 1 block to half a period");
+        require(runPoints <= type(uint128).max, "too many points a run");
         RunPoints = runPoints; RunsPerPass = runsPerPass; RunBlocks = runBlocks;
         emit RunsSet(runPoints, runsPerPass, runBlocks);
     }
@@ -342,6 +364,7 @@ contract PrizeHall {
     function _open(uint256 cur) internal {
         if (!opened[cur]) {
             opened[cur] = true;
+            runPointsOf[cur] = RunPoints;
             for (uint256 k = 0; k < prizes.length; k++) {
                 address t = prizes[k];
                 uint256 f = free(t);
@@ -355,6 +378,11 @@ contract PrizeHall {
     function _pull(address token, address from, uint256 amount) internal {
         (bool ok, bytes memory r) = token.call(abi.encodeWithSelector(0x23b872dd, from, address(this), amount));
         require(ok && (r.length == 0 || abi.decode(r, (bool))), "payment failed: approve the hall for the price first");
+    }
+
+    function _trySend(address token, address to, uint256 amount) internal returns (bool) {
+        (bool ok, bytes memory r) = token.call(abi.encodeWithSelector(0xa9059cbb, to, amount));
+        return ok && (r.length == 0 || (r.length >= 32 && abi.decode(r, (bool))));
     }
 
     function _send(address token, address to, uint256 amount) internal {

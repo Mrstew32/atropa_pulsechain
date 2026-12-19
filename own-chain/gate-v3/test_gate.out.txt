@@ -1,0 +1,120 @@
+local copy of PulseChain mainnet, block 28348791
+
+== a market, built as setup.html builds it ==
+[ok]   PKMinter(CHO) at 0x0c37633cf1f90fDabe9B410aa11db189999D78a8  gas 6563695
+[ok]   Z-Machine (zmachine.yul)  gas 767851
+[ok]   escrow (CABSMarketMachine) at 0xC29f3ce7FDc6e7E21B939ec65b36395b088C7754  gas 2143150
+
+== 1. the gate's fixed rules are checked when it is made ==
+[PASS] a refund window under 100 blocks is refused
+[PASS] a refund window over 100,000 blocks is refused
+[PASS] a move window under 10 blocks is refused
+[PASS] a move window that leaves under 40 blocks before refunds is refused
+[PASS] no stake token is refused
+[PASS] a stake token listed twice is refused
+[PASS] no room is refused
+[ok]   DuelGate v3 (ours) at 0x65a08A838Bbc7ab916D24bCCdDEAE23EbCf33333  gas 3150114
+[PASS] the gate reads back its room, move window 20, refund window 200 and CHEON
+[PASS] its only stake token is AFF
+[PASS] a duel needs 60 blocks between accept and refund (no power-ups yet)
+[ok]   escrow pointed at the gate  gas 48691
+[ok]   relay gets level 5  gas 46892
+[ok]   gate gets level 5  gas 46892
+[ok]   Ann and Ben: LAU, YUE, registered, a starter pack in each LAU, 1,000 AFF each; an outsider with 200 AFF (local copy only)
+
+== 2. no stakes before the escrow is tied to the gate for good ==
+[PASS] escrowTied() is false while the host still owns the escrow
+[PASS] Ann staking before the host gives up the escrow is refused: "the escrow is not tied to this gate for good yet: the market creator must finish setup"
+[ok]   host gives up control of the escrow  gas 23974
+[PASS] escrowTied() is true once nobody but the gate's own settings can steer it
+
+== 3. who can stake, and in what ==
+[PASS] the relay (level 5) staking is refused: "register in this world's PK token first (the relay and the market creator do not play)"
+[PASS] the market creator (level 255) staking is refused: "register in this world's PK token first (the relay and the market creator do not play)"
+[PASS] an unregistered wallet staking is refused: "register in this world's PK token first (the relay and the market creator do not play)"
+[PASS] a stake in a token the market does not take (Fomalhaute) is refused: "this market does not take stakes in that token"
+[PASS] a stake id below the duel range is refused: "id not in duel range"
+[PASS] a stake not a multiple of 10 is refused: "bad stake"
+
+== 4. a full duel: accept, both move through the gate, the relay posts ==
+[PASS] staking on an id already used is refused: "duel exists"
+[PASS] a move before the relay accepts is refused: "this duel is not being played"
+[PASS] the market creator accepting (only level 5 is the relay) is refused: "not the relay"
+[PASS] Ann accepting her own duel is refused: "not the relay"
+[ok]   duel 1: relay accepts  gas 150762
+[PASS] openedAt is the accept block
+[PASS] an outsider moving in the duel is refused: "not a player in this duel"
+[ok]   a contract that tries to move for Ann (test only) at 0x2572e04Caf46ba8692Bd6B4CBDc46DAA3cA9647E  gas 123611
+[PASS] a move sent through another contract is refused: "move from your own wallet"
+[ok]   duel 1: Ann moves (CHEON.Su in the market's room, through the gate)  gas 697475
+[PASS] Ann's Charge is on chain: 3993830039201370333 (the same as the dry run, 3993830039201370333)
+[PASS] moves(duel, Ann) holds her block and Charge
+       a move costs 697475 gas (a direct Su cost 638,240 in the probe)
+[PASS] Ann moving twice is refused: "you already moved in this duel"
+[PASS] a result naming Ann before Ben's move window is over is refused: "the other player can still move"
+[ok]   duel 1: Ben moves  gas 699609
+[PASS] Ben's Charge is on chain: 4472975667011477449
+[PASS] a result naming the player with the lower Charge is refused: "the winner's Charge is not higher"
+[PASS] a result posted by the market creator is refused: "not the relay"
+[PASS] a result posted by a player is refused: "not the relay"
+[PASS] a result with the wrong pay is refused: "pay figure does not match the promise"
+[ok]   duel 1: relay posts the player with the higher Charge  gas 228976
+[PASS] winner +180.0, loser +0, relay +20.0 (the 10% cut)
+[PASS] the duel is settled with that winner
+[PASS] a move after the duel is settled is refused: "this duel is not being played"
+
+== 5. only one player moves: a win by default, only after the move window ==
+[ok]   duel 2: Ann moves  gas 680375
+[PASS] a result for Ann while Ben can still move is refused: "the other player can still move"
+[PASS] a result naming Ben, who did not move is refused: "the winner did not move"
+[PASS] Ben moving after the window is refused: "too late: the move window is over"
+[ok]   duel 2: relay posts Ann as winner by default  gas 215216
+
+== 6. nobody moves and no result: each stake comes back on its own clock ==
+[PASS] a result when neither player moved is refused: "the winner did not move"
+[PASS] a refund before either lock is over is refused: "no stake can be refunded yet"
+[ok]   duel 3: anyone asks for refunds once Ann's lock is over  gas 151517
+[PASS] Ann has her 100 back; Ben's stake is still locked (he staked 30 blocks later)
+[PASS] the duel shows Ann refunded, Ben not yet
+[PASS] a second refund before Ben's lock is over is refused: "no stake can be refunded yet"
+[PASS] a result after Ann's stake went back is refused: "the winner did not move"
+[ok]   duel 3: Ben's refund once his lock is over  gas 121223
+[PASS] Ben has his 100 back and the duel is refunded
+
+== 7. an outsider uses the escrow's own refund first: the gate still pays the right player ==
+[ok]   an outsider calls the escrow's refundEscrow (the stake goes to the gate)  gas 65887
+[ok]   duel 4: gate refund  gas 104946
+[PASS] Ann has her 100 back from the gate, and the gate holds nothing
+
+== 8. the opponent cannot join when too little time is left ==
+[PASS] Ben joining with fewer than the move window plus 40 blocks left is refused: "this duel's refund window is too close to join"
+
+== 9. add-ons: set once, by the market creator, made for this gate ==
+[PASS] a PowerLog whose reveal window does not fit the gate is refused
+[PASS] a PowerLog made by someone other than the market creator is refused
+[ok]   PowerLog for this gate at 0xfB2Dc702fb0d400eE8AeA448a72cd29aeaD5D4Af  gas 1756124
+[PASS] Ann registering an add-on is refused: "only the market creator"
+[PASS] an add-on that is not made for this gate (the escrow) is refused: "require(false)"
+[PASS] an add-on kind that does not exist is refused: "no such add-on"
+[ok]   host registers the power-ups  gas 52719
+[PASS] replacing it is refused: "that add-on is set already"
+[PASS] addon(1) is the PowerLog; a duel now needs 80 blocks (moves, openings, margin)
+[PASS] a reveal window that no longer fits, set later is refused: "the move window and the reveal window must fit in the gate's refund window, with its margin"
+
+== 10. power-ups: seal before the move, open in time; the result may turn on a power-up, within +50% ==
+[ok]   host lists Fornax: +5% a token  gas 115188
+[ok]   duel 6: Ann seals 10 Fornax  gas 101559
+[ok]   duel 6: Ann moves  gas 680375
+[ok]   duel 6: Ben moves  gas 682509
+[PASS] Ben sealing after his move is refused: "seal before you move"
+[ok]   duel 6: Ann opens her seal (+50%, the cap)  gas 180362
+[PASS] her power-up counted: +50%
+       Charges: Ann 4846564553474068969 x 1.5 vs Ben 3106526495040885853: Ann wins with the power-up
+[ok]   duel 6: relay posts Ann  gas 215356
+[PASS] the gate takes the result (Ann was ahead without her power-up too)
+[PASS] Ben opening after the reveal deadline is refused: "too late: the time to open seals is over"
+
+== 11. what the gate holds at the end ==
+[PASS] the gate holds no AFF: every stake went to a winner, the relay's cut or back to its player
+
+63 passed, 0 failed

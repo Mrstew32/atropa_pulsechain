@@ -15,6 +15,9 @@
 //    counts; a win staked before this contract was deployed counts as day 0), and shows it by naming the duel. A holder
 //    who turns down every challenge stops earning after ActiveDays days. ActiveDays is fixed at deploy.
 //  - A new rent, or a new square, applies from the next day that opens.
+//  - A rent token that cannot be read or refuses a transfer does not stop the others: it counts as holding nothing,
+//    and a payment it refuses stays set aside and goes back to the host's stock.
+//  - Only a duel that decided the square counts (LandDeeds status 2): a void one does not.
 //  - This contract never pulls tokens from anyone: the host stocks it with a plain transfer. It cannot pay out more
 //    than was sent in, and it never sells, buys or swaps anything.
 pragma solidity ^0.8.21;
@@ -73,6 +76,7 @@ contract LandRent {
     event RentSet(address indexed token, uint256 perSquarePerDay);
     event DayOpened(uint256 indexed day, uint256 squares);
     event RentCollected(uint256 indexed day, uint256 indexed square, address indexed holder, address token, uint256 amount);
+    event RentFailed(uint256 indexed day, uint256 indexed square, address indexed holder, address token, uint256 amount);
     event Withdrawn(address indexed token, uint256 amount);
 
     /// Deployed by the market creator for their own LandDeeds, with the squares that earn rent (usually the room's own).
@@ -94,7 +98,12 @@ contract LandRent {
     function dayEnds(uint256 day) external view returns (uint256) { return Start + (day + 1) * PeriodBlocks; }
     function squareCount() external view returns (uint256) { return squares.length; }
     function tokenList() external view returns (address[] memory) { return tokens; }
-    function free(address token) public view returns (uint256) { return IRentToken(token).balanceOf(address(this)) - reserved[token]; }
+    /// What this contract holds of a token that is not set aside (0 if the token cannot be read, or holds less than is set aside).
+    function free(address token) public view returns (uint256) {
+        uint256 bal;
+        try IRentToken(token).balanceOf(address(this)) returns (uint256 b) { bal = b; } catch { return 0; }
+        return bal > reserved[token] ? bal - reserved[token] : 0;
+    }
 
     /// One square's rent for today, per rent token: what was set aside if today has opened, or what opening it now
     /// would set aside. done: today's rent for this square was already collected.
@@ -160,8 +169,8 @@ contract LandRent {
         for (uint256 k = 0; k < tokens.length; k++) {
             address t = tokens[k]; uint256 amt = perSquare[day][t];
             if (amt == 0) continue;
+            if (!_trySend(t, msg.sender, amt)) { emit RentFailed(day, i, msg.sender, t, amt); continue; }   // stays set aside, back to the host's stock next day
             paid[day][t] += amt; reserved[t] -= amt;
-            _send(t, msg.sender, amt);
             emit RentCollected(day, i, msg.sender, t, amt);
         }
     }
@@ -202,6 +211,11 @@ contract LandRent {
         opened[day] = true; anyOpened = true; lastOpened = day; squaresOn[day] = n;
         for (uint256 k = 0; k < tokens.length; k++) { perSquare[day][tokens[k]] = per[k]; reserved[tokens[k]] += per[k] * n; }
         emit DayOpened(day, n);
+    }
+
+    function _trySend(address token, address to, uint256 amount) internal returns (bool) {
+        (bool ok, bytes memory r) = token.call(abi.encodeWithSelector(0xa9059cbb, to, amount));
+        return ok && (r.length == 0 || (r.length >= 32 && abi.decode(r, (bool))));
     }
 
     function _send(address token, address to, uint256 amount) internal {
