@@ -1,0 +1,102 @@
+== A. the host opens the hall with hall-setup.html ==
+[PASS] a player's wallet cannot open the market's hall -> "This market was created by 0x765414e37D836d3EFDe7613d2C576D063A8340BE. Connect that wallet to open its prize hall."
+[PASS] a day shorter than 10 blocks is refused before anything is sent
+       Market PKI Tester, hosted by you. Balance 175861191 PLS. REHEARSAL CHAIN - not mainnet.
+       step hall: Prize hall 0x10CD51ED093C7f09Dc5378D9956B43bB8dcfe3f3. Tx 0x0adfa056d395dde1fa26c02770c035ef136b1d47085763933bded7df38d34605
+[PASS] setup step "hall" done through the page
+       step passes: Listed: Fomalhaute at 2.0 (tx 0x3568860a96...), Eris at 2.0 (tx 0xfb6c285fcc...), Fornax at 2.0 (tx 0x5770c82d74...), Tethys (CHO) at 2.0 (tx 0xf251e1809c...).
+[PASS] setup step "passes" done through the page
+       step prize: A day's prize: 5.0 Fomalhaute and 10.0 Fornax. It is set aside each day from what the hall holds.
+[PASS] setup step "prize" done through the page
+       step stock: Sent: 35.0 Fomalhaute, 70.0 Fornax (7 days of prize).
+[PASS] setup step "stock" done through the page
+       step dials: Set: prices move 25% up and 20% down; runs on Normal.
+[PASS] setup step "dials" done through the page
+[PASS] 4 pass tokens listed at 2
+[PASS] a day's prize is 5 Fomalhaute and 10 Fornax; 7 days are stocked (35 and 70)
+[PASS] the hall's settings are the ones typed into the page
+
+== B. Ann buys a pass and plays a run of the real game in calm.html ==
+       Pay with any of these. Prices move once a day: a token many people pay with costs more the next day, the others cost less.100% of its start price2 FomalhauteYou hold 28Buy with Fomalhaute100% of its start price2 ErisYou hold 20Buy with Eris100% of its start price2 FornaxYou hold 38.4Buy with Fornax1
+[PASS] the pass card names the four tokens
+[PASS] on the first day all prices are at their start, so no token is marked the best deal
+[PASS] no run can be started before buying the pass
+[PASS] Ann's pass bought through the page: 2 Fomalhaute (approve, then enter)
+       Run 1 of day 0 · seed 172820989 · normal | Playing: 0 moves, 0 stages calmed. Hand it in within about 17 min.
+[PASS] run 1 started on chain and the game opened on the chain's seed (172820989)
+[PASS] the original game itself shows that seed
+       moves recorded from the real buttons: g e
+[PASS] the recorder caught every move, and replaying them gives the screen's round 2 and score -2
+[PASS] after a reload the page offers to go on with run 1
+[PASS] the run opens again as it was (play): Playing: 2 moves, 0 stages calmed. Hand it in within about 17 min.
+[PASS] the run picks up where it was left: same moves, round and score
+
+== C. more runs: the original arena's Lookahead bot plays the seeds the chain gives; the page replays its moves and hands in the wins ==
+[PASS] Ben's pass bought with Eris through the page
+[PASS] Bot1's pass bought with Fomalhaute through the page
+[PASS] Ann has started all three of her runs
+[PASS] the lockout: Ann has no runs left today -> "Done for today: next runs in about 30 min"
+       Ann run 2 (seed 259757680): bot lost -> page: Run over: the run was lost after 3 stage(s); only won runs earn points. Nothing to hand in for this one.
+[PASS] Ann run 2: the page replays the bot's moves to the same end (lost)
+[PASS] Ann run 2: the page offers a hand-in only for a won run
+       Ann run 3 (seed 328616332): bot lost -> page: Run over: the run was lost after 4 stage(s); only won runs earn points. Nothing to hand in for this one.
+[PASS] Ann run 3: the page replays the bot's moves to the same end (lost)
+[PASS] Ann run 3: the page offers a hand-in only for a won run
+       Ben run 1 (seed 2138557801): bot won -> page: Won! The replay check agrees. Hand it in to earn 20 points (344 characters on chain).
+[PASS] Ben run 1: the page replays the bot's moves to the same end (won)
+[PASS] Ben run 1: the page offers a hand-in only for a won run
+[PASS] Ben run 1: handed in on chain, the hall holds the hash of exactly those moves
+       Ben run 2 (seed 374676660): bot won -> page: Won! The replay check agrees. Hand it in to earn 20 points (573 characters on chain).
+[PASS] Ben run 2: the page replays the bot's moves to the same end (won)
+[PASS] Ben run 2: the page offers a hand-in only for a won run
+[PASS] Ben run 2: handed in on chain, the hall holds the hash of exactly those moves
+       Ben run 3 (seed 953259786): bot won -> page: Won! The replay check agrees. Hand it in to earn 20 points (553 characters on chain).
+[PASS] Ben run 3: the page replays the bot's moves to the same end (won)
+[PASS] Ben run 3: the page offers a hand-in only for a won run
+[PASS] Ben run 3: handed in on chain, the hall holds the hash of exactly those moves
+       Bot1 run 1 (seed 451146308): bot lost -> page: Run over: the run was lost after 0 stage(s); only won runs earn points. Nothing to hand in for this one.
+[PASS] Bot1 run 1: the page replays the bot's moves to the same end (lost)
+[PASS] Bot1 run 1: the page offers a hand-in only for a won run
+       Bot1 run 2 (seed 1526794637): bot won -> page: Won! The replay check agrees. Hand it in to earn 20 points (390 characters on chain).
+[PASS] Bot1 run 2: the page replays the bot's moves to the same end (won)
+[PASS] Bot1 run 2: the page offers a hand-in only for a won run
+[PASS] Bot1 run 2: handed in on chain, the hall holds the hash of exactly those moves
+       Bot1 run 3 (seed 688961795): bot lost -> page: Run over: the run was lost after 4 stage(s); only won runs earn points. Nothing to hand in for this one.
+[PASS] Bot1 run 3: the page replays the bot's moves to the same end (lost)
+[PASS] Bot1 run 3: the page offers a hand-in only for a won run
+       4 of 8 bot-played runs were won and handed in
+[PASS] at least one run was won, so the hand-in and award path through the pages was tested (if not, run again: the seeds come from block hashes)
+       Cat hands in a copy of Ben's won run 1 as her own run 1 (outside the page)
+
+== D. the relay desk replays the hand-ins and awards the wins ==
+       Market PKI Tester (㊵). You are an approved relay (level 5). Refund window 600 blocks. REHEARSAL CHAIN - not mainnet.
+       Day 0, BenHall, run 1: replayed, WON (5 stages, score 1326, 69 moves). To award.
+       Day 0, BenHall, run 2: replayed, WON (5 stages, score 1441, 109 moves). To award.
+       Day 0, BenHall, run 3: replayed, WON (5 stages, score 1359, 96 moves). To award.
+       Day 0, Bot1Hall, run 2: replayed, WON (5 stages, score 1242, 78 moves). To award.
+       Day 0, CatHall, run 1: no award. move 0 (gknot) is not allowed: Pick one of the rare cards offered, or none.
+[PASS] the desk replayed 4 won run(s) and marks them to award
+[PASS] Cat's copied run is refused: it does not win on her own seed -> "Day 0, CatHall, run 1: no award. move 0 (gknot) is not allowed: Pick one of the rare cards offered, or none."
+[PASS] the relay awarded the 4 won run(s) on chain and nothing to Cat
+[PASS] points so far: 0 Ann, 60 Ben, 20 Bot1 (20 a won run)
+
+== E. a duel on day 0 is recorded on day 1 from the desk ==
+       duel 777: Ann vs Ben for 100 AFF each on day 0, Ann wins (posted as the relay desk does)
+       (the local chain moves on to block 28345203: day 1)
+       Duel 777 (AnnHall vs BenHall): settled, to record.
+[PASS] the desk lists duel 777 to record
+[PASS] duel 777 recorded through the desk: both pass holders get 100 points
+
+== F. day 2: Ann claims day 0's prize in calm.html; the prices moved ==
+       (the local chain moves on to block 28345204: day 2)
+       Day 0: 100 of 280 points -> 1.7857 Fomalhaute, 3.5714 FornaxClaim day 0
+[PASS] the page offers Ann day 0's prize (100 of 280 points)
+[PASS] Ann got her share: 1.785714285714285714 Fomalhaute and 3.571428571428571428 Fornax
+[PASS] the claim button is gone after claiming
+       Pay with any of these. Prices move once a day: a token many people pay with costs more the next day, the others cost less.125% of its start price2.5 FomalhauteYou hold 27.7857Buy with Fomalhaute100% of its start price2 ErisYou hold 20Buy with Eris100% of its s
+[PASS] the pass card marks the best deal of the day
+
+page errors: none
+[PASS] no page errors on any page
+
+checks: 56 passed, 0 failed

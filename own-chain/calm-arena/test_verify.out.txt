@@ -1,61 +1,64 @@
-== the seeds the hall gives each pass for week 0 ==
-       Ann  run 1: seed 1972055834  runId 0xa16e916913aa5d00…
-       Ann  run 2: seed  460408869  runId 0xc72eb392f05eb940…
-       Ann  run 3: seed 1772232421  runId 0xb2e4090b0c4a6654…
-       Ben  run 1: seed  265614789  runId 0x2cdddcb89188ac0e…
-       Ben  run 2: seed  203402366  runId 0x0cc9e0415d93331e…
-       Ben  run 3: seed 2022544763  runId 0xd4c4b3c15e12fff1…
-       Cat  run 1: seed 1687280822  runId 0x7b6b161eccd60f2c…
-       Cat  run 2: seed  797017848  runId 0xc5a73a0db3986b02…
-       Cat  run 3: seed 1861203704  runId 0xeb3d83a14a971ca2…
-       Bot1 run 1: seed 1905057090  runId 0x71fcb425c69f40b7…
-       Bot1 run 2: seed 1791638272  runId 0xc9ba4705560e82ae…
-       Bot1 run 3: seed  110458709  runId 0x40f47adf60f20173…
+== the seeds the hall gives each pass for period 0 ==
+       Ann  run 1: seed 1823179300  runId 0xa16e916913aa5d00…
+       Ann  run 2: seed  612692879  runId 0xc72eb392f05eb940…
+       Ann  run 3: seed 1690322416  runId 0xb2e4090b0c4a6654…
+       Ben  run 1: seed 1365687610  runId 0x2cdddcb89188ac0e…
+       Ben  run 2: seed  513681012  runId 0x0cc9e0415d93331e…
+       Ben  run 3: seed 1849348829  runId 0xd4c4b3c15e12fff1…
+       Cat  run 1: seed  691528687  runId 0x7b6b161eccd60f2c…
+       Cat  run 2: seed 1902992398  runId 0xc5a73a0db3986b02…
+       Cat  run 3: seed  265800204  runId 0xeb3d83a14a971ca2…
+       Bot1 run 1: seed  459854364  runId 0x71fcb425c69f40b7…
+       Bot1 run 2: seed  346165028  runId 0xc9ba4705560e82ae…
+       Bot1 run 3: seed 2146779607  runId 0x40f47adf60f20173…
 [PASS] every wallet's runs have different seeds
-[PASS] the same wallet, week and run number always give the same seed; the next week gives a new one
+[PASS] the same wallet, period and run number always give the same run id; the next period gives a new one
+[PASS] a run's seed depends on the block it was started in, so nobody knows it before the start
 
-bot     difficulty  seeds             runs  wins  win %    ±   stages  score  best  faults  ms/dec  replay  T / A / Z / M win %
-------  ----------  ----------------  ----  ----  -----  ----  ------  -----  ----  ------  ------  ------  -------------------
-Greedy  normal      seeds12xb8ec54d0    12     3   25.0  12.5    3.25    700  1412       0     1.4  ok      25.0 / - / - / -   
+bot     difficulty  seeds             runs  wins  win %   ±   stages  score  best  faults  ms/dec  replay  T / A / Z / M win %
+------  ----------  ----------------  ----  ----  -----  ---  ------  -----  ----  ------  ------  ------  -------------------
+Greedy  normal      seeds12x48eda046    12     1    8.3  8.0    3.00    601  1316       0     1.3  ok      8.3 / - / - / -    
 
-== the relay checks each run (12 runs from greedy.normal.seeds12xb8ec54d0.json) ==
-       Ann  run 1: won  5 stages, score 1352, 83 moves -> AWARD 0xa16e916913…
+== the relay checks each run (12 runs from greedy.normal.seeds12x48eda046.json) ==
+       Ann  run 1: won  5 stages, score 1316, 68 moves -> AWARD 0xa16e916913…
 [PASS] Ann run 1: the replay agrees with the run, and it is awarded only if won
-       Ann  run 2: lost 0 stages, score   36, 14 moves -> no award: the run was lost after 0 stage(s); only won runs earn points
+       Ann  run 2: lost 1 stages, score  151, 29 moves -> no award: the run was lost after 1 stage(s); only won runs earn points
 [PASS] Ann run 2: the replay agrees with the run, and it is awarded only if won
-       Ann  run 3: won  5 stages, score 1355, 117 moves -> AWARD 0xb2e4090b0c…
+       Ann  run 3: lost 3 stages, score  529, 83 moves -> no award: the run was lost after 3 stage(s); only won runs earn points
 [PASS] Ann run 3: the replay agrees with the run, and it is awarded only if won
-       Ben  run 1: won  5 stages, score 1412, 96 moves -> AWARD 0x2cdddcb891…
+       Ben  run 1: lost 2 stages, score  454, 75 moves -> no award: the run was lost after 2 stage(s); only won runs earn points
 [PASS] Ben run 1: the replay agrees with the run, and it is awarded only if won
-       Ben  run 2: lost 0 stages, score   17, 9 moves -> no award: the run was lost after 0 stage(s); only won runs earn points
+       Ben  run 2: lost 3 stages, score  637, 96 moves -> no award: the run was lost after 3 stage(s); only won runs earn points
 [PASS] Ben run 2: the replay agrees with the run, and it is awarded only if won
-       Ben  run 3: lost 4 stages, score  703, 116 moves -> no award: the run was lost after 4 stage(s); only won runs earn points
+       Ben  run 3: lost 4 stages, score  876, 128 moves -> no award: the run was lost after 4 stage(s); only won runs earn points
 [PASS] Ben run 3: the replay agrees with the run, and it is awarded only if won
-       Cat  run 1: lost 3 stages, score  557, 89 moves -> no award: the run was lost after 3 stage(s); only won runs earn points
+       Cat  run 1: lost 3 stages, score  523, 65 moves -> no award: the run was lost after 3 stage(s); only won runs earn points
 [PASS] Cat run 1: the replay agrees with the run, and it is awarded only if won
-       Cat  run 2: lost 3 stages, score  503, 76 moves -> no award: the run was lost after 3 stage(s); only won runs earn points
+       Cat  run 2: lost 4 stages, score  709, 84 moves -> no award: the run was lost after 4 stage(s); only won runs earn points
 [PASS] Cat run 2: the replay agrees with the run, and it is awarded only if won
-       Cat  run 3: lost 3 stages, score  520, 71 moves -> no award: the run was lost after 3 stage(s); only won runs earn points
+       Cat  run 3: lost 3 stages, score  493, 67 moves -> no award: the run was lost after 3 stage(s); only won runs earn points
 [PASS] Cat run 3: the replay agrees with the run, and it is awarded only if won
-       Bot1 run 1: lost 4 stages, score  723, 115 moves -> no award: the run was lost after 4 stage(s); only won runs earn points
+       Bot1 run 1: lost 3 stages, score  577, 92 moves -> no award: the run was lost after 3 stage(s); only won runs earn points
 [PASS] Bot1 run 1: the replay agrees with the run, and it is awarded only if won
-       Bot1 run 2: lost 4 stages, score  698, 96 moves -> no award: the run was lost after 4 stage(s); only won runs earn points
+       Bot1 run 2: lost 4 stages, score  735, 111 moves -> no award: the run was lost after 4 stage(s); only won runs earn points
 [PASS] Bot1 run 2: the replay agrees with the run, and it is awarded only if won
-       Bot1 run 3: lost 3 stages, score  518, 83 moves -> no award: the run was lost after 3 stage(s); only won runs earn points
+       Bot1 run 3: lost 1 stages, score  210, 40 moves -> no award: the run was lost after 1 stage(s); only won runs earn points
 [PASS] Bot1 run 3: the replay agrees with the run, and it is awarded only if won
-       3 of 12 runs won on Normal; 3 awarded
+       1 of 12 runs won on Normal; 1 awarded
 
 == doctored runs are refused ==
-[PASS] a won run with one move changed (p2@D6 -> p3@D6) -> move 3 (p3@D4) is not allowed: Needs 1 steam; you have 0.
-[PASS] a won run handed in for another wallet -> the run was played on seed 1972055834, but this wallet's run 1 of week 0 is seed 265614789
-[PASS] the same won run handed in as run 2 of the same wallet -> the run was played on seed 1972055834, but this wallet's run 2 of week 0 is seed 460408869
-[PASS] a won run with its seed left out, handed in for another wallet (the replay no longer wins) -> move 0 (gmirror) is not allowed: Pick one of the rare cards offered, or none.
-[PASS] a won run with an extra move after the end -> move 83 comes after the run ended
+[PASS] a won run with one move changed (p3@D1 -> p4@D1) -> move 10 comes after the run ended
+[PASS] a won run handed in for another wallet -> the run was played on seed 1823179300, but this wallet's run 1 of period 0 is seed 1846507484
+[PASS] the same won run handed in as run 2 of the same wallet -> the run was played on seed 1823179300, but this wallet's run 2 of period 0 is seed 159392329
+[PASS] a won run with its seed left out, handed in for another wallet (the replay no longer wins) -> move 1 (p3@D1) is not allowed: Only PLANT cards can be played on another gauge. This one is for D6.
+[PASS] a won run handed in with another start block's hash -> the run was played on seed 1823179300, but this wallet's run 1 of period 0 is seed 1054988424
+[PASS] a won run with an extra move after the end -> move 68 comes after the run ended
 [PASS] a won run with its last ten moves cut off -> the run is not finished
-[PASS] a won run with its score raised by one -> the run says score 1353, the replay says 1352
-[PASS] a fourth run in a week (3 a pass) -> run number must be 1 to 3
-[PASS] a won run handed in as Easy -> the prize counts normal runs only, this one is easy
+[PASS] a won run with its score raised by one -> the run says score 1317, the replay says 1316
+[PASS] a fourth run in a period (3 a pass) -> run number must be 1 to 3
+[PASS] a won run handed in as Easy -> this run had to be played on normal, it was played on easy
+[PASS] a won run checked against a Hard rule (the host raised the difficulty before it started) -> this run had to be played on hard, it was played on normal
 [PASS] a lost run handed in as won -> the run says won, the replay says lost
-[PASS] a lost run handed in honestly -> the run was lost after 0 stage(s); only won runs earn points
+[PASS] a lost run handed in honestly -> the run was lost after 1 stage(s); only won runs earn points
 
-checks: 25 passed, 0 failed
+checks: 28 passed, 0 failed

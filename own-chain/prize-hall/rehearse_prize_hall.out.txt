@@ -1,4 +1,4 @@
-local copy of PulseChain mainnet, block 28343838
+local copy of PulseChain mainnet, block 28344218
 
 == 1. the host sets up a market (as setup.html does) ==
 [ok]   PKMinter(CHO) at 0x0c37633cf1f90fDabe9B410aa11db189999D78a8  gas 6563695
@@ -19,143 +19,271 @@ local copy of PulseChain mainnet, block 28343838
 
 == 3. the host opens the prize hall and stocks the prizes ==
 [refused, as it should be] someone who is not the market creator opens a hall for this gate -> only the market creator can open its hall
-[ok]   PrizeHall (ours): a week is 200 blocks here (60,480 is about a week on PulseChain) at 0x5EBAD562d541BA2E6C7C16Cc833aD353B731cCaF  gas 2588042
-[ok]   list Fomalhaute as a pass token at 2  gas 137037
-[ok]   list Eris as a pass token at 2  gas 119937
-[ok]   list Fornax as a pass token at 2  gas 119937
-[ok]   list Tethys (CHO) as a pass token at 2  gas 119937
+[ok]   PrizeHall (ours): a period is 200 blocks here (8,640 is about a day on PulseChain), 3 runs a pass, 100 blocks to hand a run in at 0x5EBAD562d541BA2E6C7C16Cc833aD353B731cCaF  gas 3421342
+[ok]   list Fomalhaute as a pass token at 2  gas 137060
+[ok]   list Eris as a pass token at 2  gas 119960
+[ok]   list Fornax as a pass token at 2  gas 119960
+[ok]   list Tethys (CHO) as a pass token at 2  gas 119960
 [refused, as it should be] Ann lists a pass token -> only the host
-[ok]   weekly prize: 50 Fomalhaute  gas 112517
-[ok]   weekly prize: 100 Fornax  gas 95417
+[refused, as it should be] Ann changes the price step -> only the host
+[refused, as it should be] the host sets a step up of 250% (most is 200%) -> the step up must be 100 to 200 percent
+[refused, as it should be] the host sets a step down of 40% (least is 50%) -> the step down must be 50 to 100 percent
+[refused, as it should be] the host sets difficulty 4 (0 to 3) -> difficulty is 0 to 3
+[refused, as it should be] the host gives a run more time than a period -> a run's time must be 1 block to one period
+[ok]   price step: 25% up, 20% down (the defaults, set again to show it)  gas 29922
+[ok]   prize per period: 50 Fomalhaute  gas 112582
+[ok]   prize per period: 100 Fornax  gas 95482
 [ok]   host sends 500 Fomalhaute to the hall  gas 51526
 [ok]   host sends 1,000 Fornax to the hall  gas 51526
+[PASS] runs must be played on Normal (difficulty 1) to start with
 
-== 4. week 0: passes, duels and side-game runs ==
+== 4. period 0: passes, duels and Calm the Machine runs ==
        pass prices at the start: Fomalhaute 2 | Eris 2 | Fornax 2 | Tethys (CHO) 2
-[ok]   Ann buys week 0's pass with Fomalhaute for 2  gas 233911
-[ok]   Ben buys week 0's pass with Fomalhaute for 2  gas 89629
-[ok]   Cat buys week 0's pass with Eris for 2  gas 121548
-[ok]   Bot1 buys week 0's pass with Fomalhaute for 2  gas 89629
-[ok]   Bot2 buys week 0's pass with Fomalhaute for 2  gas 89629
+[ok]   Ann buys period 0's pass with Fomalhaute for 2  gas 233957
+[ok]   Ben buys period 0's pass with Fomalhaute for 2  gas 89666
+[ok]   Cat buys period 0's pass with Eris for 2  gas 121594
+[ok]   Bot1 buys period 0's pass with Fomalhaute for 2  gas 89666
+[ok]   Bot2 buys period 0's pass with Fomalhaute for 2  gas 89666
        Bot3 does not buy a pass
-[refused, as it should be] Ann buys a second pass the same week -> you already hold this week's pass
+[refused, as it should be] Ann buys a second pass the same period -> you already hold this period's pass
 [refused, as it should be] Bot3 buys with a price limit below the price -> the price moved above your limit
-[PASS] the hall is in week 0
-[PASS] week 0's prize was set aside when the week opened: 50 Fomalhaute and 100 Fornax
-[refused, as it should be] the host takes back all 500 Fomalhaute while 50 are set aside for this week -> that much is set aside for prizes
-[ok]   duel 1: Ann vs Ben in AFF: Ann wins; 180 to Ann, 20 cut to the relay  gas 234843
+[PASS] the hall is in period 0
+[PASS] period 0's prize was set aside when the period opened: 50 Fomalhaute and 100 Fornax
+[refused, as it should be] the host takes back all 500 Fomalhaute while 50 are set aside for this period -> that much is set aside for prizes
+[ok]   duel 1: Ann vs Ben in AFF: Ben wins; 180 to Ben, 20 cut to the relay  gas 234970
 [ok]   duel 2: Bot1 vs Bot2 in AFF: Bot1 wins; 180 to Bot1, 20 cut to the relay  gas 207483
-[ok]   duel 3: Bot2 vs Bot1 in AFF: Bot1 wins; 180 to Bot1, 20 cut to the relay  gas 207610
-[ok]   duel 4: Cat vs Bot3 in AFF: Bot3 wins; 180 to Bot3, 20 cut to the relay  gas 207610
-[ok]   duel 5: Bot1 vs Bot3 in Eris: Bot1 wins; 180 to Bot1, 20 cut to the relay  gas 218052
-[refused, as it should be] anyone records duel 1 during the week it was staked -> a duel is recorded during the week after it was staked
-       the relay checks side-game runs (Calm the Machine, replayed from the seed) and awards them:
-[ok]   relay awards Ann one checked run  gas 134242
-[ok]   relay awards Cat run 1  gas 117142
-[ok]   relay awards Cat run 2  gas 82942
-[ok]   relay awards Bot1 run 1  gas 117142
-[ok]   relay awards Bot1 run 2  gas 82942
-[ok]   relay awards Bot1 run 3  gas 82942
-[refused, as it should be] a fourth run for Bot1's pass (3 runs a pass a week) -> this pass has used all its runs
-[refused, as it should be] the same run awarded twice -> run already counted
-[refused, as it should be] a run for Bot3, who holds no pass -> the player did not hold that week's pass
-[refused, as it should be] Ann awards herself a run (not a relay) -> not an approved relay
-[refused, as it should be] the relay awards itself a run -> a relay cannot award itself
-[refused, as it should be] Ann claims week 0's prize during week 0 -> that week's prize is not out yet
+[ok]   duel 3: Bot2 vs Bot1 in AFF: Bot2 wins; 180 to Bot2, 20 cut to the relay  gas 207483
+[ok]   duel 4: Cat vs Bot3 in AFF: Bot3 wins; 180 to Bot3, 20 cut to the relay  gas 207600
+[ok]   duel 5: Bot1 vs Bot3 in Eris: Bot3 wins; 180 to Bot3, 20 cut to the relay  gas 218150
+[refused, as it should be] anyone records duel 1 during the period it was staked -> a duel is recorded during the period after it was staked
 
-       (the local chain moves on to block 28344001: week 1)
-== 5. week 1: week 0's duels are recorded; prices have moved ==
-       pass prices in week 1 (week 0: 4 passes with Fomalhaute, 1 with Eris): Fomalhaute 2.5 | Eris 1.6 | Fornax 1.6 | Tethys (CHO) 1.6
+       the runs: each pass gives 3 a period, started on chain
+[ok]   Ann starts run 1  gas 87937
+[PASS] Ann run 1: the hall's run id is the one the page and the relay work out
+[ok]   Ann starts run 2  gas 72590
+[PASS] Ann run 2: the hall's run id is the one the page and the relay work out
+[ok]   Ann starts run 3  gas 72590
+[PASS] Ann run 3: the hall's run id is the one the page and the relay work out
+[ok]   Ben starts run 1  gas 87937
+[PASS] Ben run 1: the hall's run id is the one the page and the relay work out
+[ok]   Ben starts run 2  gas 72590
+[PASS] Ben run 2: the hall's run id is the one the page and the relay work out
+[ok]   Ben starts run 3  gas 72590
+[PASS] Ben run 3: the hall's run id is the one the page and the relay work out
+[ok]   Cat starts run 1  gas 87937
+[PASS] Cat run 1: the hall's run id is the one the page and the relay work out
+[ok]   Cat starts run 2  gas 72590
+[PASS] Cat run 2: the hall's run id is the one the page and the relay work out
+[ok]   Bot1 starts run 1  gas 87937
+[PASS] Bot1 run 1: the hall's run id is the one the page and the relay work out
+[ok]   Bot1 starts run 2  gas 72590
+[PASS] Bot1 run 2: the hall's run id is the one the page and the relay work out
+[ok]   Bot1 starts run 3  gas 72590
+[PASS] Bot1 run 3: the hall's run id is the one the page and the relay work out
+[ok]   Bot2 starts run 1  gas 87937
+[PASS] Bot2 run 1: the hall's run id is the one the page and the relay work out
+[ok]   Bot2 starts run 2  gas 72590
+[PASS] Bot2 run 2: the hall's run id is the one the page and the relay work out
+[ok]   Bot2 starts run 3  gas 72590
+[PASS] Bot2 run 3: the hall's run id is the one the page and the relay work out
+[PASS] 14 runs started, each with its own seed from its start block
+[PASS] Ann has started all 3 runs of her pass
+[refused, as it should be] Ann starts a fourth run (the pass gives 3 a period: locked out until the next period) -> your pass has no run with that number
+[refused, as it should be] Ann starts run 1 again -> that run has been started already
+[refused, as it should be] Bot3 starts a run without a pass -> buy this period's pass first
+[refused, as it should be] Cat hands in run 3, which she never started -> start the run first
+[refused, as it should be] Ann hands in run 1 with no moves at all -> the run's text is empty or too long
+       the bots play the seeds the chain gave (the original game's own arena, read only):
+       Ann  run 1 (seed 1931592055) played by greedy: lost, 0 stage(s), score 27, 12 moves
+       Ann  run 2 (seed 1333815576) played by greedy: won, 5 stage(s), score 1335, 98 moves
+       Ann  run 3 (seed 415755274) played by greedy: won, 5 stage(s), score 1288, 85 moves
+       Ben  run 1 (seed 1384414961) played by greedy: lost, 3 stage(s), score 576, 95 moves
+       Ben  run 2 (seed 2059292432) played by greedy: lost, 4 stage(s), score 735, 108 moves
+       Ben  run 3 (seed 851383130) played by greedy: won, 5 stage(s), score 1348, 94 moves
+       Cat  run 1 (seed 1030584981) played by greedy: lost, 0 stage(s), score 6, 12 moves
+       Cat  run 2 (seed 938451660) played by greedy: lost, 4 stage(s), score 795, 113 moves
+       Bot1 run 1 (seed 127470443) played by lookahead: won, 5 stage(s), score 1449, 105 moves
+       Bot1 run 2 (seed 1465159152) played by lookahead: won, 5 stage(s), score 1406, 83 moves
+       Bot1 run 3 (seed 1631465931) played by lookahead: lost, 0 stage(s), score -2, 5 moves
+       Bot2 run 1 (seed 1327057685) played by lookahead: won, 5 stage(s), score 1343, 86 moves
+       Bot2 run 2 (seed 194131270) played by lookahead: lost, 0 stage(s), score -2, 5 moves
+       Bot2 run 3 (seed 7690845) played by lookahead: lost, 4 stage(s), score 765, 112 moves
+[ok]   Ann hands in run 1 (87 characters)  gas 60168
+[ok]   Ann hands in run 2 (489 characters)  gas 68188
+[ok]   Ann hands in run 3 (440 characters)  gas 67080
+[ok]   Ben hands in run 1 (503 characters)  gas 68323
+[ok]   Ben hands in run 2 (539 characters)  gas 68988
+[ok]   Ben hands in run 3 (501 characters)  gas 68304
+[ok]   Cat hands in run 1 (70 characters)  gas 60005
+[ok]   Cat hands in run 2 (580 characters)  gas 70020
+[ok]   Bot1 hands in run 1 (608 characters)  gas 70288
+[ok]   Bot1 hands in run 2 (434 characters)  gas 67022
+[ok]   Bot1 hands in run 3 (36 characters)  gas 59360
+[ok]   Bot2 hands in run 1 (430 characters)  gas 66984
+[ok]   Bot2 hands in run 2 (36 characters)  gas 59360
+[ok]   Bot2 hands in run 3 (632 characters)  gas 70838
+[refused, as it should be] Ann hands in run 1 a second time -> that run has been handed in already
+[refused, as it should be] Bot3 hands in a copy of Ann's run 1 (he started no run; a copy handed in under a wallet that did start one fails the relay's replay, as its seed differs) -> start the run first
+
+       the relay replays every handed-in run from its seed and awards the won ones:
+       relay replays Ann run 1: no award (the run was lost after 0 stage(s); only won runs earn points)
+[ok]   relay replays Ann run 2: won, awards it  gas 114923
+[ok]   relay replays Ann run 3: won, awards it  gas 66819
+       relay replays Ben run 1: no award (the run was lost after 3 stage(s); only won runs earn points)
+       relay replays Ben run 2: no award (the run was lost after 4 stage(s); only won runs earn points)
+[ok]   relay replays Ben run 3: won, awards it  gas 97811
+       relay replays Cat run 1: no award (the run was lost after 0 stage(s); only won runs earn points)
+       relay replays Cat run 2: no award (the run was lost after 4 stage(s); only won runs earn points)
+[ok]   relay replays Bot1 run 1: won, awards it  gas 97823
+[ok]   relay replays Bot1 run 2: won, awards it  gas 66819
+       relay replays Bot1 run 3: no award (the run was lost after 0 stage(s); only won runs earn points)
+[ok]   relay replays Bot2 run 1: won, awards it  gas 97823
+       relay replays Bot2 run 2: no award (the run was lost after 0 stage(s); only won runs earn points)
+       relay replays Bot2 run 3: no award (the run was lost after 4 stage(s); only won runs earn points)
+[PASS] the relay awarded exactly the won runs: 6 won and awarded, 8 lost and not awarded
+[refused, as it should be] the same run awarded twice -> run already counted
+[refused, as it should be] a run for Cat's run 3, never handed in -> that run was not handed in
+[refused, as it should be] a run for Bot3, who holds no pass and started nothing -> that run was not handed in
+[refused, as it should be] Ann (not a relay) awards a lost run -> not an approved relay
+[refused, as it should be] the relay awards itself a run -> a relay cannot award itself
+[refused, as it should be] Ann claims period 0's prize during period 0 -> that period's prize is not out yet
+
+       (the local chain moves on to block 28344412: period 1)
+== 5. period 1: period 0's duels are recorded; prices have moved; the lockout is over ==
+       pass prices in period 1 (period 0: 4 passes with Fomalhaute, 1 with Eris): Fomalhaute 2.5 | Eris 1.6 | Fornax 1.6 | Tethys (CHO) 1.6
 [PASS] the popular token went up 25% and the three others down 20%
-[ok]   Cat records duel 1  gas 296637
-[ok]   Cat records duel 2  gas 119584
-[ok]   Cat records duel 3  gas 102484
-[ok]   Cat records duel 4  gas 99684
+[ok]   Cat records duel 1  gas 283900
+[ok]   Cat records duel 2  gas 102447
+[ok]   Cat records duel 3  gas 102447
+[ok]   Cat records duel 4  gas 116747
 [refused, as it should be] duel 5, staked in Eris instead of AFF -> only duels staked in the market's token count
 [refused, as it should be] duel 1 recorded a second time -> already counted
 [refused, as it should be] a duel that never happened -> the duel is not settled
 [PASS] duel 4 counted for Cat (pass) and not for Bot3 (no pass)
-[ok]   Ann buys week 1's pass with Fornax for 1.6  gas 104448
-[ok]   Ben buys week 1's pass with Tethys (CHO) for 1.6  gas 121592
-[ok]   Cat buys week 1's pass with Eris for 1.6  gas 104448
-       nobody earns points in week 1
+[refused, as it should be] Ann starts a run in period 1 on period 0's pass -> buy this period's pass first
+[ok]   Ann buys period 1's pass with Fornax for 1.6  gas 104494
+[ok]   Ben buys period 1's pass with Tethys (CHO) for 1.6  gas 121638
+[ok]   Cat buys period 1's pass with Eris for 1.6  gas 104494
+[ok]   Ann starts run 1  gas 87937
+[PASS] Ann run 1: the hall's run id is the one the page and the relay work out
+[refused, as it should be] Ann hands in a run 101 blocks after she started it (it had 100) -> too late: this run's time to hand in is over
+[ok]   the host raises the difficulty to Hard for new runs  gas 27768
+[ok]   Ben starts run 1  gas 87937
+[PASS] Ben run 1: the hall's run id is the one the page and the relay work out
+[PASS] Ben's new run must be played on Hard; Ann's run, started before, stays on Normal
+[ok]   the host sets Normal again  gas 27768
+       nobody earns points in period 1 (Ann's run was too late, Ben does not hand his in)
 
-       (the local chain moves on to block 28344141: week 2)
-== 6. week 2: week 0's prize is claimed ==
-       pass prices in week 2 (week 1: one pass each with Eris, Fornax and Tethys): Fomalhaute 2 | Eris 2 | Fornax 2 | Tethys (CHO) 2
+       (the local chain moves on to block 28344623: period 2)
+== 6. period 2: period 0's prize is claimed ==
+       pass prices in period 2 (period 1: one pass each with Eris, Fornax and Tethys): Fomalhaute 2 | Eris 2 | Fornax 2 | Tethys (CHO) 2
 [PASS] Fomalhaute came back down 20% and the three others went up 25%, all back to 2
-[ok]   Ann claims week 0  gas 297803
-[ok]   Ben claims week 0  gas 128239
-[ok]   Cat claims week 0  gas 128239
-[ok]   Bot1 claims week 0  gas 128239
-[ok]   Bot2 claims week 0  gas 128239
+[refused, as it should be] the relay awards a period 0 run in period 2 (too late: claims are open) -> only this period's or the last period's runs
+[ok]   Ann claims period 0  gas 302261
+[ok]   Ben claims period 0  gas 128297
+[ok]   Cat claims period 0  gas 128297
+[ok]   Bot1 claims period 0  gas 128297
+[ok]   Bot2 claims period 0  gas 128297
 
-       week 0: 1,300 points in all
-       player | points | share | Fomalhaute won | Fornax won
-       Ann    |    200 | 15.38% |         7.6923 | 15.3846
-       Ben    |    100 |  7.69% |         3.8462 | 7.6923
-       Cat    |    300 | 23.07% |        11.5385 | 23.0769
-       Bot1   |    500 | 38.46% |        19.2308 | 38.4615
-       Bot2   |    200 | 15.38% |         7.6923 | 15.3846
-       Bot3   |      0 |  0.00% |              0 | 0
-[PASS] paid out for week 0: 50 of 50 Fomalhaute and 100 of 100 Fornax, never more
-[refused, as it should be] Ann claims week 0 again -> already claimed
-[refused, as it should be] Bot3 claims week 0 (no points) -> no points that week
-[refused, as it should be] anyone closes week 0 while it can still be claimed -> that week can still be claimed
+       period 0: 1,300 points in all (duel stakes 100 a player, won runs 100 each)
+       player | duel pts | runs won | points | share | Fomalhaute won | Fornax won
+       Ann    |      100 |        2 |    300 |  23.07% |        11.5385 | 23.0769
+       Ben    |      100 |        1 |    200 |  15.38% |         7.6923 | 15.3846
+       Cat    |      100 |        0 |    100 |   7.69% |         3.8462 | 7.6923
+       Bot1   |      200 |        2 |    400 |  30.76% |        15.3846 | 30.7692
+       Bot2   |      200 |        1 |    300 |  23.07% |        11.5385 | 23.0769
+       Bot3   |        0 |        0 |      0 |   0.00% |              0 | 0
+[PASS] paid out for period 0: 50 of 50 Fomalhaute and 100 of 100 Fornax, never more
+[refused, as it should be] Ann claims period 0 again -> already claimed
+[refused, as it should be] Bot3 claims period 0 (no points) -> no points that period
+[refused, as it should be] anyone closes period 0 while it can still be claimed -> that period can still be claimed
 
-== 7. the farmer's books for week 0 ==
+== 7. the farmer's books for period 0 ==
+       runs: the farmer's Lookahead bot won 3 of 6; the people (played here by the Greedy bot) won 3 of 8
        paid: 4 Fomalhaute for passes, 50 AFF in duel cuts on AFF duels (to the host's relay), plus the cut on the Eris duel that earned nothing
        won:  26.9231 Fomalhaute and 53.8462 Fornax, out of a prize of 50 and 100 that was fixed before anyone played
        the cut the relay collected this rehearsal: 80 AFF, 20 Eris
 [PASS] every Fomalhaute paid out went to a player with points
 
-       (the local chain moves on to block 28344336: week 3)
-== 8. week 3: week 1 had no points, so its prize goes back to the host's free stock ==
-[ok]   anyone closes week 1 (this also opens week 3 and sets its prize aside)  gas 175446
-[PASS] week 1's 50 Fomalhaute is free again; week 3's 50 is set aside (set aside in all 100 -> 100)
+       (the local chain moves on to block 28344717: period 3)
+== 8. period 3: period 1 had no points, so its prize goes back to the host's free stock ==
+[ok]   anyone closes period 1 (this also opens period 3 and sets its prize aside)  gas 175447
+[PASS] period 1's 50 Fomalhaute is free again; period 3's 50 is set aside (set aside in all 100 -> 100)
 [refused, as it should be] the host takes back more than the free stock -> that much is set aside for prizes
-[ok]   host takes back the free stock (358 Fomalhaute, including the pass fees)  gas 55144
+[ok]   host takes back the free stock (358 Fomalhaute, including the pass fees)  gas 55132
 [PASS] the host got exactly the free stock back
-[PASS] the hall still holds what it has set aside (100 held, 100 set aside for weeks 2 and 3)
+[PASS] the hall still holds what it has set aside (100 held, 100 set aside for periods 2 and 3)
 
-== prices, week by week ==
+== prices, period by period ==
        at the start: Fomalhaute 2 | Eris 2 | Fornax 2 | Tethys (CHO) 2
-       in week 1 (week 0: 4 passes with Fomalhaute, 1 with Eris): Fomalhaute 2.5 | Eris 1.6 | Fornax 1.6 | Tethys (CHO) 1.6
-       in week 2 (week 1: one pass each with Eris, Fornax and Tethys): Fomalhaute 2 | Eris 2 | Fornax 2 | Tethys (CHO) 2
+       in period 1 (period 0: 4 passes with Fomalhaute, 1 with Eris): Fomalhaute 2.5 | Eris 1.6 | Fornax 1.6 | Tethys (CHO) 1.6
+       in period 2 (period 1: one pass each with Eris, Fornax and Tethys): Fomalhaute 2 | Eris 2 | Fornax 2 | Tethys (CHO) 2
 
-refusals: 19/19 refused
-checks: 10 passed, 0 failed
+refusals: 34/34 refused
+checks: 31 passed, 0 failed
 
 == gas ==
-     2588042  PrizeHall (ours): a week is 200 blocks here (60,480 is about a week on PulseChain)
-      137037  list Fomalhaute as a pass token at 2
-      119937  list Eris as a pass token at 2
-      119937  list Fornax as a pass token at 2
-      119937  list Tethys (CHO) as a pass token at 2
-      112517  weekly prize: 50 Fomalhaute
-       95417  weekly prize: 100 Fornax
-      233911  Ann buys week 0's pass with Fomalhaute for 2
-       89629  Ben buys week 0's pass with Fomalhaute for 2
-      121548  Cat buys week 0's pass with Eris for 2
-       89629  Bot1 buys week 0's pass with Fomalhaute for 2
-       89629  Bot2 buys week 0's pass with Fomalhaute for 2
-      134242  relay awards Ann one checked run
-      117142  relay awards Cat run 1
-       82942  relay awards Cat run 2
-      117142  relay awards Bot1 run 1
-       82942  relay awards Bot1 run 2
-       82942  relay awards Bot1 run 3
-      296637  Cat records duel 1
-      119584  Cat records duel 2
-      102484  Cat records duel 3
-       99684  Cat records duel 4
-      104448  Ann buys week 1's pass with Fornax for 1.6
-      121592  Ben buys week 1's pass with Tethys (CHO) for 1.6
-      104448  Cat buys week 1's pass with Eris for 1.6
-      297803  Ann claims week 0
-      128239  Ben claims week 0
-      128239  Cat claims week 0
-      128239  Bot1 claims week 0
-      128239  Bot2 claims week 0
-      175446  anyone closes week 1 (this also opens week 3 and sets its prize aside)
-       55144  host takes back the free stock (358 Fomalhaute, including the pass fees)
+     3421342  PrizeHall (ours): a period is 200 blocks here (8,640 is about a day on PulseChain), 3 runs a pass, 100 blocks to hand a run in
+      137060  list Fomalhaute as a pass token at 2
+      119960  list Eris as a pass token at 2
+      119960  list Fornax as a pass token at 2
+      119960  list Tethys (CHO) as a pass token at 2
+       29922  price step: 25% up, 20% down (the defaults, set again to show it)
+      112582  prize per period: 50 Fomalhaute
+       95482  prize per period: 100 Fornax
+      233957  Ann buys period 0's pass with Fomalhaute for 2
+       89666  Ben buys period 0's pass with Fomalhaute for 2
+      121594  Cat buys period 0's pass with Eris for 2
+       89666  Bot1 buys period 0's pass with Fomalhaute for 2
+       89666  Bot2 buys period 0's pass with Fomalhaute for 2
+       87937  Ann starts run 1
+       72590  Ann starts run 2
+       72590  Ann starts run 3
+       87937  Ben starts run 1
+       72590  Ben starts run 2
+       72590  Ben starts run 3
+       87937  Cat starts run 1
+       72590  Cat starts run 2
+       87937  Bot1 starts run 1
+       72590  Bot1 starts run 2
+       72590  Bot1 starts run 3
+       87937  Bot2 starts run 1
+       72590  Bot2 starts run 2
+       72590  Bot2 starts run 3
+       60168  Ann hands in run 1 (87 characters)
+       68188  Ann hands in run 2 (489 characters)
+       67080  Ann hands in run 3 (440 characters)
+       68323  Ben hands in run 1 (503 characters)
+       68988  Ben hands in run 2 (539 characters)
+       68304  Ben hands in run 3 (501 characters)
+       60005  Cat hands in run 1 (70 characters)
+       70020  Cat hands in run 2 (580 characters)
+       70288  Bot1 hands in run 1 (608 characters)
+       67022  Bot1 hands in run 2 (434 characters)
+       59360  Bot1 hands in run 3 (36 characters)
+       66984  Bot2 hands in run 1 (430 characters)
+       59360  Bot2 hands in run 2 (36 characters)
+       70838  Bot2 hands in run 3 (632 characters)
+      114923  relay replays Ann run 2: won, awards it
+       66819  relay replays Ann run 3: won, awards it
+       97811  relay replays Ben run 3: won, awards it
+       97823  relay replays Bot1 run 1: won, awards it
+       66819  relay replays Bot1 run 2: won, awards it
+       97823  relay replays Bot2 run 1: won, awards it
+      283900  Cat records duel 1
+      102447  Cat records duel 2
+      102447  Cat records duel 3
+      116747  Cat records duel 4
+      104494  Ann buys period 1's pass with Fornax for 1.6
+      121638  Ben buys period 1's pass with Tethys (CHO) for 1.6
+      104494  Cat buys period 1's pass with Eris for 1.6
+       87937  Ann starts run 1
+       27768  the host raises the difficulty to Hard for new runs
+       87937  Ben starts run 1
+      302261  Ann claims period 0
+      128297  Ben claims period 0
+      128297  Cat claims period 0
+      128297  Bot1 claims period 0
+      128297  Bot2 claims period 0
+      175447  anyone closes period 1 (this also opens period 3 and sets its prize aside)
+       55132  host takes back the free stock (358 Fomalhaute, including the pass fees)

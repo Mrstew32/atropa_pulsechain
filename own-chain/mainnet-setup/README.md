@@ -61,6 +61,19 @@ created the market) and follow its steps; see "Land setup page" below. It ends w
 the one above plus `&land=<LandDeeds address>`. Copy `land-setup.html` next to the other pages only if you want it
 online; it is for you, not for players.
 
+**The daily arcade (optional).** To run a daily prize hall with Calm the Machine, open `hall-setup.html` with
+your main wallet and send its five steps: it opens the hall for your gate, lists the pass tokens, sets the day's
+prize, sends some days of prize stock, and sets the price step and difficulty. Then put the arcade online with the
+two folders side by side (the page loads the game from `../calm-arena/`):
+
+    <your site>/mainnet-setup/  calm.html, arena.css, arena.js, ethers.umd.min.js
+    <your site>/calm-arena/     engine/core.js, verify_run.js, prize-hook.js, game/ (the original game, unchanged)
+
+The players' link is `https://<your site>/mainnet-setup/calm.html?hall=<hall address>`. Open
+`relay.html?hall=<hall address>` with the relay wallet and press "Check the hall" in its "Prize hall" panel a few times
+a day: it replays every run handed in and awards the wins, and records yesterday's duels. See
+`../prize-hall/README.md`. Tell players plainly that you keep the pass fees and that prizes are game tokens.
+
 **3. Declare promises ahead.** Open `relay.html` with your main wallet and declare a few promises for the
 stake size you expect. One promise is used up per duel. Without a matching promise the relay cannot accept.
 

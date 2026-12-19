@@ -3,6 +3,9 @@
 const SHIELD = "M20 1 L38 7 V22 C38 33 30 41 20 45 C10 41 2 33 2 22 V7 Z";
 const hashOf = (a) => ethers.keccak256(ethers.getAddress(a));
 const hueOf = (a) => parseInt(hashOf(a).slice(2, 6), 16) % 360;
+// The game's tokens by address. Fomalhaute, Eris and Fornax share the name and symbol of their kind (SHIO), so pages show these labels.
+const TOKEN_LABEL = { "0x7ae73c498a308247be73688c09c96b3fd06ddb84": "Fomalhaute", "0xe843765114992e18061498aed708537ce9d924fa": "Eris", "0xf6c50ffe7efbdee63a92e52a4d5e9aff7fb4a4d7": "Fornax",
+  "0xb6be11f0a788014c1f68c92f8d6ccc1abf78f2ab": "Tethys (CHO)", "0x24f0154c1dce548adf15da2098fdd8b8a3b8151d": "AFF", "0xb0ba7d36b7f0505879179ece7401f24eb653c6e1": "Phobos (qZu)" };
 const _ae = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; return e; };
 
 function crest(addr, size) {   // a shield drawn from the address: the same wallet always gets the same crest

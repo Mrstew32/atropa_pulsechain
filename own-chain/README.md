@@ -137,14 +137,18 @@ game and registering on the market, shows what a move would score, and handles s
 40 checks passed on the same local copy (`mainnet-rehearsal/test_play_page.out.txt`). The top of
 `mainnet-setup/README.md` explains in plain terms how the game works, how to host it and what it costs.
 
-## Prize hall (`prize-hall/`)
+## Prize hall: the daily arcade (`prize-hall/`, `calm-arena/`)
 
-`contracts/PrizeHall.sol` (ours, not deployed, not audited) lets the host pay weekly prizes in the tokens that make a
-player stronger in the duel. Players buy a weekly pass with any listed token; each token's price moves with how much
-it is used. Points come only from settled AFF duels and relay-checked side-game runs, and nothing can pay out more than
-the week's prize, which is fixed and set aside before anyone plays. Rehearsed on a local mainnet copy, with a farmer
-playing three wallets: `prize-hall/README.md`. The first side game is a copy of Calm the Machine's engine
-(`calm-arena/`, the original repository untouched): a won Normal run, replayed and checked by the relay, earns points.
+`contracts/PrizeHall.sol` (ours, not deployed, not audited) runs a daily arcade for a market. Players buy a pass for
+the day with any listed token (each token's price moves with how much it is used), start a few Calm the Machine runs
+on chain (the seed comes from the start block, and once a pass's runs are started the player is done for the day),
+play the real game in `mainnet-setup/calm.html`, and hand in won runs on chain. The relay replays each run with the
+game's own engine and awards points; settled AFF duels earn points too. The day's prize, in the tokens that make a
+player stronger in the duel, is fixed and set aside before anyone plays, and nothing can pay out more. The host keeps
+the pass fees. The game is a byte-for-byte copy of Calm the Machine (`calm-arena/game/`, the original repository
+untouched). Pages: `mainnet-setup/hall-setup.html` (host), `calm.html` (players), the "Prize hall" panel of
+`relay.html` (relay). Rehearsed on a local mainnet copy with real runs and a farmer (31 checks passed, 34 of 34 wrong moves
+refused), and the three pages driven in a browser (56 checks passed): `prize-hall/README.md`.
 
 ## TSFI2 engine build (Linux, native)
 

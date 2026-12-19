@@ -1,0 +1,229 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Prize hall setup - PulseChain</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="arena.css">
+<style>
+  .toks td { vertical-align:middle; }
+  .toks input[type=number] { max-width:140px; }
+  .toks input[type=checkbox] { width:22px; min-height:22px; }
+</style>
+</head>
+<body>
+<header class="hero">
+  <div class="scene" data-scene="keep"></div>
+  <div class="in">
+    <span class="eyebrow">Host &middot; open the arcade</span>
+    <h1>Prize hall setup</h1>
+    <p class="intro">Opens the daily arcade for a duel market you already host: players buy a pass for the day with the tokens you list, play Calm the Machine runs, and split the day's prize you stock by points.</p>
+    <p class="keyline">Every step is a transaction you confirm in your own wallet. This page never sees your key.</p>
+  </div>
+</header>
+<main>
+  <div id="hud" class="hud" hidden></div>
+
+  <section class="panel warn with-icon">
+    <svg viewBox="0 0 48 48" aria-hidden="true"><path d="M24 3 L45 41 H3 Z" fill="#1b2925" stroke="#e9cf8c" stroke-width="2.4" stroke-linejoin="round"/><path d="M24 17 V29" stroke="#e9cf8c" stroke-width="3.4" stroke-linecap="round"/><circle cx="24" cy="35" r="2.2" fill="#e9cf8c"/></svg>
+    <div>
+    <h2>Before you start</h2>
+    <ul>
+      <li>These are real transactions that cost PLS. Opening the hall used about 3.4 million gas in rehearsal; each token listed, each prize set and each transfer is about 0.05 to 0.14 million more.</li>
+      <li>The prize hall is ours (<code>own-chain/contracts/PrizeHall.sol</code>). It has not been audited. It does not touch your gate, your escrow or the 180/20 payout.</li>
+      <li>You keep the pass fees. Tell your players that, and that the prizes are game tokens from your own stock, not an investment.</li>
+      <li>Bots can play. Keep each day's prize smaller than what real players pay you, keep a won run worth fewer points than a duel, and raise the difficulty if bots take too much. In rehearsal the original game's Lookahead bot won about half its Normal runs.</li>
+      <li>Prize games are regulated in many places. Check before you open the hall to the public.</li>
+    </ul>
+    </div>
+  </section>
+
+  <section class="panel">
+    <h2>Your hall's settings</h2>
+    <label for="gate">Your market's gate address (from the market setup page's addresses.json)</label><input id="gate" placeholder="0x...">
+    <div class="row">
+      <div><label for="period">Blocks in a day (8,640 is about a day at 10 seconds a block). Fixed once the hall is open.</label><input id="period" type="number" min="10" value="8640"></div>
+      <div><label for="runs">Runs a pass gives a day (1 to 20)</label><input id="runs" type="number" min="1" max="20" value="3"></div>
+    </div>
+    <div class="row">
+      <div><label for="points">Points for a won run (a duel gives its stake, 100 for a 100 AFF duel)</label><input id="points" type="number" min="0" value="20"></div>
+      <div><label for="runTime">Blocks a player has to hand in a run after starting it (720 is about 2 hours)</label><input id="runTime" type="number" min="1" value="720"></div>
+    </div>
+    <div class="row">
+      <div><label for="diff">Difficulty a run must be played on</label><select id="diff"><option value="0">Easy</option><option value="1" selected>Normal</option><option value="2">Hard</option><option value="3">Brutal</option></select></div>
+      <div><label for="stepUp">Price step: percent up for a token used more than its share / down for one used less</label><div class="row"><input id="stepUp" type="number" min="100" max="200" value="125"><input id="stepDown" type="number" min="50" max="100" value="80"></div></div>
+    </div>
+    <h3 style="margin-top:16px">Pass tokens: what a day's pass costs to start with</h3>
+    <table class="toks" id="passToks"></table>
+    <h3 style="margin-top:16px">The day's prize, and how many days of it to stock now</h3>
+    <table class="toks" id="prizeToks"></table>
+    <label for="days">Days of prize to send to the hall now</label><input id="days" type="number" min="1" value="7">
+    <div class="connect"><button id="connect">Connect wallet</button><span id="who"></span></div>
+    <div id="pre" class="st"></div>
+  </section>
+
+  <section class="panel">
+    <h2>Build steps</h2>
+    <div class="progress" id="progress"></div>
+    <ol class="steps" id="steps"></ol>
+  </section>
+
+  <section class="panel" id="done" hidden>
+    <div class="trophy"><svg viewBox="0 0 40 40" aria-hidden="true"><path d="M12 6 h16 v8 a8 8 0 0 1 -16 0 z" fill="#e9cf8c" stroke="#fff1bf" stroke-width="1.2"/><path d="M12 9 h-4 a4 4 0 0 0 4 7 M28 9 h4 a4 4 0 0 1 -4 7" fill="none" stroke="#e9cf8c" stroke-width="2"/><path d="M18 22 h4 v6 h-4 z" fill="#c9a24c"/><path d="M13 32 h14 v3 h-14 z" fill="#e9cf8c"/></svg><h2 style="margin:0">The arcade is open</h2></div>
+    <table id="summary"></table>
+    <p style="margin-top:12px">Link for players (add it to the address where you host the pages): <code id="plink"></code></p>
+    <p>Link for your relay desk: <code id="rlink"></code></p>
+    <p style="margin-top:12px"><button id="download" class="gold">Download hall.json</button></p>
+  </section>
+
+  <p class="dim"><button class="link" id="reset">Forget saved progress for this market on this browser</button></p>
+</main>
+
+<script src="ethers.umd.min.js"></script>
+<script src="arena.js"></script>
+<script>
+"use strict";
+// The game's tokens, live on PulseChain mainnet.
+const TOKS = [["Fomalhaute", "0x7aE73C498A308247BE73688c09c96B3fd06dDB84"], ["Eris", "0xE843765114992e18061498aeD708537cE9d924FA"], ["Fornax", "0xF6C50fFE7efbDeE63A92E52A4D5E9afF7fb4A4D7"], ["Tethys (CHO)", "0xB6be11F0A788014C1F68C92F8D6CcC1AbF78F2aB"], ["AFF", "0x24F0154C1dCe548AdF15da2098Fdd8B8A3B8151D"]];
+const PASS_DEFAULT = { Fomalhaute: 1, Eris: 1, Fornax: 1, "Tethys (CHO)": 1 }, PRIZE_DEFAULT = { Fomalhaute: 5, Fornax: 10 };
+const AFF = TOKS[4][1];
+// Compiled from own-chain/contracts/PrizeHall.sol (solc 0.8.21, optimizer 200 runs, shanghai).
+const HALL_BIN = "__HALL_BIN__";
+const HALL_ABI = ["constructor(address gate, address scoreToken, uint256 periodBlocks, uint256 runPoints, uint256 runsPerPass, uint256 runBlocks)", "function GAME() view returns (string)", "function Gate() view returns (address)", "function Host() view returns (address)",
+  "function isEntry(address) view returns (bool)", "function budget(address) view returns (uint256)", "function StepUp() view returns (uint256)", "function StepDown() view returns (uint256)", "function Difficulty() view returns (uint8)",
+  "function listEntry(address token, uint256 basePrice)", "function setBudget(address token, uint256 perPeriod)", "function setStep(uint256 up, uint256 down)", "function setDifficulty(uint8 d)"];
+const GATE_ABI = ["function DUEL_BASE() view returns (uint256)", "function Mailbox() view returns (address)"];
+const TT_ABI = ["function Creator() view returns (address)", "function name() view returns (string)"];
+const ERC_ABI = ["function balanceOf(address) view returns (uint256)", "function transfer(address,uint256) returns (bool)", "function decimals() view returns (uint8)"];
+const Q = new URLSearchParams(location.search);
+const REHEARSAL = Q.get("rehearsal") === "1";
+const ALLOWED = REHEARSAL ? [369n, 31337n] : [369n];
+const GAS = { hall: 3421342n, list: 137060n, prize: 112582n, stock: 51526n, dials: 60000n };   // from the rehearsal
+
+const $ = (id) => document.getElementById(id);
+let provider, signer, wallet, chainId, key, gasPrice = 0n, S = {}, M = null;
+const save = () => localStorage.setItem(key, JSON.stringify(S));
+const short = (e) => (e && (e.reason || (e.info && e.info.error && e.info.error.message) || e.shortMessage || e.message) || String(e)).slice(0, 300);
+const eq = (a, b) => String(a).toLowerCase() === String(b).toLowerCase();
+const hasCode = async (a) => ethers.isAddress(a) && (await provider.getCode(a)) !== "0x";
+const pls = (g) => { const x = Number(ethers.formatEther(g * gasPrice)); return x >= 1 ? " (about " + x.toFixed(0) + " PLS at today's gas price)" : ""; };
+const E = (v) => ethers.parseUnits(String(v || 0), 18);
+const num = (id) => Number($(id).value);
+
+// the settings, as the boxes hold them now
+function settings() {
+  const pass = [], prize = [];
+  for (const [n, a] of TOKS) {
+    if ($("pass-on-" + a) && $("pass-on-" + a).checked) { const v = $("pass-" + a).value; if (!(Number(v) > 0)) throw new Error("Give " + n + " a pass price above 0."); pass.push({ n, a, base: E(v) }); }
+    const pv = Number($("prize-" + a).value || 0); if (pv > 0) prize.push({ n, a, per: E(pv) });
+  }
+  const s = { period: num("period"), runs: num("runs"), points: E(num("points")), runTime: num("runTime"), diff: num("diff"), up: num("stepUp"), down: num("stepDown"), days: num("days"), pass, prize };
+  if (!Number.isInteger(s.period) || s.period < 10) throw new Error("A day must be at least 10 blocks.");
+  if (!Number.isInteger(s.runs) || s.runs < 1 || s.runs > 20) throw new Error("A pass gives 1 to 20 runs a day.");
+  if (!Number.isInteger(s.runTime) || s.runTime < 1 || s.runTime > s.period) throw new Error("The time to hand in a run must be 1 block to one day.");
+  if (s.up < 100 || s.up > 200 || s.down < 50 || s.down > 100) throw new Error("The price step must be 100 to 200 percent up and 50 to 100 percent down.");
+  if (!pass.length) throw new Error("List at least one pass token.");
+  if (!Number.isInteger(s.days) || s.days < 1) throw new Error("Stock at least one day of prize.");
+  return s;
+}
+
+const STEPS = [
+  { id: "hall", title: "Open the prize hall (deploy PrizeHall for your gate)", gas: GAS.hall, run: async () => {
+      const s = settings(); const f = new ethers.ContractFactory(HALL_ABI, HALL_BIN, signer);
+      const c = await f.deploy(M.gate, AFF, s.period, s.points, s.runs, s.runTime); const rc = await c.deploymentTransaction().wait(); const a = await c.getAddress();
+      if (!(await hasCode(a))) throw new Error("No hall was created. Tx " + rc.hash);
+      const h = new ethers.Contract(a, HALL_ABI, provider); if ((await h.GAME()) !== "calm-the-machine" || !eq(await h.Gate(), M.gate) || !eq(await h.Host(), wallet)) throw new Error("Unexpected contract at " + a);
+      S.hall = a; S.settings = { period: s.period, runs: s.runs, points: String(s.points), runTime: s.runTime }; return "Prize hall " + a + ". Tx " + rc.hash; } },
+  { id: "passes", title: "List the pass tokens", gas: GAS.list * 4n, run: async () => {
+      const s = settings(); const h = new ethers.Contract(S.hall, HALL_ABI, signer); const out = [];
+      for (const t of s.pass) { if (await h.isEntry(t.a)) { out.push(t.n + " (already listed)"); continue; } $("st-passes").textContent = "Listing " + t.n + ": waiting for your wallet..."; const rc = await (await h.listEntry(t.a, t.base)).wait(); out.push(t.n + " at " + ethers.formatUnits(t.base, 18) + " (tx " + rc.hash.slice(0, 12) + "...)"); }
+      S.passes = s.pass.map(t => ({ n: t.n, a: t.a, base: String(t.base) })); return "Listed: " + out.join(", ") + "."; } },
+  { id: "prize", title: "Set the day's prize", gas: GAS.prize * 2n, run: async () => {
+      const s = settings(); if (!s.prize.length) throw new Error("Give at least one prize token an amount a day."); const h = new ethers.Contract(S.hall, HALL_ABI, signer); const out = [];
+      for (const t of s.prize) { $("st-prize").textContent = "Setting " + t.n + ": waiting for your wallet..."; if ((await h.budget(t.a)) !== t.per) await (await h.setBudget(t.a, t.per)).wait(); out.push(ethers.formatUnits(t.per, 18) + " " + t.n); }
+      S.prize = s.prize.map(t => ({ n: t.n, a: t.a, per: String(t.per) })); return "A day's prize: " + out.join(" and ") + ". It is set aside each day from what the hall holds."; } },
+  { id: "stock", title: "Send the prize stock to the hall", gas: GAS.stock * 2n, run: async () => {
+      const s = settings(); const out = [];
+      for (const t of S.prize) { const want = BigInt(t.per) * BigInt(s.days), erc = new ethers.Contract(t.a, ERC_ABI, signer); const has = await erc.balanceOf(S.hall);
+        if (has >= want) { out.push(t.n + " (the hall already holds " + ethers.formatUnits(has, 18) + ")"); continue; }
+        const send = want - has; if ((await erc.balanceOf(wallet)) < send) throw new Error("Your wallet holds less " + t.n + " than " + ethers.formatUnits(send, 18) + ".");
+        $("st-stock").textContent = "Sending " + t.n + ": waiting for your wallet..."; await (await erc.transfer(S.hall, send)).wait(); out.push(ethers.formatUnits(send, 18) + " " + t.n); }
+      return "Sent: " + out.join(", ") + " (" + s.days + " days of prize)."; } },
+  { id: "dials", title: "Set the price step and the difficulty", gas: GAS.dials, run: async () => {
+      const s = settings(); const h = new ethers.Contract(S.hall, HALL_ABI, signer); const out = [];
+      if (Number(await h.StepUp()) !== s.up || Number(await h.StepDown()) !== s.down) { await (await h.setStep(s.up, s.down)).wait(); }
+      out.push("prices move " + (s.up - 100) + "% up and " + (100 - s.down) + "% down");
+      if (Number(await h.Difficulty()) !== s.diff) await (await h.setDifficulty(s.diff)).wait();
+      out.push("runs on " + ["Easy", "Normal", "Hard", "Brutal"][s.diff]); return "Set: " + out.join("; ") + "."; } },
+];
+
+function drawTokens() {
+  const P = $("passToks"), Z = $("prizeToks"); P.textContent = ""; Z.textContent = "";
+  for (const [n, a] of TOKS) {
+    if (n !== "AFF") { const tr = P.insertRow(); const c0 = tr.insertCell(); c0.textContent = n; const c1 = tr.insertCell(); const cb = document.createElement("input"); cb.type = "checkbox"; cb.id = "pass-on-" + a; cb.checked = n in PASS_DEFAULT; c1.appendChild(cb);
+      const c2 = tr.insertCell(); const i = document.createElement("input"); i.type = "number"; i.min = "0"; i.step = "any"; i.id = "pass-" + a; i.value = PASS_DEFAULT[n] || 1; i.setAttribute("aria-label", n + " pass price"); c2.appendChild(i); }
+    const tz = Z.insertRow(); const d0 = tz.insertCell(); d0.textContent = n; const d1 = tz.insertCell(); const j = document.createElement("input"); j.type = "number"; j.min = "0"; j.step = "any"; j.id = "prize-" + a; j.value = PRIZE_DEFAULT[n] || 0; j.setAttribute("aria-label", n + " a day"); d1.appendChild(j);
+    const d2 = tz.insertCell(); d2.className = "dim"; d2.textContent = "a day";
+  }
+}
+function drawHud() {
+  const U = $("hud"); U.textContent = ""; U.hidden = !signer; const pr = $("progress"); pr.textContent = ""; const nd = STEPS.filter(s => S[s.id]).length;
+  const txt = nd + " of " + STEPS.length + " steps done"; const pt = document.createElement("span"); pt.className = "small"; pt.textContent = txt; pr.appendChild(meter(BigInt(nd), BigInt(STEPS.length), "gold")); pr.appendChild(pt);
+  if (!signer) return; U.appendChild(crest(wallet, 60)); const who = document.createElement("div"); const n = document.createElement("div"); n.className = "hudname"; n.textContent = "Host";
+  const sm = document.createElement("div"); sm.className = "small"; sm.textContent = txt + (nd === STEPS.length ? ". The arcade is open." : "."); who.appendChild(n); who.appendChild(sm); who.appendChild(meter(BigInt(nd), BigInt(STEPS.length), "gold")); U.appendChild(who);
+  const bag = document.createElement("div"); bag.className = "bag"; bag.appendChild(hslot("tower", nd + "/" + STEPS.length, "Built", txt, nd ? "" : "off")); U.appendChild(bag);
+}
+function render() {
+  const ol = $("steps"); ol.innerHTML = ""; let open = !!M;
+  STEPS.forEach((s, i) => {
+    const li = document.createElement("li"); const done = !!S[s.id]; li.className = done ? "done" : open ? "next" : "";
+    const t = document.createElement("div"); const b0 = document.createElement("strong"); b0.textContent = (i + 1) + ". " + s.title; t.appendChild(b0);
+    const g = document.createElement("div"); g.className = "dim"; g.style.fontSize = ".85rem"; g.textContent = "About " + (Number(s.gas) / 1e6).toFixed(2) + " million gas" + pls(s.gas) + "."; t.appendChild(g); li.appendChild(t);
+    const b = document.createElement("button"); b.textContent = done ? "Done" : "Send"; b.className = done ? "ghost" : open ? "fight" : ""; b.disabled = !signer || !M || done || !open; b.id = "btn-" + s.id;
+    const st = document.createElement("div"); st.className = "st " + (done ? "ok" : "dim"); st.id = "st-" + s.id; st.textContent = done ? (S["msg_" + s.id] || "Done") : (open && signer ? "Ready." : "");
+    b.onclick = async () => { document.querySelectorAll("#steps button").forEach(x => x.disabled = true); st.className = "st dim"; st.textContent = "Waiting for your wallet, then for the transaction to be mined...";
+      let err = null; try { const msg = await s.run(); if (!S[s.id]) S[s.id] = true; S["msg_" + s.id] = msg; save(); } catch (e) { err = "Not done: " + short(e); }
+      render(); if (err) { const x = $("st-" + s.id); x.className = "st bad"; x.textContent = err; } };
+    li.appendChild(b); li.appendChild(st); ol.appendChild(li); if (!done) open = false;
+  });
+  for (const id of ["gate", "period", "runs", "points", "runTime"]) $(id).disabled = !!S.hall;
+  drawHud();
+  const all = STEPS.every(s => S[s.id]); $("done").hidden = !all;
+  if (all) {
+    const rows = [["Prize hall", S.hall], ["Gate (your market)", M.gate], ["Host", wallet], ["Chain id", String(chainId)]];
+    const tb = $("summary"); tb.textContent = ""; for (const [k, v] of rows) { const tr = tb.insertRow(); tr.insertCell().textContent = k; const c = document.createElement("code"); c.textContent = v; tr.insertCell().appendChild(c); }
+    $("plink").textContent = "calm.html?hall=" + S.hall; $("rlink").textContent = "relay.html?hall=" + S.hall;
+  }
+}
+
+$("connect").onclick = async () => {
+  const pre = $("pre"); pre.className = "st dim"; pre.textContent = "Connecting..."; M = null; signer = null; S = {};
+  try {
+    if (!window.ethereum) throw new Error("No browser wallet found. Open this page in a browser that has your wallet extension.");
+    provider = new ethers.BrowserProvider(window.ethereum); await provider.send("eth_requestAccounts", []); const s = await provider.getSigner(); wallet = await s.getAddress(); chainId = (await provider.getNetwork()).chainId;
+    $("who").textContent = wallet + " on chain " + chainId;
+    if (!ALLOWED.includes(chainId)) throw new Error("Switch your wallet to PulseChain (chain id 369) and connect again.");
+    const gate = $("gate").value.trim();
+    if (!(await hasCode(gate))) throw new Error("The gate address is missing or is not a contract on this chain.");
+    const G = new ethers.Contract(gate, GATE_ABI, provider); let base; try { base = await G.DUEL_BASE(); } catch (e) {} if (base !== 1n << 128n) throw new Error("That address is not a duel gate.");
+    const tt = new ethers.Contract(await G.Mailbox(), TT_ABI, provider); const creator = await tt.Creator();
+    if (!eq(creator, wallet)) throw new Error("This market was created by " + creator + ". Connect that wallet to open its prize hall.");
+    for (const [n, a] of TOKS) if (!(await hasCode(a))) throw new Error(n + " is not on this chain.");
+    settings();
+    M = { gate: ethers.getAddress(gate), name: String(await tt.name()).slice(0, 40) };
+    try { gasPrice = (await provider.getFeeData()).gasPrice || 0n; } catch (e) { gasPrice = 0n; }
+    signer = s; key = "hall-setup:" + chainId + ":" + wallet.toLowerCase() + ":" + M.gate.toLowerCase(); S = JSON.parse(localStorage.getItem(key) || "{}");
+    if (S.hall && !(await hasCode(S.hall))) { S = {}; save(); }   // saved progress belongs to another chain state
+    pre.className = "st ok"; pre.textContent = "Market " + M.name + ", hosted by you. Balance " + Number(ethers.formatEther(await provider.getBalance(wallet))).toFixed(0) + " PLS." + (chainId === 31337n ? " REHEARSAL CHAIN - not mainnet." : "");
+  } catch (e) { M = null; signer = null; pre.className = "st bad"; pre.textContent = short(e); }
+  render();
+};
+$("reset").onclick = () => { if (key && confirm("Forget the saved progress for this market on this browser? A hall already deployed stays on chain.")) { localStorage.removeItem(key); S = {}; render(); } };
+$("download").onclick = () => { const out = { chainId: String(chainId), host: wallet, gate: M.gate, prizeHall: S.hall, settings: S.settings, passTokens: S.passes, dailyPrize: S.prize, playerLink: $("plink").textContent, relayLink: $("rlink").textContent };
+  const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([JSON.stringify(out, null, 2)], { type: "application/json" })); a.download = "hall.json"; a.click(); };
+(() => { $("gate").value = Q.get("gate") || ""; drawTokens(); render(); })();
+</script>
+</body>
+</html>

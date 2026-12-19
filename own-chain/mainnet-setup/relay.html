@@ -66,11 +66,27 @@
     <div class="head"><h2>Battles</h2><button id="refresh" class="ghost" disabled>Refresh</button><span id="load" class="dim"></span></div>
     <div id="duels" style="margin-top:10px"><p class="dim">Connect a wallet to see the duels on your market.</p></div>
   </section>
+  <section class="panel" id="hallCard">
+    <div class="head"><h2>Prize hall</h2><button id="hall-load" class="ghost" disabled>Check the hall</button></div>
+    <p class="dim">If this market has a prize hall (the daily arcade), this desk checks it: it replays every Calm the Machine run handed in today or yesterday from its seed, and awards the won ones; and it records yesterday's settled duels so their players get points. Connect a relay wallet above first.</p>
+    <label for="hallAddr">Prize hall address</label>
+    <input id="hallAddr" placeholder="0x..." autocomplete="off" spellcheck="false">
+    <div id="hallSum" class="st"></div>
+    <h3 style="margin-top:14px">Runs handed in</h3>
+    <div id="hallRuns" class="st dim">Not checked yet.</div>
+    <div class="acts"><button id="b-award-all" class="fight" disabled>Award every checked win</button></div>
+    <h3 style="margin-top:14px">Yesterday's duels</h3>
+    <div id="hallDuels" class="st dim">Not checked yet.</div>
+    <div class="acts"><button id="b-record-all" class="gold" disabled>Record every duel that counts</button></div>
+    <div id="st-hall" class="st"></div>
+  </section>
 </main>
 
 <script src="ethers.umd.min.js"></script>
 <script src="duel-common.js"></script>
 <script src="arena.js"></script>
+<script src="../calm-arena/engine/core.js"></script>
+<script src="../calm-arena/verify_run.js"></script>
 <script>
 "use strict";
 let store = {}, gateR, gateW, tokenR;
@@ -264,6 +280,73 @@ $("declare").onclick = async () => {
   if (window.ethereum && window.ethereum.on) { window.ethereum.on("accountsChanged", () => location.reload()); window.ethereum.on("chainChanged", () => location.reload()); }
   setInterval(() => { if (G && !acting && document.visibilityState === "visible") load(); }, 30000);
 })();
+// ---- the prize hall (the daily arcade) ----------------------------------------------------------------------------
+const HALL_ABI = ["function GAME() view returns (string)", "function Gate() view returns (address)", "function Start() view returns (uint256)", "function PeriodBlocks() view returns (uint256)", "function currentPeriod() view returns (uint256)",
+  "function ScoreToken() view returns (address)", "function RunPoints() view returns (uint256)", "function RunsPerPass() view returns (uint256)", "function Difficulty() view returns (uint8)", "function totalPoints(uint256) view returns (uint256)",
+  "function runOf(bytes32) view returns (uint64 start, uint64 due, uint8 difficulty, bool counted, bytes32 moves)", "function pass(uint256,address) view returns (bool)", "function duelCounted(uint256) view returns (bool)",
+  "function awardRun(address player, uint256 period, uint256 k)", "function recordDuel(uint256 duelId)",
+  "event RunHandedIn(uint256 indexed period, address indexed player, uint256 k, bytes32 indexed runId, string run)"];
+let hallBusy = false; const hallTodo = { runs: [], duels: [] };
+if (window.CalmVerify) { const hq = new URLSearchParams(location.search).get("hall"); let lastHall = ""; try { lastHall = JSON.parse(localStorage.getItem("relay-desk:hall") || "{}").hall || ""; } catch (e) {} $("hallAddr").value = hq && ethers.isAddress(hq) ? hq : lastHall; }
+setInterval(() => { $("hall-load").disabled = !G || hallBusy; }, 500);
+async function hallCheck() {
+  if (!G || hallBusy) return; hallBusy = true; const sum = $("hallSum"), st = $("st-hall"); sum.className = "st dim"; sum.textContent = "Reading the hall...";
+  $("b-award-all").disabled = true; $("b-record-all").disabled = true; hallTodo.runs = []; hallTodo.duels = [];
+  try {
+    const V = window.CalmVerify; if (!V) throw new Error("The Calm the Machine files did not load: host the calm-arena folder next to this page's folder.");
+    const a = $("hallAddr").value.trim(); if (!ethers.isAddress(a) || (await rp.getCode(a)) === "0x") throw new Error("The prize hall address is not a contract on this chain.");
+    const hall = new ethers.Contract(a, HALL_ABI, rp); let game = ""; try { game = await hall.GAME(); } catch (e) {}
+    if (game !== V.GAME) throw new Error("That address is not a Calm the Machine prize hall.");
+    if (!eq(await hall.Gate(), G.gate)) throw new Error("That hall belongs to another market's gate.");
+    localStorage.setItem("relay-desk:hall", JSON.stringify({ hall: a }));
+    const head = await rp.getBlockNumber(), start = Number(await hall.Start()), pb = Number(await hall.PeriodBlocks()), cur = Number(await hall.currentPeriod()), score = await hall.ScoreToken(), pts = await hall.RunPoints(), diff = Number(await hall.Difficulty());
+    sum.className = "st"; sum.textContent = "Day " + cur + " (a day is " + pb + " blocks). Runs must be played on " + V.DIFFICULTIES[diff] + "; a won run earns " + amt(pts, 18) + " points. Points today so far: " + amt(await hall.totalPoints(cur), 18) + ".";
+    // runs handed in today or yesterday that are not counted yet
+    const from = Math.max(start, start + (cur - 1) * pb - pb), rows = []; const RL = $("hallRuns"); RL.replaceChildren();
+    for (let x = from; x <= head; x += CHUNK) { const y = Math.min(head, x + CHUNK - 1);
+      for (const w of [cur - 1, cur].filter(v => v >= 0)) for (const ev of await hall.queryFilter(hall.filters.RunHandedIn(w), x, y)) rows.push({ w, ev }); }
+    let wins = 0;
+    for (const { w, ev } of rows) {
+      const { player, k, runId, run } = ev.args; const r = await hall.runOf(runId); const who = (await nameOf(player)) || sa(player);
+      const line = el("div", "line");
+      if (r.counted) { line.className = "line ok"; line.textContent = "Day " + w + ", " + who + ", run " + k + ": awarded."; RL.appendChild(line); continue; }
+      const startHash = (await rp.getBlock(Number(r.start))).hash;
+      const v = V.verify({ hall: a, period: w, wallet: player, k: Number(k), startHash, run }, { difficulty: V.DIFFICULTIES[Number(r.difficulty)], maxRuns: 20 });
+      if (v.ok) { wins++; hallTodo.runs.push({ hall, player, w, k: Number(k), who }); line.className = "line"; line.textContent = "Day " + w + ", " + who + ", run " + k + ": replayed, WON (" + v.replay.stages + " stages, score " + v.replay.score + ", " + v.replay.moves + " moves). To award."; }
+      else { line.className = "line bad"; line.textContent = "Day " + w + ", " + who + ", run " + k + ": no award. " + v.why; }
+      RL.appendChild(line);
+    }
+    if (!rows.length) RL.appendChild(el("div", "line dim", "No runs handed in today or yesterday."));
+    $("b-award-all").disabled = !wins || !G.canRelay;
+    // yesterday's settled duels in the market's own token
+    const DL = $("hallDuels"); DL.replaceChildren(); let rec = 0;
+    if (cur >= 1) {
+      await scanDuels(store, head); save();
+      const lo = start + (cur - 1) * pb, hi = start + cur * pb;
+      for (const id of store.ids) { const d = await gateR.duels(id); const lockA = Number(d.lockA);
+        if (lockA < lo || lockA >= hi) continue;
+        const line = el("div", "line"); const names = ((await nameOf(d.a)) || sa(d.a)) + " vs " + ((await nameOf(d.b)) || sa(d.b));
+        if (await hall.duelCounted(id)) { line.className = "line ok"; line.textContent = "Duel " + label(id) + " (" + names + "): recorded."; }
+        else if (Number(d.state) !== 4) { line.className = "line dim"; line.textContent = "Duel " + label(id) + " (" + names + "): not settled, does not count."; }
+        else if (!eq(d.token, score)) { line.className = "line dim"; line.textContent = "Duel " + label(id) + " (" + names + "): staked in another token, does not count."; }
+        else if (!(await hall.pass(cur - 1, d.a)) && !(await hall.pass(cur - 1, d.b))) { line.className = "line dim"; line.textContent = "Duel " + label(id) + " (" + names + "): neither player held that day's pass."; }
+        else { rec++; hallTodo.duels.push({ hall, id, names }); line.textContent = "Duel " + label(id) + " (" + names + "): settled, to record."; }
+        DL.appendChild(line); }
+    }
+    if (!DL.children.length) DL.appendChild(el("div", "line dim", cur >= 1 ? "No duels were staked yesterday." : "Day 0: yesterday's duels are recorded from day 1."));
+    $("b-record-all").disabled = !rec;
+  } catch (e) { sum.className = "st bad"; sum.textContent = short(e); }
+  hallBusy = false;
+}
+$("hall-load").onclick = hallCheck;
+async function hallSend(list, what, fn) {
+  const st = $("st-hall"); if (acting || hallBusy) return; acting = true; let n = 0;
+  try { for (const x of list) { st.className = "st dim"; st.textContent = what(x) + ": waiting for your wallet, then for the transaction to be mined..."; const rc = await (await fn(x)).wait(); n++; st.className = "st ok"; st.textContent = what(x) + ": done. Tx " + rc.hash; } }
+  catch (e) { st.className = "st bad"; st.textContent = "Stopped after " + n + ": " + short(e); }
+  acting = false; await hallCheck();
+}
+$("b-award-all").onclick = () => hallSend(hallTodo.runs.slice(), (x) => "Award " + x.who + "'s run " + x.k + " of day " + x.w, (x) => x.hall.connect(signer).awardRun(x.player, x.w, x.k));
+$("b-record-all").onclick = () => hallSend(hallTodo.duels.slice(), (x) => "Record duel " + label(x.id), (x) => x.hall.connect(signer).recordDuel(x.id));
 </script>
 </body>
 </html>

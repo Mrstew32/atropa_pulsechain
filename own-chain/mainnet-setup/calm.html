@@ -1,0 +1,347 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Calm the Machine: the daily arcade</title>
+<link rel="stylesheet" href="arena.css">
+<style>
+  .passes { display:grid; grid-template-columns:repeat(auto-fill, minmax(190px, 1fr)); gap:12px; margin-top:12px; }
+  .tok { border:1px solid var(--line); border-radius:14px; padding:12px 14px; background:linear-gradient(#18241f, #0f1714); display:grid; gap:6px; }
+  .tok b { font-size:18px; color:var(--moon); }
+  .tok.best { border-color:#62d6a299; box-shadow:0 0 0 1px #62d6a233, 0 0 24px #62d6a222; }
+  .tok .tag { margin-left:0; justify-self:start; }
+  .tok.best .tag { background:#62d6a22a; color:var(--jade); }
+  .runs { display:grid; gap:10px; margin-top:12px; }
+  .run { display:grid; grid-template-columns:auto minmax(0,1fr) auto; gap:12px; align-items:center; border:1px solid var(--line); border-radius:14px; padding:12px 14px; background:#0b1210; }
+  .run .num { width:40px; height:40px; display:grid; place-items:center; border-radius:50%; border:2px solid #e9cf8c66; font:800 16px Cinzel, Georgia, serif; color:var(--gold); }
+  .run.done .num { background:var(--jade); border-color:#b9f5d8; color:#0b1a13; }
+  .run.live .num { border-color:var(--rose); box-shadow:0 0 0 4px #d23c6322; }
+  .run.off { opacity:.6; }
+  @media (max-width:560px) { .run { grid-template-columns:auto minmax(0,1fr); } .run .acts { grid-column:1 / -1; margin-top:0; } }
+  #gameCard { padding:0; overflow:hidden; }
+  #gbar { display:flex; flex-wrap:wrap; gap:10px 16px; align-items:center; padding:14px 18px; border-bottom:1px solid var(--line); background:#0b1210; }
+  #gbar .grow { flex:1 1 260px; }
+  #game { width:100%; height:min(88vh, 1100px); border:0; display:block; background:#0c1311; }
+  .prizes { display:flex; gap:10px; flex-wrap:wrap; margin:8px 0 4px; }
+  .claimrow { display:flex; flex-wrap:wrap; gap:10px; align-items:center; justify-content:space-between; border-top:1px solid var(--line); padding:10px 0; }
+  .claimrow:first-child { border-top:0; }
+  .lock { font:700 15px system-ui, sans-serif; color:var(--gold); }
+</style>
+</head>
+<body>
+<header class="hero">
+  <div class="scene" data-scene="keep"></div>
+  <div class="in">
+    <span class="eyebrow">The daily arcade</span>
+    <h1>Calm the Machine</h1>
+    <p class="intro">Buy today's pass, play your runs of Calm the Machine, and win a share of today's prize. Every run is started on the chain, so its seed is new and the same for everyone who checks it. A won run handed in earns points; today's prize is split by points.</p>
+    <p class="keyline">PulseChain. You need a browser wallet. Nothing is sent until you press a button and confirm it in your wallet.</p>
+    <div class="connect">
+      <button id="connect" class="gold">Connect wallet</button>
+      <span id="who"></span>
+    </div>
+    <div id="pre" class="st"></div>
+  </div>
+</header>
+<main>
+  <div id="hud" class="hud" hidden></div>
+
+  <section class="panel" id="setupCard">
+    <div class="head"><h2>The hall</h2><button id="refresh" class="ghost" disabled>Refresh</button></div>
+    <div class="row">
+      <div><label for="hallAddr">Prize hall address</label><input id="hallAddr" placeholder="0x..." autocomplete="off" spellcheck="false"></div>
+      <div><label for="rpc">Read-only RPC</label><input id="rpc" value="https://rpc.pulsechain.com" autocomplete="off" spellcheck="false"></div>
+    </div>
+    <div id="load" class="st"></div>
+  </section>
+
+  <section class="panel" id="prizeCard" hidden>
+    <h2>Today's prize</h2>
+    <div id="prize"></div>
+  </section>
+
+  <section class="panel" id="passCard" hidden>
+    <h2>Today's pass</h2>
+    <div id="pass"></div>
+    <div id="st-pass" class="st"></div>
+  </section>
+
+  <section class="panel" id="runsCard" hidden>
+    <div class="head"><h2>Your runs today</h2><span id="lock" class="lock"></span></div>
+    <p class="dim" id="runsWhy"></p>
+    <div class="row"><div><label for="char">Play as</label><select id="char"></select></div><div></div></div>
+    <div id="runs" class="runs"></div>
+    <div id="st-runs" class="st"></div>
+  </section>
+
+  <section class="panel" id="gameCard" hidden>
+    <div id="gbar">
+      <div class="grow"><b id="gtitle"></b><div id="gst" class="small"></div></div>
+      <button id="b-handin" class="fight" disabled>Hand in this run</button>
+      <button id="b-close" class="ghost">Close the game</button>
+    </div>
+    <iframe id="game" title="Calm the Machine"></iframe>
+  </section>
+
+  <section class="panel" id="claimCard" hidden>
+    <h2>Your prizes</h2>
+    <p class="dim">A day's prize can be claimed from two days after that day started, once the relay has checked every run of that day.</p>
+    <div id="claims"></div>
+    <div id="st-claims" class="st"></div>
+  </section>
+
+  <section class="panel warn" id="fine">
+    <h2>Before you play</h2>
+    <ul>
+      <li><b>The host runs this hall.</b> The host keeps the pass fees, and stocks the prizes from tokens the host holds. The host can list pass tokens, set the prize, the points, the number of runs a pass gives and the difficulty. The host cannot take back a prize once a day's prize has been set aside.</li>
+      <li><b>This is a game.</b> Prizes are game tokens (Fomalhaute, Fornax and others), not an investment, and nobody promises they are worth anything. Do not buy a pass to make money.</li>
+      <li><b>Points.</b> A won run handed in earns the run's points; a duel staked in the market's token earns its stake as points for each player holding that day's pass. Today's prize is split by everyone's points, so more players means a smaller share each.</li>
+      <li><b>Bots can play too.</b> The game is open, so a program can play it. The prize is fixed each day, so a bot cannot take more than the day's prize, but it can take a big share of it.</li>
+      <li><b>Your runs are yours to start.</b> A pass gives a few runs a day; once they are started, you are done for the day. A run must be handed in within its time.</li>
+      <li>Prize games are not allowed everywhere. Check the rules where you live before you play.</li>
+    </ul>
+  </section>
+  <div id="st" class="st"></div>
+</main>
+
+<script src="ethers.umd.min.js"></script>
+<script src="arena.js"></script>
+<script src="../calm-arena/engine/core.js"></script>
+<script src="../calm-arena/verify_run.js"></script>
+<script>
+"use strict";
+const Q = new URLSearchParams(location.search);
+const REHEARSAL = Q.get("rehearsal") === "1";
+const ALLOWED = REHEARSAL ? [369n, 31337n] : [369n];
+const URL_RPC = REHEARSAL ? (Q.get("rpc") || "") : "";
+const GAME_DIR = new URL("../calm-arena/", location.href).href;
+const SECONDS_A_BLOCK = 10;
+const V = window.CalmVerify, C = window.CalmCore;
+const HALL_ABI = [
+  "function Host() view returns (address)", "function Start() view returns (uint256)", "function PeriodBlocks() view returns (uint256)", "function currentPeriod() view returns (uint256)", "function periodEnds(uint256) view returns (uint256)",
+  "function RunsPerPass() view returns (uint256)", "function RunPoints() view returns (uint256)", "function RunBlocks() view returns (uint256)", "function Difficulty() view returns (uint8)", "function ClaimPeriods() view returns (uint256)", "function GAME() view returns (string)",
+  "function entryList() view returns (tuple(address token, uint256 base, uint256 price)[])", "function priceNow(uint256) view returns (uint256)", "function prizeList() view returns (address[])",
+  "function budget(address) view returns (uint256)", "function free(address) view returns (uint256)", "function opened(uint256) view returns (bool)", "function allocated(uint256,address) view returns (uint256)",
+  "function pass(uint256,address) view returns (bool)", "function runIdOf(uint256,address,uint256) view returns (bytes32)", "function runOf(bytes32) view returns (uint64 start, uint64 due, uint8 difficulty, bool counted, bytes32 moves)",
+  "function points(uint256,address) view returns (uint256)", "function totalPoints(uint256) view returns (uint256)", "function claimed(uint256,address) view returns (bool)", "function closed(uint256) view returns (bool)",
+  "function enter(uint256 i, uint256 maxPrice)", "function startRun(uint256 k)", "function handIn(uint256 period, uint256 k, string run)", "function claim(uint256 period)"];
+const ERC_ABI = ["function name() view returns (string)", "function symbol() view returns (string)", "function decimals() view returns (uint8)", "function balanceOf(address) view returns (uint256)", "function approve(address,uint256) returns (bool)", "function allowance(address,address) view returns (uint256)"];
+
+let provider = null, signer = null, wallet = null, chainId = null, rp = null, hall = null, hallW = null, H = null;
+let busy = false, acting = false, loads = 0, playing = null, pollTimer = null;
+const $ = (id) => document.getElementById(id);
+const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; return e; };
+const short = (e) => (e && (e.reason || (e.info && e.info.error && e.info.error.message) || (e.error && e.error.message) || e.shortMessage || e.message) || String(e)).slice(0, 300);
+const amt = (v, dec) => { const s = ethers.formatUnits(v, dec || 18); const [a, b = ""] = s.split("."); const t = b.replace(/0+$/, "").slice(0, 4); return Number(a).toLocaleString("en-US") + (t ? "." + t : ""); };
+const say = (id, text, cls) => { const e = $(id); e.textContent = text; e.className = "st" + (cls ? " " + cls : ""); };
+const when = (blocks) => { const m = Math.max(0, Math.round(blocks * SECONDS_A_BLOCK / 60)); return m < 90 ? "about " + m + " min" : "about " + (m / 60).toFixed(1) + " h"; };
+const tokCache = {};
+// Fomalhaute, Eris and Fornax all have the symbol SHIO, so a token is shown by its name.
+async function tok(a) { if (!tokCache[a]) { const c = new ethers.Contract(a, ERC_ABI, rp); let sym = TOKEN_LABEL[String(a).toLowerCase()] || "?"; if (sym === "?") try { sym = String(await c.name()).slice(0, 24) || String(await c.symbol()).slice(0, 16); } catch (e) { try { sym = String(await c.symbol()).slice(0, 16); } catch (e2) {} } tokCache[a] = { sym, dec: Number(await c.decimals().catch(() => 18)) }; } return tokCache[a]; }
+const saveKey = (p, k) => "calmprize:" + hall.target.toLowerCase() + ":" + wallet.toLowerCase() + ":" + p + ":" + k;
+const loadRun = (p, k) => { try { return JSON.parse(localStorage.getItem(saveKey(p, k)) || "null"); } catch (e) { return null; } };
+const keepRun = (p, k, v) => { try { localStorage.setItem(saveKey(p, k), JSON.stringify(v)); } catch (e) {} };
+
+if (URL_RPC) $("rpc").value = URL_RPC;
+if (ethers.isAddress(Q.get("hall") || "")) $("hallAddr").value = Q.get("hall");
+for (const id of C.CONFIG.characterOrder || Object.keys(C.CONFIG.characters)) { const o = el("option", "", (C.CONFIG.characters[id] && C.CONFIG.characters[id].name) || id); o.value = id; $("char").appendChild(o); }
+
+async function send(stId, what, fn) {
+  acting = true; say(stId, what + ": confirm in your wallet...");
+  try { const tx = await fn(); say(stId, what + ": sent, waiting for the chain. Tx " + tx.hash); const r = await tx.wait(); if (r.status !== 1) throw new Error("the transaction failed"); say(stId, what + ": done. Tx " + tx.hash, "ok"); return r; }
+  catch (e) { say(stId, what + " did not go through: " + short(e), "bad"); return null; }
+  finally { acting = false; }
+}
+
+$("connect").onclick = async () => {
+  busy = true; say("pre", "Connecting...");
+  try {
+    if (!window.ethereum) throw new Error("No browser wallet found. Open this page in a browser that has your wallet extension.");
+    provider = new ethers.BrowserProvider(window.ethereum); await provider.send("eth_requestAccounts", []); signer = await provider.getSigner(); wallet = await signer.getAddress(); chainId = (await provider.getNetwork()).chainId;
+    if (!ALLOWED.includes(chainId)) throw new Error("Switch your wallet to PulseChain (chain id 369) and connect again.");
+    const url = $("rpc").value.trim(); if (!/^https?:\/\//.test(url)) throw new Error("Enter the read-only RPC address.");
+    if (chainId === 369n && URL_RPC && url === URL_RPC) throw new Error("On mainnet the read-only RPC cannot come from the address bar. Type it into the box yourself.");
+    rp = new ethers.JsonRpcProvider(url, Number(chainId), { staticNetwork: true, batchMaxCount: 10, cacheTimeout: -1 });
+    let rid; try { rid = BigInt(await rp.send("eth_chainId", [])); } catch (e) { throw new Error("The read-only RPC did not answer."); }
+    if (rid !== chainId) throw new Error("The read-only RPC is on a different chain from your wallet.");
+    const ha = $("hallAddr").value.trim(); if (!ethers.isAddress(ha)) throw new Error("The prize hall address is missing or not an address.");
+    if ((await rp.getCode(ha)) === "0x") throw new Error("There is no contract at that hall address on this chain.");
+    hall = new ethers.Contract(ha, HALL_ABI, rp); hallW = hall.connect(signer);
+    let game = ""; try { game = await hall.GAME(); } catch (e) {} if (game !== V.GAME) throw new Error("That address is not a Calm the Machine prize hall.");
+    H = { host: await hall.Host(), start: Number(await hall.Start()), periodBlocks: Number(await hall.PeriodBlocks()), claimPeriods: Number(await hall.ClaimPeriods()) };
+    $("who").textContent = "Connected: " + wallet + (chainId === 31337n ? " (rehearsal chain)" : "");
+    say("pre", "Connected.", "ok"); $("refresh").disabled = false;
+    if (H.host.toLowerCase() === wallet.toLowerCase()) say("pre", "This is the host's wallet. The host should not play in their own hall.", "bad");
+    await load();
+  } catch (e) { say("pre", short(e), "bad"); }
+  busy = false;
+};
+$("refresh").onclick = async () => { if (busy) return; busy = true; await load(); busy = false; };
+
+async function load() {
+  try {
+    const head = await rp.getBlockNumber(); const cur = Number(await hall.currentPeriod()); const ends = Number(await hall.periodEnds(cur));
+    const [runsPer, runPts, runBlocks, diff] = [Number(await hall.RunsPerPass()), await hall.RunPoints(), Number(await hall.RunBlocks()), Number(await hall.Difficulty())];
+    const has = await hall.pass(cur, wallet), myPts = await hall.points(cur, wallet), allPts = await hall.totalPoints(cur);
+    Object.assign(H, { head, cur, ends, runsPer, runPts, runBlocks, diff, has });
+    // the bar: crest, day, time left, runs left, points
+    const runRows = []; let left = 0;
+    for (let k = 1; k <= runsPer; k++) { const id = await hall.runIdOf(cur, wallet, k), r = await hall.runOf(id); runRows.push({ k, id, r }); if (has && Number(r.start) === 0) left++; }
+    const hud = $("hud"); hud.hidden = false; hud.replaceChildren();
+    hud.appendChild(crest(wallet, 46));
+    const mid = el("div"); mid.appendChild(el("div", "hudname", "Day " + cur)); mid.appendChild(el("div", "small", "This day ends in " + when(ends - head) + " (block " + ends + ")")); hud.appendChild(mid);
+    const bag = el("div", "bag");
+    bag.appendChild(hslot("swords", has ? left : 0, "runs left", "runs you can still start today", has && left ? "hot" : "off"));
+    bag.appendChild(hslot("trophy", amt(myPts), "points", "your points today", myPts > 0n ? "" : "off"));
+    bag.appendChild(hslot("promise", allPts > 0n ? Math.round(Number(myPts * 1000n / allPts)) / 10 + "%" : "0%", "share", "your share of today's prize so far"));
+    hud.appendChild(bag);
+
+    // today's prize
+    const prizes = await hall.prizeList(), isOpen = await hall.opened(cur); const pz = $("prize"); pz.replaceChildren();
+    const row = el("div", "prizes");
+    for (const t of prizes) { const info = await tok(t); let a = isOpen ? await hall.allocated(cur, t) : await hall.budget(t); if (!isOpen) { const f = await hall.free(t); if (f < a) a = f; } row.appendChild(hslot("trophy", amt(a, info.dec), info.sym, info.sym + " in today's prize")); }
+    pz.appendChild(row);
+    pz.appendChild(el("p", "dim", (isOpen ? "Set aside for today: it cannot be taken back. " : "This is what will be set aside the first time anyone uses the hall today. ") + "Split by points among everyone who earns some today. Your share so far: " + (allPts > 0n ? (Number(myPts * 10000n / allPts) / 100).toFixed(2) : "0") + "% of " + amt(allPts) + " points."));
+    $("prizeCard").hidden = false;
+
+    // today's pass
+    const ps = $("pass"); ps.replaceChildren();
+    if (has) { ps.appendChild(el("p", "ok", "You hold today's pass.")); }
+    else {
+      const list = await hall.entryList(); const cards = []; let best = -1, bestR = null;
+      for (let i = 0; i < list.length; i++) { const price = await hall.priceNow(i), info = await tok(list[i].token), bal = await new ethers.Contract(list[i].token, ERC_ABI, rp).balanceOf(wallet);
+        const ratio = Number(price * 10000n / list[i].base) / 100; cards.push({ i, price, info, bal, ratio, token: list[i].token }); if (bestR === null || ratio < bestR) { bestR = ratio; best = i; } }
+      if (cards.every(c => c.ratio === bestR)) best = -1; // all at the same share of their start price: no best deal
+      ps.appendChild(el("p", "dim", "Pay with any of these. Prices move once a day: a token many people pay with costs more the next day, the others cost less."));
+      const grid = el("div", "passes");
+      for (const c of cards) {
+        const d = el("div", "tok" + (c.i === best && cards.length > 1 ? " best" : "")); d.id = "tok-" + c.i;
+        d.appendChild(el("span", "tag", c.i === best && cards.length > 1 ? "best deal today" : c.ratio + "% of its start price"));
+        d.appendChild(el("b", "", amt(c.price, c.info.dec) + " " + c.info.sym));
+        d.appendChild(el("span", "small", "You hold " + amt(c.bal, c.info.dec) + (c.i === best && cards.length > 1 ? " · " + c.ratio + "% of its start price" : "")));
+        const b = el("button", c.i === best ? "gold" : "", "Buy with " + c.info.sym); b.id = "b-buy-" + c.i; b.disabled = c.bal < c.price;
+        b.onclick = () => buyPass(c); d.appendChild(b); grid.appendChild(d);
+      }
+      ps.appendChild(grid);
+    }
+    $("passCard").hidden = false;
+
+    // runs
+    const dname = V.DIFFICULTIES[diff] || "?";
+    $("runsWhy").textContent = "A pass gives " + runsPer + " run" + (runsPer === 1 ? "" : "s") + " a day, played on " + dname[0].toUpperCase() + dname.slice(1) + ". A won run handed in earns " + amt(runPts) + " points. Start a run only when you are ready to play it: it must be handed in within " + when(runBlocks) + ".";
+    $("lock").textContent = !has ? "Buy today's pass to play" : left === 0 ? "Done for today: next runs in " + when(ends - head) : left + " run" + (left === 1 ? "" : "s") + " left today";
+    const rs = $("runs"); rs.replaceChildren();
+    for (const { k, id, r } of runRows) {
+      const start = Number(r.start), due = Number(r.due), saved = loadRun(cur, k);
+      let cls = "", text = "", btns = [];
+      if (!has) { cls = "off"; text = "Needs today's pass."; }
+      else if (start === 0) { text = "Not started. Its seed is drawn from the block your start lands in."; btns.push(["Start run " + k, "gold", () => startRun(k), "b-start-" + k]); }
+      else if (r.counted) { cls = "done"; text = "Won and awarded: +" + amt(runPts) + " points."; }
+      else if (r.moves !== ethers.ZeroHash) { cls = "done"; text = "Handed in. Waiting for the relay to replay it and award the points."; }
+      else if (head > due) { cls = "off"; text = "Time ran out (it had to be handed in by block " + due + ")." + (saved && saved.result ? " Last seen: " + saved.result + "." : ""); }
+      else { cls = "live"; text = "Started" + (saved && saved.result ? " · " + saved.result : saved && saved.moves && saved.moves.length ? " · " + saved.moves.length + " moves so far" : "") + ". Hand it in within " + when(due - head) + " (by block " + due + ")."; btns.push([saved && saved.moves && saved.moves.length ? "Go on playing" : "Play run " + k, "fight", () => openGame(k), "b-play-" + k]); }
+      const d = el("div", "run " + cls); d.id = "run-" + k; d.appendChild(el("div", "num", String(k)));
+      const t = el("div"); t.appendChild(el("b", "", "Run " + k)); t.appendChild(el("div", "small", text)); d.appendChild(t);
+      const a = el("div", "acts"); for (const [label, c, fn, bid] of btns) { const b = el("button", c, label); b.id = bid; b.onclick = fn; a.appendChild(b); } d.appendChild(a);
+      rs.appendChild(d);
+    }
+    $("runsCard").hidden = false;
+
+    // prizes to claim
+    const cl = $("claims"); cl.replaceChildren(); let any = false;
+    for (let p = cur - 2; p >= 0 && p >= cur - 2 - Math.min(H.claimPeriods, 14); p--) {
+      const mine = await hall.points(p, wallet); if (mine === 0n || await hall.claimed(p, wallet) || await hall.closed(p)) continue;
+      any = true; const all = await hall.totalPoints(p); const parts = [];
+      for (const t of prizes) { const a = (await hall.allocated(p, t)) * mine / all; if (a > 0n) { const info = await tok(t); parts.push(amt(a, info.dec) + " " + info.sym); } }
+      const d = el("div", "claimrow"); d.appendChild(el("span", "", "Day " + p + ": " + amt(mine) + " of " + amt(all) + " points -> " + (parts.join(", ") || "nothing")));
+      const b = el("button", "gold", "Claim day " + p); b.id = "b-claim-" + p; b.onclick = () => claim(p); d.appendChild(b); cl.appendChild(d);
+    }
+    if (!any) cl.appendChild(el("p", "dim", "Nothing to claim right now."));
+    $("claimCard").hidden = false;
+    loads++; say("load", "Read the hall at block " + head + ".", "ok");
+  } catch (e) { loads++; say("load", "Could not read the hall: " + short(e), "bad"); }
+}
+
+async function buyPass(c) {
+  if (acting) return;
+  const erc = new ethers.Contract(c.token, ERC_ABI, signer);
+  if ((await erc.allowance(wallet, hall.target)) < c.price) { if (!(await send("st-pass", "Allow the hall to take " + amt(c.price, c.info.dec) + " " + c.info.sym, () => erc.approve(hall.target, c.price)))) return; }
+  await send("st-pass", "Buy today's pass for " + amt(c.price, c.info.dec) + " " + c.info.sym, () => hallW.enter(c.i, c.price));
+  busy = true; await load(); busy = false;
+}
+async function startRun(k) {
+  if (acting) return;
+  const r = await send("st-runs", "Start run " + k, () => hallW.startRun(k));
+  if (r) keepRun(H.cur, k, { character: $("char").value, moves: [] });
+  busy = true; await load(); busy = false;
+  if (r) openGame(k);
+}
+async function claim(p) { if (acting) return; await send("st-claims", "Claim day " + p, () => hallW.claim(p)); busy = true; await load(); busy = false; }
+
+// ------------------------------------------------------------------ the game
+async function openGame(k) {
+  if (busy && !acting) { /* a refresh is running */ }
+  closeGame(); say("gst", "Loading the game...");
+  const p = H.cur, id = await hall.runIdOf(p, wallet, k), r = await hall.runOf(id);
+  if (Number(r.start) === 0) { say("st-runs", "Start the run first.", "bad"); return; }
+  const blk = await rp.getBlock(Number(r.start)); const startHash = blk.hash;
+  const seed = V.seedOf(id, startHash), difficulty = V.DIFFICULTIES[Number(r.difficulty)];
+  let saved = loadRun(p, k); if (!saved) { saved = { character: $("char").value, moves: [] }; keepRun(p, k, saved); }
+  // Each run gets a new frame with its own tag. The page only talks to the frame that carries the tag, never to the
+  // last run's frame while the new one is still loading.
+  const tag = "run " + p + "/" + k + " " + Date.now() + " " + Math.random().toString(36).slice(2);
+  playing = { p, k, id, startHash, seed, difficulty, character: saved.character, due: Number(r.due), text: null, check: null, tag };
+  $("gtitle").textContent = "Run " + k + " of day " + p + " · seed " + seed + " · " + difficulty;
+  say("gst", "Loading the game...");
+  $("gameCard").hidden = false; $("b-handin").disabled = true;
+  let html;
+  try { const res = await fetch(GAME_DIR + "game/index.html", { cache: "no-store" }); if (!res.ok) throw new Error("HTTP " + res.status); html = await res.text(); }
+  catch (e) { say("gst", "Could not load the game files (" + short(e) + "). The calm-arena folder must be hosted next to this page's folder.", "bad"); return; }
+  const inject = '<base href="' + GAME_DIR + 'game/"><script>window.CALM_FRAME_TAG = ' + JSON.stringify(tag) + ';<\/script><script src="' + GAME_DIR + 'prize-hook.js"><\/script>';
+  // The original page has no <head> tag: the base address and the hook go straight after its doctype line, before
+  // anything that loads a file. (A search for "<head" would find the "<header" inside its script.)
+  const dt = /^\s*<!doctype[^>]*>/i.exec(html); html = dt ? html.slice(0, dt[0].length) + inject + html.slice(dt[0].length) : inject + html;
+  const old = $("game"), f = document.createElement("iframe"); f.id = "game"; f.title = old.title; old.replaceWith(f); f.srcdoc = html;
+  const t0 = Date.now(), mine = () => f.contentWindow && f.contentWindow.CALM_FRAME_TAG === tag;
+  while (!(mine() && f.contentWindow.CalmPrize && f.contentWindow.CalmPrize.ready())) {
+    if (!playing || playing.tag !== tag) return; // another run was opened, or the game was closed
+    if (Date.now() - t0 > 30000) { say("gst", "The game did not start.", "bad"); return; }
+    await new Promise(z => setTimeout(z, 100)); }
+  if (!playing || playing.tag !== tag) return;
+  try { f.contentWindow.CalmPrize.begin(seed, playing.character, difficulty, saved.moves.map(V.decodeAction)); }
+  catch (e) { say("gst", "Could not pick the run up again: " + short(e), "bad"); return; }
+  $("gameCard").scrollIntoView({ block: "start" });
+  pollTimer = setInterval(watch, 700); watch();
+}
+function closeGame() { if (pollTimer) clearInterval(pollTimer); pollTimer = null; playing = null; $("game").srcdoc = ""; $("gameCard").hidden = true; $("gtitle").textContent = ""; say("gst", ""); $("b-handin").disabled = true; }
+$("b-close").onclick = () => { closeGame(); if (!busy) { busy = true; load().then(() => { busy = false; }); } };
+
+function watch() {
+  const f = $("game"); if (!playing || !f.contentWindow || f.contentWindow.CALM_FRAME_TAG !== playing.tag || !f.contentWindow.CalmPrize) return;
+  let m; try { m = f.contentWindow.CalmPrize.moves(); } catch (e) { return; }
+  if (!m.linked) { say("gst", "The screen shows another game, not this prize run. Press 'Close the game', then 'Go on playing' to come back to it.", "bad"); $("b-handin").disabled = true; return; }
+  let moves;
+  try { if (m.actions.some(a => a.type === "clock" || (a.type === "end" && a.seconds != null))) throw new Error("the turn clock was used"); moves = m.actions.map(V.encodeAction); }
+  catch (e) { say("gst", "This run cannot be handed in: " + short(e) + ". Prize runs are played with the clock off.", "bad"); $("b-handin").disabled = true; return; }
+  const saved = loadRun(playing.p, playing.k) || { character: playing.character };
+  const over = m.phase === "won" || m.phase === "lost";
+  saved.moves = moves; saved.result = over ? m.phase + " after " + m.stages + " stage" + (m.stages === 1 ? "" : "s") + ", score " + m.score : null; keepRun(playing.p, playing.k, saved);
+  if (!over) { say("gst", "Playing: " + moves.length + " moves, " + m.stages + " stage" + (m.stages === 1 ? "" : "s") + " calmed. Hand it in within " + when(playing.due - H.head) + "."); $("b-handin").disabled = true; return; }
+  if (playing.text === null || playing.moves !== moves.length) {
+    playing.text = V.runText(playing.character, playing.difficulty, moves); playing.moves = moves.length;
+    playing.check = V.verify({ hall: hall.target, period: playing.p, wallet, k: playing.k, startHash: playing.startHash, run: playing.text }, { difficulty: playing.difficulty, maxRuns: 20 });
+  }
+  if (playing.check.ok) { say("gst", "Won! The replay check agrees. Hand it in to earn " + amt(H.runPts) + " points (" + playing.text.length + " characters on chain).", "ok"); $("b-handin").disabled = false; }
+  else { say("gst", "Run over: " + playing.check.why + ". Nothing to hand in for this one.", m.phase === "won" ? "bad" : ""); $("b-handin").disabled = true; }
+}
+$("b-handin").onclick = async () => {
+  if (!playing || !playing.check || !playing.check.ok || acting) return;
+  const { p, k, text } = playing; $("b-handin").disabled = true;
+  const r = await send("gst", "Hand in run " + k, () => hallW.handIn(p, k, text));
+  if (r) { closeGame(); say("st-runs", "Run " + k + " handed in. The relay replays it and awards the points.", "ok"); busy = true; await load(); busy = false; }
+  else $("b-handin").disabled = false;
+};
+</script>
+</body>
+</html>
