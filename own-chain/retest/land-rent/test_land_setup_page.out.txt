@@ -1,0 +1,39 @@
+== A. who and what the page refuses ==
+[PASS] refuses a wallet that did not create the market: "This market was created by 0x765414e37D836d3EFDe7613d2C576D063A8340BE. Connect that wallet to add land to it."
+[PASS] refuses an address that is not a duel gate: "That address is not a duel gate."
+[PASS] refuses a room that is not on Maria's map: "That room is not on Maria's map, so land cannot be claimed in it."
+[PASS] refuses the local chain without the rehearsal switch: "Switch your wallet to PulseChain (chain id 369) and connect again."
+
+== B. the host sets up land for the market, room Zurich ==
+       Market PKI Tester, hosted by you. Balance 175859239 PLS. Steps left: about 18.4 million gas. REHEARSAL CHAIN - not mainnet.
+[PASS] host connects: the first step is open, the rest wait their turn
+       ok  world: WORLD 0x7c2070B3664E638D0A190F5364aB3B5bC004E598. Tx 0x744977cfbf0604b1d863a08135dfdae68d935c20dfe70d5196a53a90448634f7
+       ok  genesis: VITUS 0x95aFb805d51b7b14A7012A68cFDaDCC7976b9763. Tx 0x50a141da2922e303123fbdb2c214658c2bcd120a9db9f1dfcbc004495d3cdad0
+       ok  war: WAR 0xe80650f9f6E6cf7B4Db4f6c6398a7FAdE2cB562D. Tx 0xbb3d0c3ae0e04d77b0021e8e53fe597bb6f4a716d72e0e10afeefb72e6e71cf5
+       ok  warGenesis: H2O 0xbb2F107dF13F4a6f9e23B940824B4A7D88c0e26C. Tx 0xe558411ccad3deb8e332ce773619e1032c8fbdd7bd10a230db2b61f5c2f764e9
+       ok  gwat: GWAT 0x547e27DB858E16894905eC95e5Af10c3D89b4E0A. Tx 0xe655c23c5b61b21e1fc048e4d6efc4a878f757d04f86736ac00e2b17d17415da
+       ok  deeds: LandDeeds 0x2C93ec22CAc0559EAd85E8E86bd5A5486C7D8c06. Tx 0x932fbc09afe330ceec4f3274b98bf8630465a357d3b77b61687fa7de9d73b999
+[PASS] all six steps went through from the page
+       gas used by the host for the six steps: 18399437
+[PASS] on chain: VITUS belongs to the new World, WAR to the World, H2O to WAR, GWAT to WAR
+[PASS] on chain: LandDeeds is tied to the market's gate, the Zurich room and the new World, WAR and GWAT
+[PASS] the host owns the new World
+[PASS] the page shows the players' link: play.html?gate=0x65a08A838Bbc7ab916D24bCCdDEAE23EbCf33333&land=0x2C93ec22CAc0559EAd85E8E86bd5A5486C7D8c06
+[PASS] after a reload the page remembers every step and shows the same link
+
+== C. a second room reuses the same World ==
+[PASS] a WAR from another World is refused: "That WAR belongs to another World (0x6Dc1ff1E25180DD55fc864386a747c04C47F09D8)."
+[PASS] a GWAT from another WAR is refused: "That GWAT belongs to another WAR (0x965EF5eDcC3835D39456160F44a68d08Bf401789)."
+[PASS] the matching World, WAR and GWAT are accepted: only the LandDeeds step is open
+[PASS] second LandDeeds 0x57bf38091c61c9B3b03f105A6b0c2ee423B6cC74: same gate and World, room MrStu (gas 747711)
+[PASS] its players' link carries the room: play.html?gate=0x65a08A838Bbc7ab916D24bCCdDEAE23EbCf33333&room=0x1299bBac80F7038c19C20843f80608Bd80C14A74&land=0x57bf38091c61c9B3b03f105A6b0c2ee423B6cC74
+
+== D. the land works on the player page ==
+[PASS] Ann's page reads the new land: nobody holds the deed, decided by 0 duels
+       Ann: Claimed on World: 0.000000000000000014 VITUS went into your YUE. Tx 0x5c5fe660da955fb1a50d285efc707e305d400fdf28e2d7c3b1615cf0457f4079
+[PASS] Ann claims the square on the new World from the page: new VITUS in her YUE 0 -> 14
+[PASS] the MrStu land used with a Zurich link is refused by the play page: "Land is not available on this page: This land contract claims land in room 0x1299bBac80F7038c19C20843f80608Bd80C14A74, not in this market's "
+
+gas: full setup 18399437 | land for a second room with the same World 747711
+page errors: none
+RESULT: 19 passed, 0 failed

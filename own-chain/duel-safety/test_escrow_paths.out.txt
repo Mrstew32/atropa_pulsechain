@@ -1,4 +1,4 @@
-local copy of PulseChain mainnet, block 28344961; gate under test: gate_land2.json
+local copy of PulseChain mainnet, block 28345209; gate under test: gate_land_rent.json
 
 == a market, built as setup.html builds it ==
 [ok]   PKMinter(CHO) at 0x0c37633cf1f90fDabe9B410aa11db189999D78a8

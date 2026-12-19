@@ -1,7 +1,7 @@
 // shared helpers for the own-chain assembly (NET-NEW; not part of the dev's repo)
 const { ethers } = require("ethers"); const fs=require("fs"); const path=require("path");
 const ROOT="/home/user/atropa_pulsechain"; const ART=path.join(ROOT,"Wallet/bin/Contracts");
-const p = new ethers.JsonRpcProvider("http://127.0.0.1:8545");
+const p = new ethers.JsonRpcProvider(process.env.LOCAL_RPC || "http://127.0.0.1:8545");
 function art(file,name){ const j=JSON.parse(fs.readFileSync(path.join(ART,file+".json"),"utf8")); for(const k of Object.keys(j.contracts)) if(k.endsWith(":"+name)) return j.contracts[k]; throw new Error("no artifact "+name+" in "+file); }
 // registry of every ABI we have, for decoding selectors and custom errors in traces
 const SEL={}, ERR={};

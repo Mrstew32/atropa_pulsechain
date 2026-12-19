@@ -1,0 +1,18 @@
+A) normal mode on a non-mainnet chain -> "Switch your wallet to PulseChain (chain id 369) and connect again." | step buttons enabled: 0
+B) before connecting: step buttons enabled: 0
+   connect -> Wallet connected. LAU 0x27A28FFb75CF6E92f54C10b2684f4A2d9767c38b. Balance 175868347 PLS. REHEARSAL CHAIN - not mainnet.
+   token -> Token 0xfd76a9D069518973df56E121Ed91c0BD9B685f9C - you are level 255. Tx 0xdaacf781cfa4e849a30588e1046bf148ffd62e6bb11ea761ecf34da99dcb525d
+   zmachine -> Z-Machine 0xC4A11bC51F20ef17ae1b94D1991C9219ceF22Ed0. Tx 0x0641baa94ba8f868a088d566475f7456111d11926b948b2289a48ee2e7344224
+   cabs -> Escrow 0xC29f3ce7FDc6e7E21B939ec65b36395b088C7754. Tx 0x76e4ae6361991784528ec7922773a75afa424f8d45d5c4ee262774451b557d5b
+   gate -> Gate 0x65a08A838Bbc7ab916D24bCCdDEAE23EbCf33333, refund window 300 blocks. Tx 0x1086715f9009861136470e3d26107a466caf2f57e62939d32a6a75af7b65ef1f
+   bound -> Escrow now reads results from the gate. Tx 0x3ef498ef8c6afe923a61490a7f9fc7f1a2695020f041d716bd24bf49eae40011
+   relayLevel with no relay address -> Not done: Enter the relay wallet address first.
+   relayLevel with the host's own address -> Not done: The relay must be a different wallet from this one.
+   relayLevel -> Relay 0x15d34AAf54267DB7D7c367839AAf71A00a2C6A65 is level 5. Tx 0xba6e2f56b0f595139dd5e077089980230503e3436f1de7d647bc337ba4600087
+   gateLevel -> Gate is level 5. Tx 0x7ab87d181c8f0cde0b3fe8d0b2968965272bcf6c803cc2dcfea6a0707a77feb1
+   lockEscrow -> The escrow is tied to your gate for good: nobody can point it anywhere else. Tx 0xc8c1748b67a926580ee9f1d1953f5c63451148a997daff645bb045634d6d89a0
+   summary: Market token0xfd76a9D069518973df56E121Ed91c0BD9B685f9C | Escrow0xC29f3ce7FDc6e7E21B939ec65b36395b088C7754 | Gate0x65a08A838Bbc7ab916D24bCCdDEAE23EbCf33333 | Z-Machine0xC4A11bC51F20ef17ae1b94D1991C9219ceF22Ed0 | Relay wallet0x15d34AAf54267DB7D7c367839AAf71A00a2C6A65 | Refund window300 blocks | Escrow controlgiven up: tied to the gate for good | Market creator0x765414e37D836d3EFDe7613d2C576D063A8340BE | Chain id31337
+   escrow after step 8: the host still controls it: no
+   host transactions sent by the page: 8 | total gas 7142168
+C) after reload: steps shown as done: 8 of 8 | buttons enabled: 0
+page errors: none

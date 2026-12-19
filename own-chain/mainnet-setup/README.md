@@ -58,8 +58,9 @@ the desk, the link carries those too, and players must use the matching link.
 
 **Land (optional).** To add land to your market, open `land-setup.html` with your main wallet (the one that
 created the market) and follow its steps; see "Land setup page" below. It ends with the players' link, which is
-the one above plus `&land=<LandDeeds address>`. Copy `land-setup.html` next to the other pages only if you want it
-online; it is for you, not for players.
+the one above plus `&land=<LandDeeds address>`, and `&rent=<LandRent address>` if you add land rent (its optional
+last step). Copy `land-setup.html` next to the other pages only if you want it online; it is for you, not for
+players.
 
 **The daily arcade (optional).** To run a daily prize hall with Calm the Machine, open `hall-setup.html` with
 your main wallet and send its five steps: it opens the hall for your gate, lists the pass tokens, sets the day's
@@ -197,6 +198,11 @@ gate address from `addresses.json`, and connect. What you can do depends on the 
   the room's square on World their Buzz in VITUS or H2O, through World's own `Distribute`. It buys what you are
   short of from Maria's reserve (1 WM a VITUS, 1 Call an H2O). Open the desk with `&land=<LandDeeds address>` or
   paste the address in the panel. See "The rest of World on the pages" in `../world-fixes/README.md`.
+- **Land rent** (the host sets and stocks; any wallet can read) - for a market with LandRent: the day, each
+  token's rent per square today and from the next day, the free stock and your balance. Set the daily rent per
+  square for a token (from the next day), send tokens in, or take back stock not set aside for today (more than
+  that is refused before anything is sent). Open the desk with `&rent=<LandRent address>` or paste the address in
+  the panel. See "Land rent" in `../world-fixes/README.md`.
 
 Every action is a transaction you confirm in your wallet. The page never handles a private key.
 
@@ -260,7 +266,7 @@ Not tested: a real wallet extension, and a real duel on mainnet.
 # Land setup page
 
 `land-setup.html` adds land to a market you already host. Built from `land-setup.template.html` by
-`build_land_setup_page.js` (it inserts our compiled World, WAR, GWAT and LandDeeds).
+`build_land_setup_page.js` (it inserts our compiled World, WAR, GWAT, LandDeeds and LandRent).
 
 - Enter your gate address (from addresses.json) and the room, then connect the wallet that created the market.
   The page refuses any other wallet, an address that is not a duel gate, and a room that is not on Maria's map.
@@ -272,6 +278,9 @@ Not tested: a real wallet extension, and a real duel on mainnet.
   and only the LandDeeds step is left (about 0.75 million gas). The page checks that WAR belongs to that World,
   GWAT to that WAR, and that both Genesis calls have run.
 - At the end: every address, the players' link with `&land=`, and a download of `land.json`.
+- Then an optional step, **land rent**: the length of a rent day in blocks (8,640 is about a day) and how many days
+  a land win keeps paying (1 to 365, 7 suggested), then one deploy (about 2 million gas). It lists the room's own
+  square. The players' link and `land.json` then carry `&rent=`. Set the rent and stock it on the relay desk.
 
 Tested on the local mainnet copy in headless Chromium (`../world-fixes/test_land_setup_page.js`, output in
 `../world-fixes/test_land_setup_page.out.txt`): 19 checks, all passed. The full setup used 18,399,413 gas; a
@@ -312,6 +321,10 @@ player sees the same moves and scores you do.
   says so and sends nothing; it goes through again after the next move in the room. Tested in
   `../world-fixes/test_land_page.js` (21 checks, plus one each time World refuses a claim; all passed. Latest
   run of every page: `../retest/README.md`).
+- **Rent** (only with `&rent=` in the link) - on the land card, what the square pays its deed holder today and when
+  the day ends. The holder gets "Collect today's rent" (the page names their newest land win on the square);
+  anyone else is told why not: not the holder, already collected today, or the land win is too old. Tested in
+  `../world-fixes/test_land_rent_pages.js`.
 
 ## What was tested
 

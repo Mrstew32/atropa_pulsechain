@@ -66,6 +66,17 @@
     <p style="margin-top:12px"><button id="download" class="gold">Download land.json</button></p>
   </section>
 
+  <section class="panel" id="rentStep" hidden>
+    <h2>Optional: land rent</h2>
+    <p class="dim">LandRent (ours, not audited) pays the deed holder of this room's square a daily rent in tokens you stock and choose later on the relay desk. A holder earns for a set number of days after each land win on the square, so a holder who turns down every challenge stops earning. Each day's rent is set aside when the day opens and you cannot take it back; the rest of your stock you can. Skip this if you want no rent.</p>
+    <div class="row">
+      <div><label for="rentPeriod">Length of a rent day, in blocks (8,640 is about a day)</label><input id="rentPeriod" type="number" min="1" value="8640"></div>
+      <div><label for="rentActive">Days a land win keeps paying (1 to 365)</label><input id="rentActive" type="number" min="1" max="365" value="7"></div>
+    </div>
+    <p style="margin-top:10px"><button id="btn-rent" class="fight" disabled>Deploy LandRent</button> <span id="rentGas" class="dim"></span></p>
+    <div id="st-rent" class="st"></div>
+  </section>
+
   <p class="dim"><button class="link" id="reset">Forget saved progress for this market on this browser</button></p>
 </main>
 
@@ -81,16 +92,19 @@ const WORLD_BIN = "__WORLD_BIN__";
 const WAR_BIN = "__WAR_BIN__";
 const GWAT_BIN = "__GWAT_BIN__";
 const DEEDS_BIN = "__DEEDS_BIN__";
+const RENT_BIN = "__RENT_BIN__";
 const WORLD_ABI = ["constructor(address CheonAddress, address MetaAddress, address MapAddress)", "function Type() view returns (string)", "function Genesis()", "function Vitus() view returns (address)", "function Cheon() view returns (address)", "function Map() view returns (address)"];
 const WAR_ABI = ["constructor(address WorldAddress)", "function Type() view returns (string)", "function Genesis()", "function World() view returns (address)", "function Water() view returns (address)"];
 const GWAT_ABI = ["constructor(address WarAddress)", "function Type() view returns (string)", "function War() view returns (address)"];
 const DEEDS_ABI = ["constructor(address gate, address world, address war, address gwat, address room)", "function Gate() view returns (address)", "function World() view returns (address)", "function War() view returns (address)", "function Gwat() view returns (address)", "function Room() view returns (address)"];
 const GATE_ABI = ["function DUEL_BASE() view returns (uint256)", "function Mailbox() view returns (address)"];
+const RENT_ABI = ["constructor(address deeds, uint256 periodBlocks, uint256 activeDays, int256[] lats, int256[] lons)", "function Deeds() view returns (address)", "function Host() view returns (address)",
+  "function PeriodBlocks() view returns (uint256)", "function ActiveDays() view returns (uint256)", "function squareCount() view returns (uint256)"];
 const TT_ABI = ["function Creator() view returns (address)", "function _hu(address) view returns (uint8)", "function name() view returns (string)"];
 const Q = new URLSearchParams(location.search);
 const REHEARSAL = Q.get("rehearsal") === "1";
 const ALLOWED = REHEARSAL ? [369n, 31337n] : [369n];
-const GAS = { world: 4548269n, genesis: 1727442n, war: 3948811n, warGenesis: 1808666n, gwat: 5618538n, deeds: 747711n };   // from the rehearsal
+const GAS = { world: 4548269n, genesis: 1727442n, war: 3948811n, warGenesis: 1808666n, gwat: 5618538n, deeds: 747711n, rent: 1995657n };   // from the rehearsal
 
 const $ = (id) => document.getElementById(id);
 let provider, signer, wallet, chainId, key, gasPrice = 0n, S = {}, M = null;   // M: the market this page is set up for
@@ -162,10 +176,14 @@ function render() {
   drawHud();
   const all = STEPS.every(s => S[s.id]); $("done").hidden = !all;
   if (all) {
-    const rows = [["Gate (your market)", M.gate], ["Room", M.room], ["LandDeeds", S.deeds], ["WORLD", S.world], ["VITUS", S.vitus], ["WAR", S.war], ["H2O", S.h2o], ["GWAT", S.gwat], ["Host", wallet], ["Chain id", String(chainId)]];
+    const rows = [["Gate (your market)", M.gate], ["Room", M.room], ["LandDeeds", S.deeds], ["WORLD", S.world], ["VITUS", S.vitus], ["WAR", S.war], ["H2O", S.h2o], ["GWAT", S.gwat]];
+    if (S.rent) rows.push(["LandRent", S.rent], ["Rent day", S.rentPeriod + " blocks; a land win pays for " + S.rentActive + " day" + (S.rentActive === "1" ? "" : "s")]); rows.push(["Host", wallet], ["Chain id", String(chainId)]);
     const tb = $("summary"); tb.textContent = ""; for (const [k, v] of rows) { const tr = tb.insertRow(); tr.insertCell().textContent = k; const c = document.createElement("code"); c.textContent = v; tr.insertCell().appendChild(c); }
-    $("plink").textContent = "play.html?gate=" + M.gate + (eq(M.room, LIVE.ZURICH) ? "" : "&room=" + M.room) + "&land=" + S.deeds;
+    $("plink").textContent = "play.html?gate=" + M.gate + (eq(M.room, LIVE.ZURICH) ? "" : "&room=" + M.room) + "&land=" + S.deeds + (S.rent ? "&rent=" + S.rent : "");
   }
+  $("rentStep").hidden = !all; $("btn-rent").disabled = !all || !signer || !!S.rent; $("btn-rent").textContent = S.rent ? "Done" : "Deploy LandRent"; $("btn-rent").className = S.rent ? "ghost" : "fight";
+  $("rentGas").textContent = S.rent ? "" : "About " + (Number(GAS.rent) / 1e6).toFixed(2) + " million gas" + pls(GAS.rent) + ".";
+  const sr = $("st-rent"); if (S.rent) { sr.className = "st ok"; sr.textContent = S.msg_rent || ("LandRent " + S.rent); } else if (!sr.classList.contains("bad")) { sr.className = "st"; sr.textContent = ""; }
 }
 
 $("connect").onclick = async () => {
@@ -187,7 +205,7 @@ $("connect").onclick = async () => {
     M = { gate: ethers.getAddress(gate), room: ethers.getAddress(room), name: String(await tt.name()).slice(0, 40) };
     try { gasPrice = (await provider.getFeeData()).gasPrice || 0n; } catch (e) { gasPrice = 0n; }
     signer = s; key = "land-setup:" + chainId + ":" + wallet.toLowerCase() + ":" + M.gate.toLowerCase() + ":" + M.room.toLowerCase(); S = JSON.parse(localStorage.getItem(key) || "{}");
-    for (const k of ["world", "war", "gwat", "deeds"]) if (S[k] && !(await hasCode(S[k]))) { S = {}; save(); break; }   // saved progress belongs to another chain state
+    for (const k of ["world", "war", "gwat", "deeds", "rent"]) if (S[k] && !(await hasCode(S[k]))) { S = {}; save(); break; }   // saved progress belongs to another chain state
     let left = 0n; for (const st of STEPS) if (!S[st.id]) left += st.gas;
     pre.className = "st ok"; pre.textContent = "Market " + M.name + ", hosted by you. Balance " + Number(ethers.formatEther(await provider.getBalance(wallet))).toFixed(0) + " PLS." + (left ? " Steps left: about " + (Number(left) / 1e6).toFixed(1) + " million gas" + pls(left) + "." : "") + (chainId === 31337n ? " REHEARSAL CHAIN - not mainnet." : "");
   } catch (e) { M = null; signer = null; pre.className = "st bad"; pre.textContent = short(e); }
@@ -202,8 +220,20 @@ $("useWorld").onclick = async () => {
     save(); st.className = "st ok"; st.textContent = "World checked: WAR and GWAT belong to it, and VITUS and H2O exist. Only LandDeeds is left."; render();
   } catch (e) { st.className = "st bad"; st.textContent = short(e); }
 };
+// LandRent lists the room's own square: the spot Maria's map gives the room's Waat.
+$("btn-rent").onclick = async () => { const st = $("st-rent"); $("btn-rent").disabled = true; st.className = "st dim"; st.textContent = "Waiting for your wallet, then for the transaction to be mined...";
+  try { const period = BigInt($("rentPeriod").value || "0"), active = BigInt($("rentActive").value || "0");
+    if (period < 1n) throw new Error("A rent day needs at least one block."); if (active < 1n || active > 365n) throw new Error("Days a land win keeps paying must be 1 to 365.");
+    const merid = await new ethers.Contract(LIVE.MAP, ["function Map() view returns (address)"], provider).Map();
+    const waat = await new ethers.Contract(M.room, ["function Waat() view returns (uint256)"], provider).Waat();
+    const [lat, lon] = await new ethers.Contract(merid, ["function Compliment(uint256) view returns (int256, int256)"], provider).Compliment(waat);
+    const d = await deployed(RENT_ABI, RENT_BIN, [S.deeds, period, active, [lat], [lon]], "LandRent");
+    if (!eq(await d.c.Deeds(), S.deeds) || !eq(await d.c.Host(), wallet) || (await d.c.squareCount()) !== 1n) throw new Error("LandRent at " + d.a + " is not tied to your LandDeeds.");
+    S.rent = d.a; S.rentPeriod = String(period); S.rentActive = String(active); S.msg_rent = "LandRent " + d.a + ". Set the rent and stock it on the relay desk. Tx " + d.rc.hash; save();
+  } catch (e) { st.className = "st bad"; st.textContent = "Not done: " + short(e); }
+  render(); };
 $("reset").onclick = () => { if (key && confirm("Forget the saved addresses for this market on this browser? Contracts already deployed stay on chain.")) { localStorage.removeItem(key); S = {}; render(); } };
-$("download").onclick = () => { const out = { chainId: String(chainId), host: wallet, gate: M.gate, room: M.room, landDeeds: S.deeds, world: S.world, vitus: S.vitus, war: S.war, h2o: S.h2o, gwat: S.gwat, playerLink: $("plink").textContent, live: LIVE };
+$("download").onclick = () => { const out = { chainId: String(chainId), host: wallet, gate: M.gate, room: M.room, landDeeds: S.deeds, landRent: S.rent || null, rentDayBlocks: S.rentPeriod || null, rentActiveDays: S.rentActive || null, world: S.world, vitus: S.vitus, war: S.war, h2o: S.h2o, gwat: S.gwat, playerLink: $("plink").textContent, live: LIVE };
   const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([JSON.stringify(out, null, 2)], { type: "application/json" })); a.download = "land.json"; a.click(); };
 (() => { $("gate").value = Q.get("gate") || ""; $("room").value = Q.get("room") || LIVE.ZURICH; render(); })();
 </script>

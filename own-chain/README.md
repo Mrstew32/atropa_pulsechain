@@ -144,7 +144,10 @@ on mainnet, plus our `contracts/LandDeeds.sol`, which lets a duel put the room's
 land with `mainnet-setup/land-setup.html`. On the play page players claim squares on World, try WAR.Faa for H2O,
 take VITUS or H2O out of their YUE, sell them back 1:1 for WM or Call, and found a room with GWAT (rooms of 777
 tokens or more). On the relay desk the host pays landholders their Buzz in VITUS or H2O through World's own `Distribute`.
-Every part is tested on local mainnet copies; see `world-fixes/README.md`.
+Land rent (`contracts/LandRent.sol`, ours, not audited, optional) lets the host pay the deed holder a daily rent in
+tokens they stock and choose (Fomalhaute, Fornax, Eris, Tethys, the room's token): the holder collects it on the
+play page, for a set number of days after each land duel they win on the square, so a holder who refuses every
+challenge stops earning. Every part is tested on local mainnet copies; see `world-fixes/README.md`.
 
 ## Duel safety: the escrow's own doors (`duel-safety/`)
 

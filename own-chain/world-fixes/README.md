@@ -199,6 +199,82 @@ node own-chain/world-fixes/test_land_extras.js /tmp/land.json GATE_AND_LANDDEEDS
 | Claim that came back void | 63,164 | ~43 |
 | Take VITUS or H2O out of the YUE | ~107,000 to 112,000 | ~73 to 77 |
 
+## Land rent (LandRent, ours)
+
+The host pays whoever holds a square's deed a daily rent, in tokens the host chooses and stocks from their own
+wallet (Fomalhaute, Fornax, Eris, Tethys, the room's token or any other). It gives the deed a steady value, gives
+the five tokens a use, and moves them out to players without selling them on the market.
+[`../contracts/LandRent.sol`](../contracts/LandRent.sol) is new and ours. It changes none of Maria's contracts, nor
+DuelGate or LandDeeds, and it is not audited.
+
+- **One per market.** Only the market creator can deploy it (it checks the gate's market token), for their own
+  LandDeeds, listing the squares that earn rent (the land setup page lists the room's own square). The host can
+  list more squares later (16 at most) and use up to 8 rent tokens.
+- **A day** is a fixed number of blocks set at deploy (8,640 is about a day), counted from the deploy block.
+- **The host** sets the rent per square per day for each token (it applies from the next day), stocks it with a
+  plain transfer, and can take back anything not yet set aside for today.
+- **When a day opens** (the first time anyone uses the contract that day), each token's rent for every listed
+  square is set aside: the rent, or an equal share of the free stock if there is less. The host can't take back
+  what is set aside. Rent nobody collects goes back to the host's free stock when the next day opens.
+- **The deed holder collects** that day's rent for the square, once, straight to their wallet. They must name a
+  land duel on that square that they won (settled, paid out) and that was staked within the last ActiveDays
+  days (fixed at deploy, 1 to 365; the land setup page suggests 7). If the deed changes hands during a day,
+  whoever collects first gets that day's rent.
+- **Why the active days.** Without them a holder could refuse every challenge and collect forever. With them, a
+  holder who stops taking land duels stops earning. A holder could still keep their win fresh by duelling a
+  second wallet of their own: each such duel costs them the 10% cut of the pot plus about 3 million gas. Keep a
+  day's rent below that cost and it does not pay.
+- **It never** pulls tokens from anyone, buys, sells or swaps anything, or pays out more than was sent in.
+
+On the pages:
+
+- **Land setup page:** an optional last step, "Land rent", once LandDeeds is built: the length of a rent day and
+  how many days a land win keeps paying, then one deploy. The players' link and `land.json` get `&rent=`.
+- **Relay desk, "Land rent" panel:** reads the day, each token's rent today and from the next day, the free stock
+  and your balance; sets the rent, sends tokens in and takes free stock back. Taking back more than the free stock
+  is refused before anything is sent. A wallet that is not the host can read it but every button is off. Open it
+  with `relay.html?gate=...&rent=<LandRent address>`, or paste the address in the panel.
+- **Play page, land card:** with `&rent=` in the link, a line shows what the square pays its holder today and when
+  the day ends. The holder gets a "Collect today's rent" button, found from their newest land win on the square;
+  otherwise the card says why not (not the holder; already collected, come back tomorrow; the win is too old).
+- Fomalhaute, Fornax and Eris all call themselves "CHATLOG Shio" (SHIO) on chain, so the pages name the five tokens
+  by their addresses.
+
+[`rehearse_land_rent.js`](rehearse_land_rent.js) runs on the local copy after the land rehearsal, with 200-block days
+and 3 active days, in five tokens: rent set and stocked, the holder collecting on day 0, a rent change that waits for
+the next day, a day nobody collects (its rent goes back to the free stock), a challenger who takes the square and is
+refused the same day (the old holder already collected), then collects the next day while the old holder is refused,
+a win that gets too old and a fresh win, and the host taking back free stock. Every token adds up: sent in =
+collected + taken back + still set aside. Output: [`rehearse_land_rent.out.txt`](rehearse_land_rent.out.txt),
+12 checks passed, 16 of 16 wrong moves refused.
+
+[`test_land_rent_pages.js`](test_land_rent_pages.js) then drives the three pages in a headless browser: the desk
+(read, set, stock, take back, a refused take-back, a read-only wallet), the holder collecting on the play page
+(exactly what was set aside), the next day at the new rent, the last paying day and a win that is too old, a player
+who doesn't hold the deed, and the setup page's rent step for a second market's land (refused with 0 active days,
+then deployed, listing MrStu's square, with the link and `land.json`). Output:
+[`test_land_rent_pages.out.txt`](test_land_rent_pages.out.txt), 33 passed, 0 failed. Screenshots:
+[`rent_desk_relay.png`](rent_desk_relay.png), [`rent_collect_play.png`](rent_collect_play.png),
+[`rent_setup_page.png`](rent_setup_page.png).
+
+```bash
+node own-chain/world-fixes/rehearse_land_rent.js /tmp/land.json GATE_LAND_RENT.json /tmp/land_rent.json
+node own-chain/world-fixes/test_land_rent_pages.js /tmp/land_rent.json GATE_LAND_RENT.json
+```
+
+`GATE_LAND_RENT.json` is solc's `--combined-json bin,abi` output for `DuelGate.sol`, `LandDeeds.sol` and
+`LandRent.sol` (solc 0.8.21, optimizer 200 runs, shanghai). DuelGate and LandDeeds come out byte for byte the same
+as before.
+
+| Step (land rent) | Gas | PLS |
+|---|---:|---:|
+| Deploy LandRent (the room's square listed) | 1,995,657 | ~1,365 |
+| Set a rent for a new token | ~98,000 to 115,000 | ~67 to 79 |
+| Change a rent already set | 30,821 | ~21 |
+| Open a day (the first use of the day does it; anyone can) | ~307,000 to 424,000 | ~210 to 290 |
+| The holder collects (opening the day too, if nobody has) | ~329,000 to 578,000 | ~225 to 396 |
+| Take back free stock, per token | ~54,500 | ~37 |
+
 ## Files
 
 - `dysnomia/domain/...`: our five files, at the same paths as hers, so her import lines stay unchanged
@@ -210,3 +286,6 @@ node own-chain/world-fixes/test_land_extras.js /tmp/land.json GATE_AND_LANDDEEDS
 - `test_land_setup_page.js`, `test_land_setup_page.out.txt`, `land_setup_page.png`: the host's land setup page in a browser
 - `test_land_extras.js`, `test_land_extras.out.txt`, `land_pay_relay.png`, `land_sell_play.png`, `land_gwat_play.png`:
   founding a room, paying landholders and selling items back, in a browser
+- `rehearse_land_rent.js`, `rehearse_land_rent.out.txt`: land rent on the local copy
+- `test_land_rent_pages.js`, `test_land_rent_pages.out.txt`, `rent_desk_relay.png`, `rent_collect_play.png`,
+  `rent_setup_page.png`: land rent on the desk, the play page and the setup page, in a browser

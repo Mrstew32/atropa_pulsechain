@@ -1,3 +1,42 @@
+# Retest after land rent (2026-12-19)
+
+New: `contracts/LandRent.sol` (ours), the "Land rent" panel on `relay.html`, the rent line and "Collect today's rent"
+on `play.html`, and the optional rent step on `land-setup.html`; see "Land rent" in `../world-fixes/README.md`.
+`scripts/lib.js` can now be pointed at another local copy (`LOCAL_RPC`), so the rent chain ran beside the escrow
+test. Every suite ran again on fresh local copies of PulseChain mainnet (anvil fork, chain 31337, forked at blocks
+28,345,195 to 28,345,220), compiled from one file set with LandRent added (DuelGate and LandDeeds came out byte for
+byte the same). Nothing was sent to mainnet or testnet. Outputs: `land-rent/`, `../duel-safety/` and
+`../prize-hall/`.
+
+| Suite | Result |
+|---|---|
+| `../world-fixes/rehearse_land_duel.js` | 11/11 refusals as they should be (WAR.Faa drew H2O this run, so the "more H2O than the YUE holds" refusal ran too); 1,200 AFF in, 1,200 AFF accounted for |
+| `../world-fixes/test_land_page.js` | 23 passed, 0 failed (World refused Cat's claim on one block: the page said so and sent nothing, and the claim went through after Ben's move) |
+| `../world-fixes/test_land_setup_page.js` | 19 passed, 0 failed (full setup 18,399,437 gas; second room 747,711) |
+| `../world-fixes/test_land_extras.js` | 18 passed, 0 failed |
+| `../world-fixes/rehearse_land_rent.js` (new, on its own copy after a second land rehearsal) | 12 passed, 0 failed; 16 of 16 wrong moves refused; every one of the five tokens adds up (sent in = collected + taken back + still set aside) |
+| `../world-fixes/test_land_rent_pages.js` (new) | 33 passed, 0 failed: the desk read, set, stocked and took back, refused a take-back of more than the free stock and was read-only for another wallet; the holder collected exactly what was set aside, then the next day at the new rent, then was told the win was too old; the setup page's rent step deployed LandRent for a second market's land and put `&rent=` in the link and `land.json` |
+| `../mainnet-rehearsal/test_setup_page.js` | 8 of 8 steps, 7,142,168 gas; nothing left to send after a reload |
+| `../mainnet-rehearsal/relay_prep.js` | all steps ok |
+| `../mainnet-rehearsal/test_relay_page.js` | 44 passed, 0 failed |
+| `../mainnet-rehearsal/test_play_page.js` | 40 passed, 0 failed |
+| `../duel-safety/test_escrow_paths.js` | 11 passed, 0 failed |
+| `../prize-hall/rehearse_prize_hall.js` | 31 passed, 0 failed; 34 of 34 wrong moves refused (no tie this time, so one check and one refusal fewer than last run); the farmer's wallets took 50% of day 0's prize |
+| `../prize-hall/test_arcade_pages.js` | 55 passed, 0 failed (3 of 8 bot runs won; each won run adds a check) |
+
+No page showed a script error.
+
+Three things came up while building land rent, all fixed before these results:
+
+- **Three of the five tokens have the same name on chain.** Fomalhaute, Fornax and Eris all call themselves
+  "CHATLOG Shio" (SHIO), so the first rent pages listed "SHIO" three times. The desk and the play page now name the
+  five tokens by address.
+- **A name clash on the play page.** The card that draws "Ready to play" used the same short name as the rent
+  contract, so the rent line read the wrong thing. Renamed.
+- **The local copy forgets old blocks after rewinds.** After a few rewinds the copy no longer answered reads more
+  than about 1,600 blocks back, and a page that checks an old duel's moves could not load. The rent chain now runs on
+  its own copy with no rewinds, as above. This is the test copy, not the pages: the public PulseChain RPC answered reads 500,000 blocks back.
+
 # Retest after the rest of World went on the pages (2026-12-19)
 
 `play.html` got Found a room (GWAT) and Sell back (VITUS for WM, H2O for Call); `relay.html` got the "Land: pay

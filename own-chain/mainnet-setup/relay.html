@@ -90,6 +90,19 @@
     <div class="acts"><button id="b-land-pay" class="gold" disabled>Pay the landholders</button></div>
     <div id="st-landpay" class="st"></div>
   </section>
+
+  <section class="panel" id="rentDesk">
+    <div class="head"><h2>Land rent</h2><button id="rent-load" class="ghost" disabled>Check the rent</button></div>
+    <p class="dim">LandRent (ours) pays the deed holder of each listed square a daily rent, straight to their wallet, in the tokens you choose. You stock it from your own wallet and set the rent per square per day. Each day's rent is set aside when the day opens, and you cannot take that back; rent nobody collects that day comes back to your free stock. A holder earns for a set number of days after each land duel they win on the square. Open LandRent on the land setup page, then manage it here.</p>
+    <label for="rentAddr">Rent contract (LandRent)</label>
+    <input id="rentAddr" placeholder="0x..." autocomplete="off" spellcheck="false">
+    <div id="rentSum" class="st"></div>
+    <div class="row"><div><label for="rentTok">Token</label><select id="rentTok"><option value="Fomalhaute">Fomalhaute</option><option value="Fornax">Fornax</option><option value="Eris">Eris</option><option value="Tethys">Tethys</option><option value="Room">This room's token</option><option value="Other">Another token (address below)</option></select></div>
+      <div><label for="rentOther">Other token's address</label><input id="rentOther" placeholder="only for Another token" autocomplete="off" spellcheck="false"></div></div>
+    <label for="rentAmt">Amount</label><input id="rentAmt" type="number" min="0" step="any" placeholder="e.g. 5">
+    <div class="acts"><button id="b-rent-set" class="gold" disabled>Set the daily rent per square</button><button id="b-rent-stock" disabled>Send this much in</button><button id="b-rent-back" class="ghost" disabled>Take this much back</button></div>
+    <div id="st-rent" class="st"></div>
+  </section>
 </main>
 
 <script src="ethers.umd.min.js"></script>
@@ -422,6 +435,65 @@ async function landPay() {
   landBusy = false; await landCheck();
 }
 $("land-load").onclick = landCheck; $("b-land-pay").onclick = landPay;
+
+// ---- land rent: LandRent (ours) pays each listed square's deed holder a daily rent, from stock the host sends in ----------
+const RENT_ABI = ["function Deeds() view returns (address)", "function Host() view returns (address)", "function currentDay() view returns (uint256)", "function dayEnds(uint256) view returns (uint256)",
+  "function PeriodBlocks() view returns (uint256)", "function ActiveDays() view returns (uint256)", "function squareCount() view returns (uint256)", "function tokenList() view returns (address[])",
+  "function rent(address) view returns (uint256)", "function reserved(address) view returns (uint256)", "function free(address) view returns (uint256)", "function opened(uint256) view returns (bool)",
+  "function today(uint256) view returns (address[] toks, uint256[] amounts, bool done)", "function setRent(address token, uint256 perSquarePerDay)", "function withdraw(address token, uint256 amount)"];
+const RENT_TOKENS = { Fomalhaute: "0x7aE73C498A308247BE73688c09c96B3fd06dDB84", Fornax: "0xF6C50fFE7efbDeE63A92E52A4D5E9afF7fb4A4D7", Eris: "0xE843765114992e18061498aeD708537cE9d924FA", Tethys: "0xB6be11F0A788014C1F68C92F8D6CcC1AbF78F2aB" };
+const RT_ABI = ["function balanceOf(address) view returns (uint256)", "function decimals() view returns (uint8)", "function symbol() view returns (string)", "function transfer(address,uint256) returns (bool)"];
+let rentBusy = false, RP = null;
+{ const rq = new URLSearchParams(location.search).get("rent"); let last = ""; try { last = JSON.parse(localStorage.getItem("relay-desk:rent") || "{}").rent || ""; } catch (e) {} $("rentAddr").value = rq && ethers.isAddress(rq) ? rq : last; }
+setInterval(() => { $("rent-load").disabled = !G || rentBusy; for (const b of ["b-rent-set", "b-rent-stock", "b-rent-back"]) $(b).disabled = !G || rentBusy || !RP || !RP.isHost; }, 500);
+function rentToken() { const k = $("rentTok").value; if (k === "Room") return G.room; if (k === "Other") { const a = $("rentOther").value.trim(); if (!ethers.isAddress(a)) throw new Error("Enter the other token's address."); return ethers.getAddress(a); } return RENT_TOKENS[k]; }
+// Fomalhaute, Fornax and Eris all call themselves "CHATLOG Shio" (SHIO) on chain, so the desk names the five tokens itself.
+async function rentInfo(t) { const c = new ethers.Contract(t, RT_ABI, rp); let sym = t.slice(0, 8), dec = 18; try { sym = await c.symbol(); } catch (e) {} const known = Object.keys(RENT_TOKENS).find(k => eq(RENT_TOKENS[k], t)); if (known) sym = known; try { dec = Number(await c.decimals()); } catch (e) {} return { c, sym, dec }; }
+async function rentRead() {
+  const a = $("rentAddr").value.trim(); if (!ethers.isAddress(a) || (await rp.getCode(a)) === "0x") throw new Error("The rent contract address is not a contract on this chain.");
+  const r = new ethers.Contract(a, RENT_ABI, rp); let deeds; try { deeds = await r.Deeds(); } catch (e) { throw new Error("That address is not a LandRent contract."); }
+  if (!eq(await new ethers.Contract(deeds, LD_ABI, rp).Gate(), G.gate)) throw new Error("That rent contract is for another market's land.");
+  localStorage.setItem("relay-desk:rent", JSON.stringify({ rent: a }));
+  const x = { addr: ethers.getAddress(a), r, host: await r.Host(), day: await r.currentDay(), period: await r.PeriodBlocks(), active: await r.ActiveDays(), squares: await r.squareCount(), rows: [] };
+  x.isHost = eq(x.host, wallet); x.ends = await r.dayEnds(x.day); x.open = await r.opened(x.day);
+  let todays = { toks: [], amounts: [], done: false }; if (x.squares > 0n) { const t = await r.today(0); todays = { toks: t[0], amounts: t[1], done: t[2] }; } x.done = todays.done;
+  for (const t of await r.tokenList()) { const i = await rentInfo(t), k = todays.toks.findIndex(z => eq(z, t));
+    x.rows.push({ t, ...i, next: await r.rent(t), today: k >= 0 ? todays.amounts[k] : 0n, free: await r.free(t), held: await i.c.balanceOf(a), mine: await i.c.balanceOf(wallet) }); }
+  return x;
+}
+async function rentCheck() {
+  if (!G || rentBusy) return; rentBusy = true; const sum = $("rentSum"); sum.className = "st dim"; sum.textContent = "Reading the rent...";
+  try { RP = await rentRead(); const x = RP; const d = Number(x.period);
+    const head = "Day " + x.day + " (a day is " + d + " blocks, " + mins(d) + "; this one ends at block " + x.ends + "). " + x.squares + " square" + (x.squares === 1n ? " earns" : "s earn") + " rent; a holder earns for " + x.active + " day" + (x.active === 1n ? "" : "s") + " after each land win on the square. "
+      + (x.isHost ? "You are the host." : "Only the host (" + x.host + ") can change it; this wallet can only read it.")
+      + (x.squares > 0n ? (x.done ? " Today's rent for the first square was already collected." : " Today's rent for the first square has not been collected yet.") : "");
+    const near = (v, dec) => { const t = amt(v, dec), k = t.indexOf("."); return k < 0 || t.length - k <= 5 ? t : "about " + t.slice(0, k + 5); };   // long balances, cut to 4 decimals
+    sum.className = "st"; sum.textContent = ""; sum.appendChild(el("div", "", head));
+    if (!x.rows.length) sum.appendChild(el("div", "dim", "No rent is set yet: pick a token, enter the rent per square per day and press Set."));
+    else { const ul = el("ul", "rentRows"); ul.style.marginTop = "8px"; for (const w of x.rows) { const li = el("li"); li.appendChild(el("b", "", w.sym + ": "));
+        const need = w.next * x.squares, short = w.free < need;   // what the next day sets aside, if the free stock covers it
+        li.appendChild(document.createTextNode(amt(w.today, w.dec) + " a square " + (x.open ? "set aside today" : "today, once the day opens") + "; rent from the next day " + amt(w.next, w.dec) + " a square; free stock " + near(w.free, w.dec)
+          + (short ? ", less than the next day's rent for " + x.squares + " square" + (x.squares === 1n ? "" : "s") + " (" + amt(need, w.dec) + "): send more in, or it pays a share of what is there" : "") + "; you hold " + near(w.mine, w.dec) + "."));
+        ul.appendChild(li); } sum.appendChild(ul); }
+  } catch (e) { RP = null; sum.className = "st bad"; sum.textContent = short(e); }
+  rentBusy = false;
+}
+async function rentAct(what) {
+  if (!G || rentBusy || !RP) return; rentBusy = true; const st = $("st-rent"); st.className = "st dim"; const say = (t) => { st.textContent = t; };
+  try { const t = rentToken(), i = await rentInfo(t); let a; try { a = ethers.parseUnits(String($("rentAmt").value).trim() || "0", i.dec); } catch (e) { throw new Error("Enter an amount."); }
+    const w = RP.r.connect(signer); let rc, msg;
+    if (what === "set") { say("Setting the rent to " + amt(a, i.dec) + " " + i.sym + " a square a day. Waiting for your wallet..."); rc = await (await w.setRent(t, a)).wait();
+      msg = "Rent set: " + amt(a, i.dec) + " " + i.sym + " per square per day, from the next day that opens. Send enough in to cover it."; }
+    if (what === "stock") { if (a === 0n) throw new Error("Enter an amount."); if ((await i.c.balanceOf(wallet)) < a) throw new Error("This wallet holds only " + amt(await i.c.balanceOf(wallet), i.dec) + " " + i.sym + ".");
+      say("Sending " + amt(a, i.dec) + " " + i.sym + " to LandRent. Waiting for your wallet..."); rc = await (await i.c.connect(signer).transfer(RP.addr, a)).wait();
+      msg = "Sent " + amt(a, i.dec) + " " + i.sym + " in. It pays rent only for a token you set a rent for."; }
+    if (what === "back") { try { await w.withdraw.staticCall(t, a); } catch (e) { throw new Error(short(e) + " (free stock now: " + amt(await RP.r.free(t), i.dec) + " " + i.sym + ")"); }
+      say("Taking back " + amt(a, i.dec) + " " + i.sym + ". Waiting for your wallet..."); rc = await (await w.withdraw(t, a)).wait(); msg = "Took back " + amt(a, i.dec) + " " + i.sym + " to your wallet."; }
+    st.className = "st ok"; st.textContent = msg + " Tx " + rc.hash;
+  } catch (e) { st.className = "st bad"; st.textContent = "Not done: " + short(e); }
+  rentBusy = false; await rentCheck();
+}
+$("rent-load").onclick = rentCheck; $("b-rent-set").onclick = () => rentAct("set"); $("b-rent-stock").onclick = () => rentAct("stock"); $("b-rent-back").onclick = () => rentAct("back");
 </script>
 </body>
 </html>
