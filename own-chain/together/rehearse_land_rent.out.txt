@@ -1,0 +1,113 @@
+local copy of PulseChain mainnet at block 28348768, after rehearse_land_duel.js
+
+== 1. where the land stands ==
+       the Zurich room's square is held by Ben; their last land win on it: duel 4
+
+== 2. the host opens land rent ==
+[refused, as it should be] Cat opens land rent on this market's land (only the market creator may) -> only the market creator can set rent on its land
+[refused, as it should be] the host opens it with 0 active days -> active days must be 1 to 365
+[ok]   LandRent at 0xd922D0aC2CCd6b61e84a4035A1BC4Bee85fB786F: a day is 200 blocks here, a holder earns for 3 days after a land win; the room's square is listed  gas 1995657
+[refused, as it should be] Cat sets a rent -> only the host
+[refused, as it should be] Cat lists another square -> only the host
+[refused, as it should be] the host lists the same square twice -> that square is already listed
+[ok]   host sets the rent: 5 Fomalhaute a day per square  gas 115172
+[ok]   host sends in 100 Fomalhaute  gas 51526
+[ok]   host sets the rent: 10 Fornax a day per square  gas 98072
+[ok]   host sends in 200 Fornax  gas 51526
+[ok]   host sets the rent: 2 Eris a day per square  gas 98072
+[ok]   host sends in 3 Eris  gas 51514
+[ok]   host sets the rent: 1 Tethys a day per square  gas 98072
+[ok]   host sends in 20 Tethys  gas 51586
+[ok]   host sets the rent: 0.01 Phobos a day per square  gas 98060
+[ok]   host sends in 0.1 Phobos  gas 51618
+
+== 3. day 0: the holder collects ==
+       today's rent for the square: 5.0 Fomalhaute, 10.0 Fornax, 2.0 Eris, 1.0 Tethys, 0.01 Phobos
+[refused, as it should be] the host takes back all the Fornax while today's rent is set aside -> that much is set aside for today's rent
+[ok]   anyone opens the day (sets its rent aside)  gas 382097
+[refused, as it should be] the host takes back all the Fornax while today's rent is set aside -> that much is set aside for today's rent
+[refused, as it should be] Ann (not the holder) collects, naming Ben's land win -> only the deed holder collects the rent
+[refused, as it should be] Ben names a duel that never happened -> that duel did not decide this square
+[refused, as it should be] Ben names a land duel they lost (duel 1) -> you did not win that duel
+[refused, as it should be] Ben collects square 1, which is not listed -> this square earns no rent today
+[ok]   Ben collects today's rent, naming duel 4 as their land win  gas 419723
+[PASS] Ben got exactly today's rent in their own wallet: 5.0 Fomalhaute, 10.0 Fornax, 2.0 Eris, 1.0 Tethys, 0.01 Phobos
+[refused, as it should be] Ben collects again the same day -> today's rent for this square was already collected
+[PASS] after the collection nothing is set aside: the day's rent was paid in full
+
+== 4. the host raises the Fomalhaute rent: it applies from the next day ==
+[ok]   host sets the rent: 7 Fomalhaute a day per square  gas 30821
+[PASS] day 0's rent stays 5 Fomalhaute
+
+       (the local chain moves on to block 28348972: day 1, which runs to block 28349171)
+== 5. day 1: nobody collects ==
+[ok]   anyone opens day 1  gas 423938
+[PASS] day 1's rent: 7.0 Fomalhaute, 10.0 Fornax, 1.0 Eris, 1.0 Tethys, 0.01 Phobos. Fomalhaute is the new 7; Eris is only 1, all that was left of the 3 sent in
+[refused, as it should be] the host takes back more Eris than is free (the 1 left is set aside for today) -> that much is set aside for today's rent
+
+       (the local chain moves on to block 28349172: day 2, which runs to block 28349371)
+== 6. day 2: day 1's uncollected rent goes back to the host's free stock ==
+[ok]   anyone opens day 2  gas 307338
+[PASS] Fomalhaute: 88.0 free and 7.0 set aside for day 2 (100 sent in, 5 collected on day 0, day 1's 7 came back)
+[PASS] Eris: day 1's 1 came back and was set aside again for day 2 (1.0); nothing free
+[ok]   Ben collects day 2's rent before anyone challenges  gas 329423
+[PASS] Ben got exactly today's rent in their own wallet: 7.0 Fomalhaute, 10.0 Fornax, 1.0 Eris, 1.0 Tethys, 0.01 Phobos
+
+== 7. a challenger takes the square on the same day ==
+[ok]   duel 101: Ann challenges Ben for the square; Ben wins (4735760105685751841 vs 3866998013232996089) and claims it. Holder now: Ben
+       Ben kept the square; their new win (duel 101) counts as their latest
+
+       (the local chain moves on to block 28349372: day 3, which runs to block 28349571)
+[ok]   Ben collects day 3's rent, naming duel 101  gas 510030
+[PASS] Ben got exactly today's rent in their own wallet: 7.0 Fomalhaute, 10.0 Fornax, 0.0 Eris, 1.0 Tethys, 0.01 Phobos
+
+== 8. a holder who stops fighting stops earning (3 days after their last land win) ==
+
+       (the local chain moves on to block 28349772: day 5, which runs to block 28349971)
+[refused, as it should be] Ben collects 3 days after their last land win (day 2) -> your last land win on this square is too old: win a land duel on it to earn rent again
+[PASS] the page can show why first: "your last land win on this square is too old: win a land duel on it to earn rent again"
+[ok]   duel 102: Ann challenges Ben for the square; Ben wins (3223173959279922801 vs 1806697038650721133) and claims it. Holder now: Ben
+[ok]   Ben collects after a fresh land win (duel 102)  gas 510030
+[PASS] Ben got exactly today's rent in their own wallet: 7.0 Fomalhaute, 10.0 Fornax, 0.0 Eris, 1.0 Tethys, 0.01 Phobos
+
+== 9. the host takes back the free stock ==
+
+       (the local chain moves on to block 28349972: day 6, which runs to block 28350171)
+[ok]   anyone opens the day  gas 367038
+[ok]   host takes back 67.0 Fomalhaute (all of the free stock)  gas 54446
+[ok]   host takes back 150.0 Fornax (all of the free stock)  gas 54446
+[ok]   host takes back 15.0 Tethys (all of the free stock)  gas 54514
+[ok]   host takes back 0.05 Phobos (all of the free stock)  gas 54470
+[PASS] LandRent now holds exactly today's set-aside rent, nothing more
+
+== money check, per token: sent in = collected by holders + taken back by the host + still set aside ==
+       Fomalhaute sent in  100.0 | collected   26.0 | taken back   67.0 | still set aside 7.0
+       Fornax     sent in  200.0 | collected   40.0 | taken back  150.0 | still set aside 10.0
+       Eris       sent in    3.0 | collected    3.0 | taken back    0.0 | still set aside 0.0
+       Tethys     sent in   20.0 | collected    4.0 | taken back   15.0 | still set aside 1.0
+       Phobos     sent in    0.1 | collected   0.04 | taken back   0.05 | still set aside 0.01
+[PASS] every token adds up
+
+refusals: 14/14 refused
+checks: 12 passed, 0 failed
+
+== gas ==
+     1995657  open land rent (deploy LandRent, the room's square listed)
+      115172  host sets the rent: 5 Fomalhaute a day per square
+       98072  host sets the rent: 10 Fornax a day per square
+       98072  host sets the rent: 2 Eris a day per square
+       98072  host sets the rent: 1 Tethys a day per square
+       98060  host sets the rent: 0.01 Phobos a day per square
+      382097  anyone opens the day (sets its rent aside)
+      419723  Ben collects today's rent, naming duel 4 as their land win
+       30821  host sets the rent: 7 Fomalhaute a day per square
+      423938  anyone opens day 1
+      307338  anyone opens day 2
+      329423  Ben collects day 2's rent before anyone challenges
+      510030  Ben collects day 3's rent, naming duel 101
+      510030  Ben collects after a fresh land win (duel 102)
+      367038  anyone opens the day
+       54446  host takes back 67.0 Fomalhaute (all of the free stock)
+       54446  host takes back 150.0 Fornax (all of the free stock)
+       54514  host takes back 15.0 Tethys (all of the free stock)
+       54470  host takes back 0.05 Phobos (all of the free stock)

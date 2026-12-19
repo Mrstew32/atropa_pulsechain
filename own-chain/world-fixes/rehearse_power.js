@@ -131,12 +131,14 @@ const check = (ok, text) => { checks++; if (!ok) failed++; console.log(`${ok ? "
 
   console.log("\n== 4. Cat borrows Fornax just for the opening; Ben never opens his seal ==");
   const D3 = await start(P.Ben, P.Cat);
-  await doSeal(D3, P.Ben, LIVE.CHO, E(5)); await doSeal(D3, P.Cat, LIVE.FORNAX, E(10));
+  // Cat seals 9 Fornax more than she has free, whatever she holds on this copy, and borrows the 9 only for the opening
+  const catFree = await pl.free(P.Cat.s.address, LIVE.FORNAX), LEND = E(9), catSeal = catFree + LEND;
+  await doSeal(D3, P.Ben, LIVE.CHO, E(5)); await doSeal(D3, P.Cat, LIVE.FORNAX, catSeal);
   await move(D3, P.Ben); await move(D3, P.Cat);
-  await send("Ann lends Cat 10 Fornax after the seal", () => fornax.connect(P.Ann.s).transfer(P.Cat.s.address, E(10)), true);
+  await send(`Ann lends Cat 9 Fornax after the seal (Cat had ${ethers.formatUnits(catFree, 18)} free when sealing ${ethers.formatUnits(catSeal, 18)})`, () => fornax.connect(P.Ann.s).transfer(P.Cat.s.address, LEND), true);
   await doOpen(D3, P.Cat);
-  check((await pl.seals(D3.id, P.Cat.s.address)).counted === true, "PowerLog counts Cat's 10 Fornax: she holds them when she opens");
-  await send("Cat gives the 10 Fornax back", () => fornax.connect(P.Cat.s).transfer(P.Ann.s.address, E(10)), true);
+  check((await pl.seals(D3.id, P.Cat.s.address)).counted === true, `PowerLog counts Cat's ${ethers.formatUnits(catSeal, 18)} Fornax: she holds them when she opens`);
+  await send("Cat gives the 9 Fornax back", () => fornax.connect(P.Cat.s).transfer(P.Ann.s.address, LEND), true);
   { const d = await decide(D3); check(d.wait === true && d.pw.Ben.why === "seal not opened yet", "Ben has not opened his seal, so the relay waits for the reveal window"); }
   await mine(D3.deadline + REVEAL + 1 - (await head()));
   { const d = await decide(D3); check(d.pw.Cat.bps === 0n && /^only [0-9.]+ Fornax was free when sealed$/.test(d.pw.Cat.why), `the relay drops Cat's power-up: "${d.pw.Cat.why}"`);
