@@ -1,3 +1,25 @@
+# Retest after the escrow fix (2026-12-19)
+
+`DuelGate.sol` got the refund fix and `setup.html` got step 8 (give up control of the escrow); see
+`../duel-safety/README.md`. Every suite ran again with the fixed gate, on fresh local copies of PulseChain mainnet
+(anvil fork, chain 31337, forked at blocks 28,344,707 to 28,344,725). The land rehearsal and the arcade rehearsal now
+send step 8 too. Nothing was sent to mainnet or testnet. Outputs: `escrow-fix/`, `../duel-safety/` and `../prize-hall/`.
+
+| Suite | Result |
+|---|---|
+| `../duel-safety/test_escrow_paths.js` | 11 passed, 0 failed (the old gate: 7 passed, 3 failed, stakes stuck) |
+| `rehearse_land_duel.js` | 11/11 refusals as they should be; 1,200 AFF in, 1,200 AFF accounted for |
+| `test_land_page.js` | 22 passed, 0 failed |
+| `test_land_setup_page.js` | 19 passed, 0 failed (full setup 18,399,437 gas; second room 747,711) |
+| `test_setup_page.js` | 8 of 8 steps, 7,142,144 gas; the host is no longer the escrow's owner afterwards; nothing left to send after a reload |
+| `relay_prep.js` | all steps ok |
+| `test_relay_page.js` | 44 passed, 0 failed |
+| `test_play_page.js` | 40 passed, 0 failed; winner +80 net, loser -100, host +20 |
+| `../prize-hall/rehearse_prize_hall.js` | 31 passed, 0 failed; 34 of 34 wrong moves refused; the farmer took 57% of day 0's prize |
+| `../prize-hall/test_arcade_pages.js` | 55 passed, 0 failed (3 of 8 bot runs won; each won run adds a check) |
+
+No page showed a script error.
+
 # Retest after the game look (2026-12-18)
 
 Every page and the land rehearsal were run again after `play.html` got its game look. Each suite ran on a

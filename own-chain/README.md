@@ -121,8 +121,8 @@ is the version the own-chain scripts (`duel_180_20.js`) were run with.
 ## Mainnet setup page (`mainnet-setup/`)
 
 `mainnet-setup/setup.html` is the page the market creator opens with their own wallet to do the host setup
-in seven confirmed transactions (register the market token with the live PKMinter, deploy the dev's
-Z-Machine and escrow, deploy our gate, bind, set relay and gate levels). Tested end to end on the local
+in eight confirmed transactions (register the market token with the live PKMinter, deploy the dev's
+Z-Machine and escrow, deploy our gate, bind, set relay and gate levels, give up control of the escrow). Tested end to end on the local
 mainnet copy; see `mainnet-setup/README.md`. The Z-Machine is not on mainnet: every address the repo and
 Clad's update name for it is empty there (`scripts/live_zmachine_check.js`).
 
@@ -137,6 +137,16 @@ game and registering on the market, shows what a move would score, and handles s
 40 checks passed on the same local copy (`mainnet-rehearsal/test_play_page.out.txt`). The top of
 `mainnet-setup/README.md` explains in plain terms how the game works, how to host it and what it costs.
 
+## Duel safety: the escrow's own doors (`duel-safety/`)
+
+The escrow is Maria's code and two of its functions are open to anyone: `evaluateAndSettle` and, once a stake's
+window is over, `refundEscrow` (which pays the depositor, the gate). The first gate's `refund` only asked the
+escrow, so after someone called `refundEscrow` directly both stakes were stuck in the gate. Fixed on 2026-12-19:
+the gate pays a stake that is already back from its own balance, and `join` is refused when fewer than 10 blocks of
+the window are left. Setup step 8 gives up control of the escrow, so its owner can no longer point it at another
+contract. `duel-safety/test_escrow_paths.js` tries every path on a local mainnet copy: old gate 7 passed, 3 failed
+(stakes stuck); fixed gate 11 passed, 0 failed. See `duel-safety/README.md`.
+
 ## Prize hall: the daily arcade (`prize-hall/`, `calm-arena/`)
 
 `contracts/PrizeHall.sol` (ours, not deployed, not audited) runs a daily arcade for a market. Players buy a pass for
@@ -148,7 +158,7 @@ player stronger in the duel, is fixed and set aside before anyone plays, and not
 the pass fees. The game is a byte-for-byte copy of Calm the Machine (`calm-arena/game/`, the original repository
 untouched). Pages: `mainnet-setup/hall-setup.html` (host), `calm.html` (players), the "Prize hall" panel of
 `relay.html` (relay). Rehearsed on a local mainnet copy with real runs and a farmer (31 checks passed, 34 of 34 wrong moves
-refused), and the three pages driven in a browser (56 checks passed): `prize-hall/README.md`.
+refused), and the three pages driven in a browser (55 checks passed): `prize-hall/README.md`.
 
 ## TSFI2 engine build (Linux, native)
 

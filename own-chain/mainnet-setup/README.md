@@ -5,7 +5,7 @@ handles a private key.
 
 | Page | Who opens it | What it is for |
 |---|---|---|
-| `setup.html` | you, once, with your main wallet | builds the market: 7 transactions |
+| `setup.html` | you, once, with your main wallet | builds the market: 8 transactions |
 | `relay.html` | you, with your main wallet or your relay wallet | runs the market day to day |
 | `play.html` | players | joining, loading a LAU, staking, moving, refunds |
 
@@ -44,7 +44,7 @@ for gas and must never play. Your main wallet needs its own LAU already (the mar
     python3 -m http.server 8080
 
 Open `http://localhost:8080/setup.html`, connect your main wallet on PulseChain, fill in the market name,
-symbol, relay wallet address and refund window, and send the seven steps in order. Download
+symbol, relay wallet address and refund window, and send the eight steps in order. Download
 `addresses.json` at the end and keep it. The gate address in it is what everything else uses.
 
 **2. Put the player page online.** Copy these four files to any static web host (GitHub Pages, Cloudflare
@@ -95,7 +95,7 @@ Measured on the local mainnet copy. PLS figures use the gas price read from main
 
 | Who | What | Gas | About |
 |---|---|---|---|
-| Host | build the market, once (7 transactions) | 7,039,929 | 4,400 PLS |
+| Host | build the market, once (8 transactions) | 7,142,144 | 4,470 PLS |
 | Host | each duel: promise + accept + post + send cut | 436,771 | 273 PLS |
 | Player | get ready, once (LAU, username, enter, register) | 13,984,808 | 8,760 PLS |
 | Player | start a duel (approve + stake) | 545,398 | 341 PLS |
@@ -137,6 +137,8 @@ confirm in your wallet; the page never handles a private key.
 5. Escrow pointed at the gate.
 6. Your relay wallet set to level 5 on the token.
 7. The gate set to level 5 on the token.
+8. Control of the escrow given up (`renounceOwnership`). Until then its owner could point it at another contract and
+   release the stakes there. After it nobody can, you included. See `../duel-safety/README.md`.
 
 ## How to open it
 
@@ -148,7 +150,7 @@ keep those two files in the same folder:
     python3 -m http.server 8080
 
 Then open `http://localhost:8080/setup.html` in the browser that has your wallet, switch the wallet to
-PulseChain, fill in the name, symbol and relay address, press Connect, and send the seven steps in order.
+PulseChain, fill in the name, symbol and relay address, press Connect, and send the eight steps in order.
 Progress is saved in the browser, so a reload does not repeat a finished step. Download `addresses.json`
 at the end and keep it.
 
@@ -157,10 +159,11 @@ at the end and keep it.
 On a local copy of mainnet (fork block 28329150), driven in headless Chromium with a stand-in wallet object
 that forwarded to the copy (`../mainnet-rehearsal/test_setup_page.js`):
 
-- all seven steps went through: 7 transactions, 7,039,953 gas in total;
+- all eight steps went through: 8 transactions, 7,142,144 gas in total (rerun on 2026-12-19 at fork block 28,344,708);
 - in normal mode the page refuses any chain that is not 369;
 - step 6 refuses an empty relay address and refuses your own address as relay;
-- after a reload all seven steps show as done and nothing can be re-sent;
+- after step 8 the host wallet is no longer an owner of the escrow (checked with `owner(address)`);
+- after a reload all eight steps show as done and nothing can be re-sent;
 - a full duel then ran on the market the page built: 180 to the winner, 20 to the market creator
   (`../mainnet-rehearsal/duel_on_page_market.out.txt`).
 

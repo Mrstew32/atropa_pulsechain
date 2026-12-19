@@ -122,6 +122,14 @@ const STEPS = [
   { id: "gateLevel", title: "Give the gate level 5 on your token", run: async () => {
       const tt = new ethers.Contract(S.token, TT_ABI, signer); const rc = await (await tt.hu(S.gate, 5)).wait(); if ((await tt._hu(S.gate)) !== 5n) throw new Error("Gate level was not set.");
       S.gateLevel = true; return "Gate is level 5. Tx " + rc.hash; } },
+  { id: "lockEscrow", title: "Give up control of the escrow, so nobody, you included, can point it away from your gate", run: async () => {
+      // The escrow's owner can point it at another contract, and that would let anyone release open stakes. Once nobody
+      // owns it, it stays tied to this gate for good. Duels pay exactly as before.
+      const c = new ethers.Contract(S.cabs, CABS_ABI, signer);
+      if ((await c.zmachineAddress()).toLowerCase() !== S.gate.toLowerCase()) throw new Error("The escrow is not pointing at your gate. Do the step that points it there first.");
+      const rc = await (await c.renounceOwnership(wallet)).wait();
+      if (await c["owner(address)"](wallet)) throw new Error("This wallet still controls the escrow. Tx " + rc.hash);
+      S.lockEscrow = true; return "The escrow is tied to your gate for good: nobody can point it anywhere else. Tx " + rc.hash; } },
 ];
 
 function drawHud() {   // the host's bar: crest, role and how much of the build is done
@@ -144,7 +152,7 @@ function render() {
   });
   drawHud();
   const all = STEPS.every(s => S[s.id]); $("done").hidden = !all;
-  if (all) { const rows = [["Market token", S.token], ["Escrow", S.cabs], ["Gate", S.gate], ["Z-Machine", S.zmachine], ["Relay wallet", S.relay], ["Refund window", S.timeout + " blocks"], ["Market creator", wallet], ["Chain id", String(chainId)]];
+  if (all) { const rows = [["Market token", S.token], ["Escrow", S.cabs], ["Gate", S.gate], ["Z-Machine", S.zmachine], ["Relay wallet", S.relay], ["Refund window", S.timeout + " blocks"], ["Escrow control", "given up: tied to the gate for good"], ["Market creator", wallet], ["Chain id", String(chainId)]];
     $("summary").innerHTML = rows.map(r => "<tr><td>" + r[0] + "</td><td><code>" + r[1] + "</code></td></tr>").join(""); }
   if (S.name) $("name").value = S.name; if (S.symbol) $("symbol").value = S.symbol; if (S.relay) $("relay").value = S.relay; if (S.timeout) $("timeout").value = S.timeout;
 }

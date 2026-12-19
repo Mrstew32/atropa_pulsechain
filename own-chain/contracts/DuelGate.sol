@@ -26,6 +26,7 @@ interface ICabs {
     function stageEscrow(address recipient, address rewardToken, uint256 amount, uint256 zObjId, uint256 zPropId, uint256 targetValue, uint256 timeoutBlocks) external returns (uint256);
     function evaluateAndSettle(uint256 tradeId) external returns (bool);
     function refundEscrow(uint256 tradeId) external;
+    function activeTrades(uint256 tradeId) external view returns (address depositor, address recipient, address rewardToken, uint256 amount, uint256 zObjId, uint256 zPropId, uint256 targetValue, uint256 lockBlock, uint256 timeoutBlocks, bool active);
 }
 interface IMailbox {
     function _hu(address who) external view returns (uint8);
@@ -94,6 +95,7 @@ contract DuelGate {
         require(d.state == 1, "not joinable");
         require(msg.sender == d.b, "not the named opponent");
         require(Mailbox._hu(msg.sender) >= 1, "register in this world's PK token first");   // ha() on the host's PK token
+        require(d.lockA + TimeoutBlocks >= block.number + MIN_WINDOW, "this duel's refund window is too close to join");
         d.state = 2;
         d.tradeB = _intoEscrow(duelId, d.token, msg.sender, d.stake);
     }
@@ -146,10 +148,25 @@ contract DuelGate {
         Duel storage d = duels[duelId];
         require(d.state >= 1 && d.state <= 3, "nothing to refund");
         uint8 was = d.state; d.state = 5;
-        Cabs.refundEscrow(d.tradeA);                           // reverts while the escrow lock is active
-        require(IERC20(d.token).transfer(d.a, d.stake), "refund A failed");
-        if (was >= 2) { Cabs.refundEscrow(d.tradeB); require(IERC20(d.token).transfer(d.b, d.stake), "refund B failed"); }
+        _giveBack(d.tradeA, d.token, d.a, d.stake);
+        if (was >= 2) _giveBack(d.tradeB, d.token, d.b, d.stake);
         emit DuelRefunded(duelId);
+    }
+
+    /// One stake back to its player. The escrow's own refundEscrow can be called by anyone once the lock is over, and it
+    /// pays the depositor, which is this gate: if someone did that first, the stake is already here, so pay it from here.
+    /// (A trade can also leave the escrow without the gate if the escrow's owner points it elsewhere; then less than the
+    /// stake may have come back, and the player gets what is here, up to the stake. Giving up the escrow's ownership
+    /// after setup rules that out.)
+    function _giveBack(uint256 trade, address token, address to, uint256 amount) internal {
+        (, , , , , , , , , bool active) = Cabs.activeTrades(trade);
+        if (active) {
+            Cabs.refundEscrow(trade);                          // reverts while the escrow lock is active
+        } else {
+            uint256 here = IERC20(token).balanceOf(address(this));
+            if (amount > here) amount = here;
+        }
+        require(IERC20(token).transfer(to, amount), "refund failed");
     }
 
     /// What the escrow reads. A duel's release flag is only visible while the relay's own settlement is running.

@@ -66,7 +66,7 @@ Result: **31 checks passed, 0 failed; 34 of 34 wrong moves refused.** Nothing wa
 | What | Result |
 |---|---|
 | Prices | Start 2 each. Day 0 had 4 passes in Fomalhaute and 1 in Eris, so day 1 cost Fomalhaute 2.5 and the rest 1.6. Day 1 had one pass each in Eris, Fornax and Tethys, so day 2 was back to 2 each. |
-| Runs | 14 started, each on its own seed. 6 won (Greedy 3 of 8, Lookahead 3 of 6); the relay awarded exactly those 6 and none of the 8 lost ones. The seeds come from block hashes, so another copy of the chain gives other runs: an earlier one had Lookahead winning 4 of 6. |
+| Runs | 14 started, each on its own seed. 7 won (Greedy 3 of 8, Lookahead 4 of 6); the relay awarded exactly those 7 and none of the 7 lost ones. The seeds come from block hashes, so another copy of the chain gives other runs: an earlier one had Lookahead winning 3 of 6. |
 | Refused | a hall opened by anyone but the market creator; a pass token, price step, difficulty or run time changed by a player or out of range; a second pass in a day; a price over the buyer's limit; the host taking back a set-aside prize; a fourth run on a 3-run pass; a run started twice, without a pass, or on yesterday's pass; a hand-in for a run never started, empty, twice, or after its time; an award twice, for a run never handed in, by a non-relay, by the relay for itself, or after claims opened; a duel recorded during its own day, twice, never staked, or staked in Eris; claiming early, twice, or with no points; closing a day that can still be claimed; the host taking back more than the free stock |
 | Dials | the host raised the difficulty to Hard: a run started afterwards must be played on Hard; one started before stays on Normal |
 | Day 0's prize | 50 Fomalhaute and 100 Fornax, paid out exactly, never more |
@@ -74,8 +74,8 @@ Result: **31 checks passed, 0 failed; 34 of 34 wrong moves refused.** Nothing wa
 
 ### What the farmer got
 
-With three real players the farmer's two passed wallets took **54% of day 0's prize** (26.9 Fomalhaute and 53.8
-Fornax; 57% on an earlier copy of the chain). Its Lookahead bot won 3 of 6 runs; the people's stand-in (Greedy) won 3 of 8. It paid 4 Fomalhaute for passes,
+With three real players the farmer's two passed wallets took **57% of day 0's prize** (28.6 Fomalhaute and 57.1
+Fornax; 54% on an earlier copy of the chain). Its Lookahead bot won 4 of 6 runs; the people's stand-in (Greedy) won 3 of 8. It paid 4 Fomalhaute for passes,
 50 AFF in duel cuts (to the host's relay) and an Eris duel that earned nothing. It could not take more than the day's
 prize, but it took most of it. What decides whether farming pays:
 
@@ -101,15 +101,15 @@ dials keep it from paying.
 Host `mainnet-setup/` and `calm-arena/` side by side (the game frame loads `../calm-arena/game/`).
 
 Page test on a local copy of mainnet: [`test_arcade_pages.out.txt`](test_arcade_pages.out.txt), screenshots in
-[`screens/`](screens/). Result: **56 checks passed, 0 failed**, no page errors. Through the pages, with a test wallet
+[`screens/`](screens/). Result: **55 checks passed, 0 failed**, no page errors (56 on an earlier copy, where the bots won one more run: each won run adds a check). Through the pages, with a test wallet
 standing in for the browser wallet:
 
 - The host opens the hall in five steps (a player's wallet and a day under 10 blocks are refused).
 - Ann buys a pass and plays run 1 with the game's own buttons. The moves recorded off the screen replay to the same
   round and score, and after a reload the page offers "Go on playing" and picks the run up where it was.
 - Ann, Ben and Bot1 start their runs; Ann is then locked out for the day. The arena's Lookahead bot plays the 8 seeds
-  the chain gave; the page replays each line to the bot's own ending and offers a hand-in only for the 4 won runs.
-- The relay desk replays the hand-ins, awards the 4 wins and refuses Cat's copy of a won run (it does not win on her
+  the chain gave; the page replays each line to the bot's own ending and offers a hand-in only for the won runs (3 of 8 in the latest run).
+- The relay desk replays the hand-ins, awards the wins and refuses Cat's copy of a won run (it does not win on her
   seed). A duel from day 0 is recorded on day 1. On day 2 Ann claims her share, and the pass card shows Fomalhaute at
   125% and Tethys at 80% with Tethys marked as the best deal.
 

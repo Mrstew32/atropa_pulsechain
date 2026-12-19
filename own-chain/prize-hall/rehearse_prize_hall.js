@@ -51,6 +51,7 @@ function yul(file) { const out = execFileSync(SOLC, ["--strict-assembly", "--evm
   const CB = art("CABSMarketMachine.sol", "CABSMarketMachine"); const cabs = await deploy(host, "escrow (CABSMarketMachine)", CB, [ethers.ZeroAddress, ethers.ZeroAddress, LIVE.XIAO]);
   const gate = await deploy(host, "DuelGate (ours)", ours("DuelGate"), [await cabs.getAddress(), MRPK, LIVE.CHO, zr.contractAddress, 600]);
   await send("escrow pointed at the gate", () => cabs.setBoundAddresses(ethers.ZeroAddress, gate.target));
+  await send("host gives up control of the escrow (setup step 8): it stays tied to the gate", () => cabs.renounceOwnership(HOST));
   await send("relay gets level 5", () => mail.connect(host).hu(relay.address, 5)); await send("gate gets level 5", () => mail.connect(host).hu(gate.target, 5));
 
   console.log("\n== 2. three people and a farmer's three wallets join, get a starter pack and register ==");

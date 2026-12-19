@@ -1,0 +1,48 @@
+local copy of PulseChain mainnet, block 28344721; gate under test: gate_land2.json
+
+== a market, built as setup.html builds it ==
+[ok]   PKMinter(CHO) at 0x0c37633cf1f90fDabe9B410aa11db189999D78a8
+[ok]   Z-Machine (zmachine.yul)  gas 767851
+[ok]   escrow (CABSMarketMachine) at 0xC29f3ce7FDc6e7E21B939ec65b36395b088C7754
+[ok]   DuelGate (ours) at 0x65a08A838Bbc7ab916D24bCCdDEAE23EbCf33333
+[ok]   escrow pointed at the gate  gas 48691
+[ok]   relay gets level 5  gas 46892
+[ok]   gate gets level 5  gas 46892
+[ok]   Ann and Ben: LAU, YUE, registered, 1,000 AFF each (local copy only)
+
+== 1. an outsider calls the escrow's own refund before the window is over ==
+[PASS] refused, and the stake stays in the escrow -> Escrow lock period active
+
+== 2. an outsider calls the escrow's own settle in the middle of a duel ==
+[PASS] the escrow asks the gate, the gate says 'not released', nothing moves (the gate only says 'released' inside the relay's own post)
+
+== 3. after the refund window, an outsider calls the escrow's own refund for both stakes ==
+       the escrow allowed it: yes; where the 200 AFF went: gate +200.0, Ann +0.0, Ben +0.0, outsider +0.0
+[PASS] the players get their stakes back through the gate's refund all the same (Ann +100.0, Ben +100.0)
+
+== 4. the relay posts a result after an outsider refunded one stake directly ==
+[PASS] the late result is refused -> Trade not active or already settled
+[PASS] both players get their stakes back through the gate (one came back from the gate, one from the escrow)
+
+== 5. a duel only Ann staked in: refunded directly, then through the gate ==
+[PASS] Ann gets her stake back
+
+== 5b. Ben tries to match a duel whose refund window is almost over ==
+[PASS] refused, so Ben's stake is not locked up in a duel that can no longer be played -> this duel's refund window is too close to join
+
+== 6. the escrow's owner (the host) points the escrow somewhere else ==
+[PASS] an outsider cannot point the escrow anywhere -> OwnableUnauthorizedAccount(0x976EA74026E726554dB657fA54763abd0C3a0aa9, 0x976EA74026E726554dB657fA54763abd0C3a0aa9, 0xC29f3ce7FDc6e7E21B939ec65b36395b088C7754)
+[ok]   host deploys a contract that always says 'release' (to show what the escrow's owner could do)  gas 55330
+[ok]   host points the escrow at it  gas 31591
+       an outsider then settles both stakes: gate +180.0, outsider +20.0 (the escrow's 10% goes to whoever sends the settle)
+[PASS] so whoever owns the escrow can break any open duel: the escrow's owner has to be trusted, or give the ownership up
+[ok]   host points the escrow back at the gate  gas 31591
+       the gate's refund of that duel: Ann +100.0, Ben +80.0 (180 came back to the gate, the other 20 went to whoever sent the settle)
+
+== 7. the host gives up ownership of the escrow ==
+[ok]   host renounces the escrow (renounceOwnership(host))  gas 23974
+[PASS] after that nobody can point the escrow anywhere (host -> OwnableUnauthorizedAccount(0x765414e37D836d3EFDe7613d2C576D063A8340BE, 0x765414e37D836d3EFDe7613d2C576D063A8340BE, 0xC29f3ce7FDc6e7E21B939ec65b36395b088C7754); outsider -> OwnableUnauthorizedAccount(0x976EA74026E726554dB657fA54763abd0C3a0aa9, 0x976EA74026E726554dB657fA54763abd0C3a0aa9, 0xC29f3ce7FDc6e7E21B939ec65b36395b088C7754))
+[ok]   duel 7: the relay posts Ann as the winner  gas 218952
+[PASS] duels still pay as before with the escrow given up: winner +180, relay's wallet +20
+
+checks: 11 passed, 0 failed

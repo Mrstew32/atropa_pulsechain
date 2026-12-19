@@ -23,15 +23,18 @@ const shim = (host) => { window.ethereum = { isRehearsal: true, on() {}, removeL
   await page.click("#btn-relayLevel"); await page.waitForSelector("#st-relayLevel.bad", { timeout: 30000 }); console.log("   relayLevel with no relay address ->", await page.textContent("#st-relayLevel"));
   await page.fill("#relay", HOST); await page.click("#btn-relayLevel"); await page.waitForSelector("#st-relayLevel.bad", { timeout: 30000 }); console.log("   relayLevel with the host's own address ->", await page.textContent("#st-relayLevel"));
   await page.fill("#relay", RELAY);
-  for (const id of ["relayLevel", "gateLevel"]) { await page.click("#btn-" + id); await page.waitForSelector(`#st-${id}.ok`, { timeout: 240000 }); console.log(`   ${id} -> ${await page.textContent("#st-" + id)}`); }
+  for (const id of ["relayLevel", "gateLevel", "lockEscrow"]) { await page.click("#btn-" + id); await page.waitForSelector(`#st-${id}.ok`, { timeout: 240000 }); console.log(`   ${id} -> ${await page.textContent("#st-" + id)}`); }
   await page.waitForSelector("#done:not([hidden])", { timeout: 10000 }); console.log("   summary:", (await page.locator("#summary tr").allTextContents()).join(" | "));
   const saved = await page.evaluate(() => { const k = Object.keys(localStorage).find(x => x.startsWith("market-setup:")); return JSON.parse(localStorage.getItem(k)); });
   fs.writeFileSync(path.join(__dirname, "page_market.json"), JSON.stringify(saved, null, 2));
+  { const ow = (a) => "0x666e1b39" + a.slice(2).toLowerCase().padStart(64, "0");   // owner(address)
+    const hostOwns = BigInt((await rpc("eth_call", [{ to: saved.cabs, data: ow(HOST) }, "latest"])).result) !== 0n;
+    console.log(`   escrow after step 8: the host still controls it: ${hostOwns ? "YES (step 8 did not work)" : "no"}`); }
   // gas the page's transactions used
   let gas = 0n, n = 0; const head = BigInt((await rpc("eth_blockNumber", [])).result); for (let b = g0 + 1n; b <= head; b++) { const blk = (await rpc("eth_getBlockByNumber", ["0x" + b.toString(16), false])).result; for (const h of blk.transactions) { const rc = (await rpc("eth_getTransactionReceipt", [h])).result; if (rc.from.toLowerCase() === HOST.toLowerCase()) { gas += BigInt(rc.gasUsed); n++; } } }
   console.log(`   host transactions sent by the page: ${n} | total gas ${gas}`);
   // C) reload: saved progress must come back, nothing left to send
-  await page.reload(); await page.click("#connect"); await page.waitForSelector("#pre.ok", { timeout: 60000 }); console.log("C) after reload: steps shown as done:", await page.locator("ol.steps .st.ok").count(), "of 7 | buttons enabled:", await page.locator("ol.steps button:not([disabled])").count());
+  await page.reload(); await page.click("#connect"); await page.waitForSelector("#pre.ok", { timeout: 60000 }); console.log("C) after reload: steps shown as done:", await page.locator("ol.steps .st.ok").count(), "of 8 | buttons enabled:", await page.locator("ol.steps button:not([disabled])").count());
   await page.screenshot({ path: path.join(__dirname, "setup_page.png"), fullPage: true });
   console.log("page errors:", errors.length ? errors.slice(0, 5) : "none"); await browser.close();
 })().catch(e => { console.error("FAILED:", e.message); process.exit(1); });

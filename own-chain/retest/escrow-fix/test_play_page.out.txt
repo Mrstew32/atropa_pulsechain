@@ -1,0 +1,69 @@
+== A. who the player page lets in ==
+[PASS] normal mode refuses the local chain -> "Switch your wallet to PulseChain (chain id 369) and connect again."
+[PASS] a link without a gate address is refused -> "The market's gate address is missing or not an address."
+[PASS] host wallet (level 255): told it cannot play, no register button, no start form
+[PASS] host wallet's level is still 255
+[PASS] relay wallet (level 5): told it cannot play, no register button, no start form
+[PASS] relay wallet's level is still 5
+
+== B. a brand-new wallet gets ready through the page ==
+       Market KING STU MARKET (KSM), hosted by 0x765414e37D836d3EFDe7613d2C576D063A8340BE. If no result is posted you can take your stake back after 300 blocks (about 50 min). Moves are due within 40 blocks 
+[PASS] Cy starts with no LAU
+[PASS] page offers 'Create my LAU' and nothing later in the chain yet; start form hidden
+       LAU created at 0x562555Eb750c6DB0E8A13BBA21b806F2a6183A27. Tx 0xac0d1585340909ad400950761e85d9f5aafb90c807e0a4c5818646415f734628
+[PASS] LAU created through the live factory
+[PASS] after a reload the page still knows the new LAU and offers the username step
+[PASS] the username box holds at most 12 characters (typed 13, kept 12)
+       Username set to CyRehrs. Tx 0xf2ffa5b6ef8de2d7681545cce81f2023acb6c278888c2ad6994c12244932b641
+[PASS] username set; page offers 'Enter the game'
+       You are in the game. Tx 0xbf35f6128138ad3fa9c420b11a89c321f65ec870b6940665fb3241f91c7f199d
+[PASS] Cy is entered in the game with that LAU
+[PASS] start form still hidden until registered on the market
+       Registered on KING STU MARKET. Tx 0x77aa58923237168a939333248d8f5bdc90fec991ba6f92f377319118ace9878d
+[PASS] registered (level 1); nothing left to do in 'Get ready'; start form shown
+       gas Cy used to get ready: 13984854 in 4 transactions
+
+== C. strength: what the LAU holds ==
+[PASS] with an empty LAU the page shows a Charge of 0
+       host -> Cy's WALLET: 0.02 room token, 6 Fomalhaute, 300 AFF (rehearsal only)
+[PASS] tokens in the wallet do not count: Charge still 0
+       6 SHIO moved into your LAU. Tx 0x90b34a1160f185bf82390d53249b2fa221e77c890fd6fe135d466b4900f6aff6
+[PASS] both deposits landed in the LAU
+[PASS] Charge is now 2553323666675985877, below the 6 Fomalhaute in the LAU
+       1 SHIO moved back to your wallet. Tx 0x74137edb458a9b4f5fd5efccf00e26f79939c0eec85d9e2fb4bf8e131f901e7f
+[PASS] taking 1 Fomalhaute back out works: LAU 5, wallet 1
+[PASS] taking out more than the LAU holds is refused
+       In your LAU: 0.02 qZů (room token) and 5 SHIO (Fomalhaute). | In your wallet: 0 qZů and 1 SHIO. | If you moved right now your Charge would be 2.55332. | The room sells its own token for 1000000 Zů each (447.228544260525174194 left), through Purchase on the room contract.
+
+== D. a duel played through the pages ==
+[PASS] relay desk shows the link for players -> play.html?gate=0x65a08A838Bbc7ab916D24bCCdDEAE23EbCf33333&window=40
+       Cy: Duel 6 started: 100 Ⓐ staked. Tell your opponent to open this page and match it. Tx 0xc772802a65748023b2b3a61c3a3bd3bccf10b1a159fb11d4f6bb6cc212de456e.
+[PASS] Cy staked 100 and named Ann: duel 6
+[PASS] Ann's page shows the challenge with a 'Match the stake' button
+       Ann: Stake matched. The host's relay accepts the duel next. Tx 0x02a87177646066c3dfd93481fb35d7f8663aab790529e6c5a0101f7dc2b18561
+[PASS] Cy's page: both stakes in, waiting for the host
+[PASS] after the relay accepts, both players' pages say it is their move
+[PASS] Cy moved through the page: page shows Charge 2553323666675985877; the mined transaction returned 2553323666675985877
+[PASS] Cy cannot move twice from the page
+[PASS] Ann's page shows Cy's score before she moves (the second-mover view)
+[PASS] Ann moved through the page: page shows 2205437626461152653; the mined transaction returned 2205437626461152653
+[PASS] both pages agree before the result is posted: Cy is ahead
+[PASS] relay desk reads the same two scores
+       after the duel (AFF): Cy +80 | Ann -100 | host +20 | relay +0 | escrow +0 | gate +0
+[PASS] Cy +80, Ann -100, host +20, relay 0, nothing left in escrow or gate
+[PASS] winner's page says 'You won', loser's page says 'You lost'
+       gas: start a duel (approve + stake) 545480 | match it (approve + join) 390712 | one move 638240 | host: promise 52417, accept 126281, post 227747, send cut 30295
+
+== E. only one player moves ==
+[PASS] Cy's page: still his move while the deadline is open
+[PASS] after the deadline: Cy's page says he was too late and removes the move button; Ann's says she wins
+       after the duel (AFF): Cy -100 | Ann +80 | host +20 | relay +0 | escrow +0 | gate +0
+[PASS] Ann +80, Cy -100, host +20
+
+== F. the opponent never shows up: the player takes the stake back ==
+[PASS] duel 8: Cy's 100 sits in the escrow; no refund button before the refund window
+[PASS] after the refund window the page offers the refund
+[PASS] Cy has his 100 back; no fee taken
+
+page errors: none
+RESULT: 40 passed, 0 failed
