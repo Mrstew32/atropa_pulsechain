@@ -23,19 +23,14 @@
 
   <section class="panel">
     <h2>Your market</h2>
-    <label for="gate">Gate address (in the addresses.json from the setup page)</label>
+    <label for="gate">Gate address (in the addresses.json from the setup page). The room, the move window, the stake tokens and the add-ons are read from the gate.</label>
     <input id="gate" placeholder="0x...">
-    <div class="row">
-      <div><label for="room">Room the players move in (QING address; the default is the Zurich room)</label><input id="room"></div>
-      <div><label for="window">Move window in blocks after a duel is accepted (360 is about an hour)</label><input id="window" type="number" min="10" value="360"></div>
-    </div>
-    <label for="power">Power-up contract (PowerLog), if this market has power-ups. The desk then applies them when it picks the winner. Leave empty if it has none.</label>
-    <input id="power" placeholder="0x..." autocomplete="off" spellcheck="false">
     <label for="rpc">Read-only RPC used to read results (it must keep old state)</label>
     <input id="rpc">
     <div class="connect"><button id="connect">Connect wallet</button><span id="who"></span></div>
     <div id="pre" class="st"></div>
-    <div id="plinkBox" class="st dim" hidden>Link for players (add it to the address where you host these pages): <code id="plink"></code><div id="landMismatch" class="bad" hidden></div></div>
+    <div id="marketFacts" class="st dim"></div>
+    <div id="plinkBox" class="st dim" hidden>Link for players (add it to the address where you host these pages): <code id="plink"></code>. To keep anyone from passing round a link to some other gate under your site's name, put a <code>market.json</code> next to the pages: <code id="mjson"></code></div>
     <div id="alinkBox" class="st dim" hidden>Link for the arcade: <code id="alink"></code></div>
   </section>
 
@@ -44,11 +39,11 @@
     <div>
       <h2>Rules this desk applies</h2>
       <ul>
-        <li>A duel counts each player's first direct <code>CHEON.Su</code> call in the room, sent after the block where the duel was accepted and before the move deadline.</li>
-        <li>The higher Charge wins. If only one player moves before the deadline, that player wins. A tie, or no moves, means no result is posted and the stakes go back after the refund window.</li>
-        <li>Each score is read by replaying the move at the block before it landed and checking the replay against what the chain stored. A move that fails that check is never posted.</li>
-        <li>The second player to move can see the first player's score before moving. Keep stakes small until you have settled a rule for that.</li>
-        <li id="powerRule" hidden>Power-ups are on: each Charge is multiplied by one plus the player's power-up. A seal counts only if it was sent before the player's move, opened within the reveal window after the move deadline, and that amount of the token was free in the player's wallet and LAU both when sealed and when opened. While a seal can still be opened, the desk waits.</li>
+        <li>Each player moves once, through the gate: it runs the game's own <code>CHEON.Su</code> in the market's room for them, within the move window after the duel was accepted, and writes down the Charge.</li>
+        <li>The higher Charge wins. If only one player moves before the deadline, that player wins. A tie, or no moves, means no result is posted, and each stake goes back once its own refund time has come.</li>
+        <li>The gate checks a result against the recorded moves before it pays: the winner must have moved, and must have the higher Charge (with power-ups on, high enough to win with at most +50%).</li>
+        <li>The second player to move can see the first player's Charge before moving. Keep stakes small until you have settled a rule for that.</li>
+        <li id="powerRule" hidden>Power-ups are on: each Charge is multiplied by one plus the player's power-up, worked out with the values set when the duel was accepted. A seal counts only if it was sent before the player's move and opened within the reveal window (the power-up contract refuses anything else), and that amount of the token was free in the player's wallet and LAU both when sealed and when opened. While a seal can still be opened, the desk waits, unless no opening could change the winner.</li>
       </ul>
     </div>
   </section>
@@ -157,13 +152,10 @@ async function view(id, head, H, proms) {
   if (v.state === 0) return null;
   v.tok = await tokenInfo(v.token); v.potPay = v.stake * 18n / 10n; v.cut = v.stake * 2n - v.potPay; v.refundFrom = v.lockA + G.timeout;
   if (v.state <= 3 && head >= v.refundFrom) { try { await gateR.refund.staticCall(BigInt(id)); v.canRefund = true; } catch (e) { v.canRefund = false; } }
-  if (v.state === 2) { v.tooLate = head + G.window + (PW ? PW.reveal : 0) + 30 > v.refundFrom;   // a duel too late to accept does not hold up a promise another duel could use
+  v.refunded = Number(await gateR.refunded(BigInt(id)));
+  if (v.state === 2) { v.tooLate = head + 1 + G.play > v.refundFrom;   // the gate refuses to accept it then; it does not hold up a promise another duel could use
     v.promise = v.tooLate ? null : proms.find(p => !p.used && !p.taken && p.value === v.potPay) || null; if (v.promise) v.promise.taken = true; }
-  if (v.state === 3) {
-    const rule = store.acc[id] || {}; if (!rule.block) { const lg = await findLog("DuelOpened", id, v.lockA, Math.min(head, v.refundFrom)); if (!lg) throw new Error("accept event not found for duel " + v.n); rule.block = lg.blockNumber; }
-    if (!rule.window) { rule.window = G.window; rule.room = G.room; rule.guessed = true; } store.acc[id] = rule;
-    v.acceptBlock = rule.block; v.window = rule.window; v.room = rule.room; v.guessed = !!rule.guessed; await readMoves(v, H);
-  }
+  if (v.state === 3) { v.acceptBlock = Number(await gateR.openedAt(BigInt(id))); await readMoves(v, H, head); }
   if (v.state === 4) { if (!store.fin[id]) { const lg = await findLog("DuelSettled", id, v.lockA, head); if (lg) { const t = await rp.getTransaction(lg.transactionHash); store.fin[id] = { poster: t.from, hash: lg.transactionHash, block: lg.blockNumber }; } } v.fin = store.fin[id] || null; }
   v.nameA = await nameOf(v.a); v.nameB = await nameOf(v.b);
   if (v.state >= 4) finalView[id] = v;
@@ -173,7 +165,7 @@ async function load() {
   if (!G || busy) return; busy = true; const L = $("load"); L.className = "dim"; L.textContent = "Reading the chain...";
   try {
     const head = await rp.getBlockNumber(); const H = Math.max(0, head - conf());
-    await scanDuels(store, head); store.acc = store.acc || {}; store.fin = store.fin || {}; store.cut = store.cut || {};
+    await scanDuels(store, head); store.fin = store.fin || {}; store.cut = store.cut || {};
     if (PW) PW = await openPower(PW.addr);   // a power-up contract that cannot be read stops the whole refresh: no duel is decided without it
     const proms = await readPromises(); const views = [];
     for (const id of store.ids) { let v; try { v = await view(id, head, H, proms); } catch (e) { v = { id, n: label(id), error: short(e) }; } if (v) views.push(v); }   // one unreadable duel must not hide the others
@@ -194,14 +186,16 @@ const paint = (id) => { const s = $("st-" + label(id)); if (s && note[id]) { s.c
 function resultFor(v) {
   const W = v.decision.winner, mW = W === "A" ? v.moveA : v.moveB, mL = W === "A" ? v.moveB : v.moveA;
   const pW = W === "A" ? v.powA : v.powB, pL = W === "A" ? v.powB : v.powA, power = PW && v.decision.kind === "win" ? { log: PW.addr, boost: [String(pW.bps), String(pL.bps)] } : undefined;
-  return { winnerLau: W === "A" ? v.lauA : v.lauB, json: JSON.stringify({ game: "world-duel", market: G.symbol, duel: v.n, room: v.room, rule: "first-su/" + v.window + (PW ? "+power/" + PW.reveal : ""), player: W === "A" ? v.a : v.b, lau: W === "A" ? v.lauA : v.lauB, outcome: v.decision.kind,
-    score: [mW.score.charge.toString(), mL ? mL.score.charge.toString() : null], power, su: [mW.hash, mL ? mL.hash : null], pay: { token: v.tok.symbol, amount: amt(v.pay, v.tok.decimals) } }) };
+  return { winnerLau: W === "A" ? v.lauA : v.lauB, json: JSON.stringify({ game: "world-duel", market: G.symbol, duel: v.n, room: G.room, rule: "gate-move/" + G.window + (PW ? "+power" : ""), player: W === "A" ? v.a : v.b, lau: W === "A" ? v.lauA : v.lauB, outcome: v.decision.kind,
+    score: [mW.charge.toString(), mL ? mL.charge.toString() : null], power, moved: [mW.block, mL ? mL.block : null], pay: { token: v.tok.symbol, amount: amt(v.pay, v.tok.decimals) } }) };
 }
 const doPromise = (v) => act(v, "Promise", async () => { const rc = await (await new ethers.Contract(G.token, TT_ABI, signer).ho(G.gate, v.potPay)).wait(); return "Promise declared: " + amt(v.potPay, v.tok.decimals) + " " + v.tok.symbol + " to the winner. Tx " + rc.hash; });
-const doAccept = (v) => act(v, "Accept", async () => { await gateW.open.staticCall(BigInt(v.id), v.promise.idx); const rc = await (await gateW.open(BigInt(v.id), v.promise.idx)).wait(); store.acc[v.id] = { block: rc.blockNumber, window: G.window, room: G.room }; save(); return "Accepted at block " + rc.blockNumber + ". Tell both players to move before block " + (rc.blockNumber + G.window) + ". Tx " + rc.hash; });
+const doAccept = (v) => act(v, "Accept", async () => { await gateW.open.staticCall(BigInt(v.id), v.promise.idx); const rc = await (await gateW.open(BigInt(v.id), v.promise.idx)).wait(); return "Accepted at block " + rc.blockNumber + ". Both players can move up to block " + (rc.blockNumber + G.window) + ". Tx " + rc.hash; });
 const doPost = (v) => act(v, "Post", async () => { const r = resultFor(v), data = ethers.hexlify(ethers.toUtf8Bytes(r.json)); await gateW.post.staticCall(BigInt(v.id), r.winnerLau, v.pay, data); const rc = await (await gateW.post(BigInt(v.id), r.winnerLau, v.pay, data)).wait(); store.fin[v.id] = { poster: wallet, hash: rc.hash, block: rc.blockNumber }; save(); return "Result posted and paid. Tx " + rc.hash; });
 const doCut = (v) => act(v, "Cut", async () => { const rc = await (await new ethers.Contract(v.token, ERC_ABI, signer).transfer(G.creator, v.cut)).wait(); store.cut[v.id] = rc.hash; save(); return "Cut sent to the market creator. Tx " + rc.hash; });
-const doRefund = (v) => act(v, "Refund", async () => { await gateW.refund.staticCall(BigInt(v.id)); const rc = await (await gateW.refund(BigInt(v.id))).wait(); return "Both stakes sent back. Tx " + rc.hash; });
+const doRefund = (v) => act(v, "Refund", async () => { await gateW.refund.staticCall(BigInt(v.id)); const rc = await (await gateW.refund(BigInt(v.id))).wait(); const back = [];
+  for (const l of rc.logs) { if (!eq(l.address, G.gate)) continue; try { const e = GATE_IF.parseLog(l); if (e && e.name === "StakeRefunded") back.push(eq(e.args.player, v.a) ? "player A's" : "player B's"); } catch (er) {} }
+  return "Sent back: " + (back.join(" and ") || "nothing") + " stake. No fee was taken. Tx " + rc.hash; });
 
 // ---- drawing -----------------------------------------------------------------------------------------------------
 const chgS = (c) => { if (c === 0n) return "0"; const n = Number(ethers.formatUnits(c, 18)); return n >= 1000 ? Math.round(n).toLocaleString("en-US") : String(Number(n.toPrecision(6))); };   // Charge as a short number for the bars
@@ -225,7 +219,7 @@ function drawHud(views, proms, todo) {   // the host's bar: crest, role, promise
 }
 function moveLine(who, addr, mv) {
   if (!mv) return who + " " + sa(addr) + " has not moved.";
-  return who + " " + sa(addr) + " moved in block " + mv.block + ": " + (mv.score.charge === undefined ? "score unreadable" : "Charge " + mv.score.charge.toString()) + (mv.score.ok ? " (confirmed)" : " - NOT confirmed: " + mv.score.why) + ". Tx " + mv.hash;
+  return who + " " + sa(addr) + " moved in block " + mv.block + ": Charge " + mv.charge.toString() + " (recorded by the gate).";
 }
 function render(views, proms, head) {
   // promises card
@@ -245,7 +239,7 @@ function render(views, proms, head) {
     const h = el("h3", "", "Duel " + v.n); h.appendChild(el("span", "tag", STATE[v.state])); const [stg, tone] = deskStage(v), top = el("div", "dtop"); top.appendChild(el("div", "stage " + tone, stg)); top.appendChild(h); D.appendChild(top);
     D.classList.add(tone === "gold" ? "gold" : tone === "jade" ? "win" : tone === "berry" ? "lose" : tone === "dimmed" ? "quiet" : "plain");
     { const lead = v.state === 4 ? (eq(v.winner, v.a) ? "A" : eq(v.winner, v.b) ? "B" : "") : v.decision && (v.decision.kind === "win" || v.decision.kind === "forfeit") ? v.decision.winner : "";
-      const ch = (mv) => mv && mv.score && mv.score.charge !== undefined ? mv.score.charge : undefined, cA = ch(v.moveA), cB = ch(v.moveB), top2 = [cA, cB].filter(x => x !== undefined).reduce((a, b) => (b > a ? b : a), 0n);
+      const ch = (mv) => (mv ? mv.charge : undefined), cA = ch(v.moveA), cB = ch(v.moveB), top2 = [cA, cB].filter(x => x !== undefined).reduce((a, b) => (b > a ? b : a), 0n);
       const fighter = (addr, name, c, cls, side) => { const fd = el("div", "fighter" + (lead === side ? " lead" : lead ? " trail" : "")); if (lead === side) { const cr = el("span", "crown"); cr.innerHTML = CROWN; fd.appendChild(cr); }
         fd.appendChild(crest(addr, 52)); const nb = el("b", "", name); nb.title = addr; fd.appendChild(nb); fd.appendChild(el("span", "small", side === "A" ? "Player A" : "Player B"));
         if (c !== undefined) { fd.appendChild(meter(c, top2, cls)); const cs = el("span", "small", "Charge " + chgS(c)); cs.title = c.toString(); fd.appendChild(cs); } return fd; };
@@ -263,15 +257,16 @@ function render(views, proms, head) {
       if (G.canRelay) btn("accept", "Accept this duel", !!v.promise && !v.tooLate, () => doAccept(v), "fight");
     }
     if (v.state === 3) {
-      D.appendChild(el("div", "line", "Accepted in block " + v.acceptBlock + ". Move deadline: block " + v.deadline + (v.left > 0 ? " (" + v.left + " blocks left, " + mins(v.left) + ")." : " (passed).") + (v.guessed ? " The window and room were not recorded on this browser, so the current settings above are used." : "")));
+      D.appendChild(el("div", "line", "Accepted in block " + v.acceptBlock + ". Last block for a move: " + v.deadline + (v.left > 0 ? " (" + v.left + " blocks left, " + mins(v.left) + ")." : v.left === 0 ? " (this is the last block)." : " (passed).")));
       D.appendChild(el("div", "line", moveLine("Player A", v.a, v.moveA))); D.appendChild(el("div", "line", moveLine("Player B", v.b, v.moveB)));
-      if (PW) for (const [side, pw, mv] of [["A", v.powA, v.moveA], ["B", v.powB, v.moveB]]) { const ln = el("div", "line" + (pw.bps > 0n ? " ok" : pw.wait ? " dim" : ""), "Player " + side + " power-up: " + pw.why + "." + (pw.bps > 0n && mv && mv.score.charge !== undefined ? " Charge counts as " + chgS(mv.score.charge * (10000n + pw.bps) / 10000n) + "." : ""));
+      if (PW) for (const [side, pw, mv] of [["A", v.powA, v.moveA], ["B", v.powB, v.moveB]]) { const ln = el("div", "line" + (pw.bps > 0n ? " ok" : pw.wait ? " dim" : ""), "Player " + side + " power-up: " + pw.why + "." + (pw.bps > 0n && mv ? " Charge counts as " + chgS(mv.charge * (10000n + pw.bps) / 10000n) + "." : ""));
         ln.id = "pw" + side + "-" + v.n; ln.dataset.bps = String(pw.bps); D.appendChild(ln); }
       const k = v.decision.kind, wn = v.decision.winner === "A" ? "Player A" : "Player B";
       const turned = v.decision.turned ? " The power-ups decided it: on Charge alone " + (v.decision.raw ? "Player " + v.decision.raw + " was ahead." : "it was a tie.") : "";
-      const text = k === "win" ? wn + " wins on the higher Charge" + (PW ? " after the power-ups" : "") + "." + turned : k === "revealing" ? "Both players moved. Waiting for the sealed power-ups to be opened (until block " + (v.deadline + PW.reveal) + " at the latest)." : k === "forfeit" ? wn + " wins: the other player did not move before the deadline." : k === "tie" ? "Tie. No result will be posted." : k === "none" ? "Nobody moved. No result will be posted." : k === "unconfirmed" ? "A move could not be confirmed, so no result will be posted from this desk." : "Waiting for moves.";
+      const early = v.decision.early ? " A seal is still unopened, but no opening could change the winner." : "", until = Math.max(v.powA ? v.powA.end : 0, v.powB ? v.powB.end : 0);
+      const text = k === "win" ? wn + " wins on the higher Charge" + (PW ? " after the power-ups" : "") + "." + turned + early : k === "revealing" ? "Both players moved. Waiting for the sealed power-ups to be opened (until block " + until + " at the latest)." : k === "forfeit" ? wn + " wins: the other player did not move before the deadline." : k === "tie" ? "Tie. No result will be posted." : k === "none" ? "Nobody moved. No result will be posted." : "Waiting for moves.";
       D.appendChild(el("div", "line " + (k === "win" || k === "forfeit" ? "ok" : k === "waiting" || k === "revealing" ? "dim" : "bad"), text));
-      if (k !== "win" && k !== "forfeit" && k !== "waiting" && k !== "revealing") D.appendChild(el("div", "line dim", "The stakes can be refunded from about block " + v.refundFrom + "."));
+      if (k !== "win" && k !== "forfeit" && k !== "waiting" && k !== "revealing") D.appendChild(el("div", "line dim", "Player A's stake can be refunded from about block " + v.refundFrom + ", player B's a little later (its own refund time)."));
       if (k === "win" || k === "forfeit") { const pre = el("div", "line dim", "Will be posted: "); pre.appendChild(el("code", "", resultFor(v).json)); D.appendChild(pre);
         if (head + 60 > v.refundFrom) D.appendChild(el("div", "line bad", "Refunds open at about block " + v.refundFrom + ". Post before then."));
         if (G.canRelay) btn("post", "Post the result and pay " + f(v.pay), true, () => doPost(v), "fight"); }
@@ -283,8 +278,9 @@ function render(views, proms, head) {
       else if (v.fin && eq(v.fin.poster, wallet)) { D.appendChild(el("div", "line", "The cut is in this wallet. It is not recorded as sent on this browser.")); btn("cut", "Send the cut (" + f(v.cut) + ") to the market creator", true, () => doCut(v), "gold"); }
       else if (v.fin) D.appendChild(el("div", "line dim", "The cut went to the relay that posted: " + v.fin.poster));
     }
-    if (v.state === 5) D.appendChild(el("div", "line", "Both stakes were sent back. No fee was taken."));
-    if (v.state <= 3 && v.canRefund) btn("refund", "Send both stakes back (refund)", true, () => doRefund(v), "ghost");
+    if (v.state === 5) D.appendChild(el("div", "line", "The stakes were sent back. No fee was taken."));
+    if (v.state >= 1 && v.state <= 3 && v.refunded) D.appendChild(el("div", "line dim", (v.refunded & 1 ? "Player A's" : "Player B's") + " stake was sent back; the other comes back once its own refund time has come."));
+    if (v.state <= 3 && v.canRefund) btn("refund", "Send the stakes back (refund)", true, () => doRefund(v), "ghost");
     if (acts.children.length) D.appendChild(acts); if ([...acts.children].some(b => !b.disabled)) todo++;
     const st = el("div", note[v.id] ? note[v.id].cls : "st", note[v.id] ? note[v.id].text : ""); st.id = "st-" + v.n; D.appendChild(st);
     box.appendChild(D);
@@ -295,16 +291,20 @@ function render(views, proms, head) {
 // ---- connecting --------------------------------------------------------------------------------------------------
 $("connect").onclick = async () => {
   const pre = $("pre"); pre.className = "st dim"; pre.textContent = "Connecting..."; G = null; signer = null; PW = null; LP = null; RP = null; HLA = null; $("refresh").disabled = true;
-  for (const o of [tokCache, moveCache, finalView, note]) for (const k of Object.keys(o)) delete o[k];
-  $("plinkBox").hidden = true; $("alinkBox").hidden = true; $("hud").hidden = true;
+  for (const o of [tokCache, moveCache, pwAtCache, finalView, note]) for (const k of Object.keys(o)) delete o[k];
+  $("plinkBox").hidden = true; $("alinkBox").hidden = true; $("hud").hidden = true; $("marketFacts").textContent = "";
   try {
-    const m = await openMarket($("gate").value.trim(), $("room").value.trim(), Number($("window").value), $("rpc").value.trim());
+    const m = await openMarket($("gate").value.trim(), $("rpc").value.trim());
     $("who").textContent = wallet + " on chain " + chainId; G = m.g; signer = m.s; gateR = m.gateR; tokenR = m.tokenR; gateW = new ethers.Contract(G.gate, GATE_ABI, signer); const url = $("rpc").value.trim();
-    store = JSON.parse(localStorage.getItem(skey()) || "{}"); store.ids = store.ids || []; store.acc = store.acc || {}; store.fin = store.fin || {}; store.cut = store.cut || {};
-    PW = null; const pt = $("power").value.trim(); if (pt) { try { PW = await openPower(pt); } catch (e) { throw new Error("Power-ups: " + short(e) + " Fix the power-up address, or empty it if this market has none."); } } $("powerRule").hidden = !PW;
-    localStorage.setItem("relay-desk:last", JSON.stringify({ gate: G.gate, room: G.room, window: G.window, rpc: REHEARSAL ? "" : url, power: PW ? PW.addr : "" }));
-    const role = G.isCreator ? "You are the market creator (level " + G.level + "). You declare promises here. This wallet can also post results, but that is the relay wallet's job." : G.canRelay ? "You are an approved relay (level " + G.level + ")." : "This wallet has level " + G.level + " on this market, so it can only watch. Connect the relay wallet or the market creator wallet to act.";
+    store = JSON.parse(localStorage.getItem(skey()) || "{}"); store.ids = store.ids || []; store.fin = store.fin || {}; store.cut = store.cut || {}; delete store.acc;
+    // power-ups count only when the market creator registered them on the gate: the gate checks results by the same rule
+    PW = null; if (G.addons.power) { try { PW = await openPower(G.addons.power); } catch (e) { throw new Error("Power-ups: " + short(e)); } } $("powerRule").hidden = !PW;
+    localStorage.setItem("relay-desk:last", JSON.stringify({ gate: G.gate, rpc: REHEARSAL ? "" : url }));
+    const role = G.isCreator ? "You are the market creator (level " + G.level + "). You declare promises and register add-ons here. Duels are accepted and results posted by the relay wallet (level 5)." : G.canRelay ? "You are the relay (level 5): you accept duels and post results." : "This wallet has level " + G.level + " on this market, so it can only watch. Connect the relay wallet or the market creator wallet to act.";
     pre.className = "st " + (G.isCreator || G.canRelay ? "ok" : "bad"); pre.textContent = "Market " + G.name + " (" + G.symbol + "). " + role + " Refund window " + G.timeout + " blocks." + (chainId === 31337n ? " REHEARSAL CHAIN - not mainnet." : "");
+    const names = []; for (const t of G.stakeTokens) names.push((await tokenInfo(t)).symbol);
+    $("marketFacts").textContent = "Fixed in the gate: room " + G.room + "; moves within " + G.window + " blocks of a duel being accepted; stakes in " + names.join(", ") + ". Registered add-ons: power-ups " + (G.addons.power || "none") + "; land " + (G.addons.land || "none") + "; rent " + (G.addons.rent || "none") + "; prize hall " + (G.addons.hall || "none") + ".";
+    for (const [k, f] of [["land", "landAddr"], ["rent", "rentAddr"], ["hall", "hallAddr"]]) if (G.addons[k]) $(f).value = G.addons[k];
     showLink();
     $("refresh").disabled = false; await load(); powerCheck();
     // the land, rent and prize hall panels read themselves when the desk already has their address (from its link, or last time)
@@ -312,14 +312,23 @@ $("connect").onclick = async () => {
   } catch (e) { G = null; if (wallet) $("who").textContent = wallet + " on chain " + chainId; pre.className = "st bad"; pre.textContent = short(e); }
 };
 $("refresh").onclick = () => load();
-// One link for players with everything this desk has read for this market: land (from the land panel, or the land the rent
-// contract pays for), rent and power-ups. Each address is in it only once the desk has checked it belongs to this gate.
-function showLink() { if (!G) return; const land = RP ? RP.deeds : LP ? ethers.getAddress(LP.addr) : "";
-  const link = "play.html?gate=" + G.gate + (eq(G.room, LIVE.ZURICH) ? "" : "&room=" + G.room) + (G.window === 360 ? "" : "&window=" + G.window)
-    + (land ? "&land=" + land : "") + (RP ? "&rent=" + RP.addr : "") + (PW ? "&power=" + PW.addr : "");
-  $("plink").textContent = link; $("plinkBox").hidden = false;
-  $("landMismatch").hidden = !(LP && RP && !eq(LP.addr, RP.deeds)); $("landMismatch").textContent = LP && RP ? "The land panel reads land contract " + ethers.getAddress(LP.addr) + ", but the rent contract pays rent on " + RP.deeds + ". The players' link uses the rent's, so rent and land match on the play page." : "";
-  $("alink").textContent = HLA ? "calm.html?hall=" + HLA : ""; $("alinkBox").hidden = !HLA; }
+// The players' link needs only the gate: the play page reads the room, the window, the stake tokens and the registered add-ons from it.
+function showLink() { if (!G) return;
+  $("plink").textContent = "play.html?gate=" + G.gate; $("mjson").textContent = JSON.stringify({ chainId: Number(chainId), gates: [G.gate] }); $("plinkBox").hidden = false;
+  $("alink").textContent = G.addons.hall ? "calm.html?gate=" + G.gate : ""; $("alinkBox").hidden = !G.addons.hall; }
+// The market creator registers an add-on on the gate once; the gate takes only a contract made for it. Pages use registered add-ons only.
+const ADDON_NAME = { 1: "power-ups", 2: "land", 3: "land rent", 4: "prize hall" };
+async function registerAddon(kind, addr, st) {
+  st.className = "st dim"; st.textContent = "Registering the " + ADDON_NAME[kind] + " contract on the gate. Waiting for your wallet...";
+  await gateW.setAddon.staticCall(kind, addr); const rc = await (await gateW.setAddon(kind, addr)).wait();
+  const k = Object.keys(ADDON).find(x => ADDON[x] === kind); G.addons[k] = ethers.getAddress(addr); showLink();
+  st.className = "st ok"; st.textContent = "Registered: the gate's " + ADDON_NAME[kind] + " contract is " + G.addons[k] + " for good. Players' pages now use it. Tx " + rc.hash; }
+// A line and a button under a panel for an add-on that is not registered on the gate yet.
+function addonNote(box, kind, addr, stId) { const k = Object.keys(ADDON).find(x => ADDON[x] === kind); if (!G || !addr || eq(G.addons[k], addr)) return;
+  if (G.addons[k]) { box.appendChild(el("div", "bad", "The gate has another " + ADDON_NAME[kind] + " contract registered (" + G.addons[k] + "). Players' pages use that one, not this one.")); return; }
+  box.appendChild(el("div", "bad", "Not registered on the gate yet, so players' pages do not use it." + (G.isCreator ? "" : " Only the market creator can register it.")));
+  if (G.isCreator) { const b = el("button", "gold", "Register it on the gate (once, for good)"); b.id = "reg-" + kind; b.onclick = async () => { const st = $(stId); b.disabled = true; try { await registerAddon(kind, addr, st); } catch (e) { st.className = "st bad"; st.textContent = "Not registered: " + short(e); } load(); };
+    const a = el("div", "acts"); a.appendChild(b); box.appendChild(a); } }
 $("declare").onclick = async () => {
   const st = $("st-declare"); if (!G || !G.isCreator || acting) return; acting = true; $("declare").disabled = true; st.className = "st dim";
   try {
@@ -338,7 +347,7 @@ $("declare").onclick = async () => {
 (() => {
   let last = {}; try { last = JSON.parse(localStorage.getItem("relay-desk:last") || "{}"); } catch (e) {}
   let gate = last.gate || ""; if (!gate) for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (k.startsWith("market-setup:")) { try { const s = JSON.parse(localStorage.getItem(k)); if (s.gate && s.gateLevel) gate = s.gate; } catch (e) {} } }
-  $("gate").value = gate; const pq = Q.get("power"); $("power").value = pq && ethers.isAddress(pq) ? pq : eq(gate || "x", last.gate || "y") ? last.power || "" : ""; $("room").value = last.room || LIVE.ZURICH; $("window").value = last.window || 360; $("ptoken").value = LIVE.AFFECTION;
+  const gq = Q.get("gate"); if (gq && ethers.isAddress(gq)) gate = gq; $("gate").value = gate; $("ptoken").value = LIVE.AFFECTION;
   $("rpc").value = URL_RPC || last.rpc || DEFAULT_RPC;
   if (window.ethereum && window.ethereum.on) { window.ethereum.on("accountsChanged", () => location.reload()); window.ethereum.on("chainChanged", () => location.reload()); }
   setInterval(() => { if (G && !acting && document.visibilityState === "visible") load(); }, 30000);
@@ -361,22 +370,25 @@ async function hallCheck() {
     const hall = new ethers.Contract(a, HALL_ABI, rp); let game = ""; try { game = await hall.GAME(); } catch (e) {}
     if (game !== V.GAME) throw new Error("That address is not a Calm the Machine prize hall.");
     if (!eq(await hall.Gate(), G.gate)) throw new Error("That hall belongs to another market's gate.");
-    localStorage.setItem("relay-desk:hall", JSON.stringify({ hall: a })); HLA = ethers.getAddress(a);
+    localStorage.setItem("relay-desk:hall", JSON.stringify({ hall: a })); HLA = ethers.getAddress(a); sum.replaceChildren(); addonNote(sum, 4, HLA, "st-hall");
     const head = await rp.getBlockNumber(), start = Number(await hall.Start()), pb = Number(await hall.PeriodBlocks()), cur = Number(await hall.currentPeriod()), score = await hall.ScoreToken(), pts = await hall.RunPoints(), diff = Number(await hall.Difficulty());
-    sum.className = "st"; sum.textContent = "Day " + cur + " (a day is " + pb + " blocks). Runs must be played on " + V.DIFFICULTIES[diff] + "; a won run earns " + amt(pts, 18) + " points. Points today so far: " + amt(await hall.totalPoints(cur), 18) + ".";
+    sum.className = "st"; sum.prepend(el("div", "", "Day " + cur + " (a day is " + pb + " blocks). Runs must be played on " + V.DIFFICULTIES[diff] + "; a won run earns " + amt(pts, 18) + " points from the next day that opens. Points today so far: " + amt(await hall.totalPoints(cur), 18) + "."));
     // runs handed in today or yesterday that are not counted yet
-    const from = Math.max(start, start + (cur - 1) * pb - pb), rows = []; const RL = $("hallRuns"); RL.replaceChildren();
+    // each hand-in is read on its own, its text as raw bytes: one that cannot be read is skipped with a note, and never stops the others
+    const from = Math.max(start, start + (cur - 1) * pb - pb), rows = []; const RL = $("hallRuns"); RL.replaceChildren(); const topic = hall.interface.getEvent("RunHandedIn").topicHash, coder = ethers.AbiCoder.defaultAbiCoder();
     for (let x = from; x <= head; x += CHUNK) { const y = Math.min(head, x + CHUNK - 1);
-      for (const w of [cur - 1, cur].filter(v => v >= 0)) for (const ev of await hall.queryFilter(hall.filters.RunHandedIn(w), x, y)) rows.push({ w, ev }); }
+      for (const w of [cur - 1, cur].filter(v => v >= 0)) for (const lg of await rp.getLogs({ address: a, topics: [topic, ethers.toBeHex(w, 32)], fromBlock: x, toBlock: y })) rows.push({ w, lg }); }
     let wins = 0;
-    for (const { w, ev } of rows) {
-      const { player, k, runId, run } = ev.args; const r = await hall.runOf(runId); const who = (await nameOf(player)) || sa(player);
-      const line = el("div", "line");
-      if (r.counted) { line.className = "line ok"; line.textContent = "Day " + w + ", " + who + ", run " + k + ": awarded."; RL.appendChild(line); continue; }
-      const startHash = (await rp.getBlock(Number(r.start))).hash;
-      const v = V.verify({ hall: a, period: w, wallet: player, k: Number(k), startHash, run }, { difficulty: V.DIFFICULTIES[Number(r.difficulty)], maxRuns: 20 });
-      if (v.ok) { wins++; hallTodo.runs.push({ hall, player, w, k: Number(k), who }); line.className = "line"; line.textContent = "Day " + w + ", " + who + ", run " + k + ": replayed, WON (" + v.replay.stages + " stages, score " + v.replay.score + ", " + v.replay.moves + " moves). To award."; }
-      else { line.className = "line bad"; line.textContent = "Day " + w + ", " + who + ", run " + k + ": no award. " + v.why; }
+    for (const { w, lg } of rows) { const line = el("div", "line");
+      try {
+        const player = ethers.getAddress("0x" + lg.topics[2].slice(26)), runId = lg.topics[3], [k, raw] = coder.decode(["uint256", "bytes"], lg.data), r = await hall.runOf(runId), who = (await nameOf(player)) || sa(player);
+        if (r.counted) { line.className = "line ok"; line.textContent = "Day " + w + ", " + who + ", run " + k + ": awarded."; RL.appendChild(line); continue; }
+        if (ethers.keccak256(raw) !== r.moves) throw new Error("the logged run is not the one the hall recorded");
+        const run = ethers.toUtf8String(raw, ethers.Utf8ErrorFuncs.replace), startHash = (await rp.getBlock(Number(r.start))).hash;
+        const v = V.verify({ hall: a, period: w, wallet: player, k: Number(k), startHash, run }, { difficulty: V.DIFFICULTIES[Number(r.difficulty)], maxRuns: 20 });
+        if (v.ok) { wins++; hallTodo.runs.push({ hall, player, w, k: Number(k), who }); line.className = "line"; line.textContent = "Day " + w + ", " + who + ", run " + k + ": replayed, WON (" + v.replay.stages + " stages, score " + v.replay.score + ", " + v.replay.moves + " moves). To award."; }
+        else { line.className = "line bad"; line.textContent = "Day " + w + ", " + who + ", run " + k + ": no award. " + v.why; }
+      } catch (e) { line.className = "line bad"; line.textContent = "Day " + w + ", a hand-in in block " + lg.blockNumber + " could not be read: " + short(e) + ". No award."; }
       RL.appendChild(line);
     }
     if (!rows.length) RL.appendChild(el("div", "line dim", "No runs handed in today or yesterday."));
@@ -445,6 +457,7 @@ async function landCheck() {
   try { LP = await landRead(); const x = LP;
     sum.className = "st"; sum.textContent = (x.places ? "Room " + x.roomSym + ": " + x.places + " claim position" + (x.places === 1 ? "" : "s") + " on World hold Buzz. A payment gives each up to its Buzz, counted in the token's smallest units, so at most " + amt(x.buzz, x.dec.VITUS) + " VITUS or " + amt(x.buzz, x.dec.H2O) + " H2O in all; the rest stays with you."
       : "Room " + x.roomSym + ": nobody holds Buzz here right now (no claims yet, or it was all paid out), so there is nobody to pay.") + " You hold " + amt(x.have.VITUS, x.dec.VITUS) + " VITUS and " + amt(x.have.H2O, x.dec.H2O) + " H2O; what you lack is bought first from Maria's own reserves, VITUS with WM (you hold " + amt(x.baseHave.VITUS, 18) + ") and H2O with Call (you hold " + amt(x.baseHave.H2O, 18) + "), at the rate in their contracts." + (x.owner ? "" : " This wallet is not World's owner, so it can pay only a token the owner has already allowed.");
+    addonNote(sum, 2, ethers.getAddress(x.addr), "st-landpay");
   } catch (e) { LP = null; sum.className = "st bad"; sum.textContent = short(e); }
   landBusy = false; showLink();
 }
@@ -515,6 +528,7 @@ async function rentCheck() {
         li.appendChild(document.createTextNode(amt(w.today, w.dec) + " a square " + (x.open ? "set aside today" : "today, once the day opens") + "; rent from the next day " + amt(w.next, w.dec) + " a square; free stock " + near(w.free, w.dec)
           + (short ? ", less than the next day's rent for " + x.squares + " square" + (x.squares === 1n ? "" : "s") + " (" + amt(need, w.dec) + "): send more in, or it pays a share of what is there" : "") + "; you hold " + near(w.mine, w.dec) + "."));
         ul.appendChild(li); } sum.appendChild(ul); }
+    addonNote(sum, 3, x.addr, "st-rent");
   } catch (e) { RP = null; sum.className = "st bad"; sum.textContent = short(e); }
   rentBusy = false; showLink();
 }
@@ -537,17 +551,20 @@ $("rent-load").onclick = rentCheck; $("b-rent-set").onclick = () => rentAct("set
 // ---- power-ups (PowerLog, ours): the host lists tokens and their values; the desk applies the boosts when it decides -----------
 let powerBusy = false;
 setInterval(() => { const host = !!(G && PW && eq(PW.host, wallet)); $("power-load").disabled = !G || powerBusy; $("powerSet").hidden = !host; $("b-pw-token").disabled = !host || powerBusy; $("b-pw-settings").disabled = !host || powerBusy;
-  $("b-pw-deploy").disabled = !G || powerBusy || !!PW || !G.isCreator || typeof POWERLOG_BIN === "undefined"; }, 500);
+  $("b-pw-deploy").disabled = !G || powerBusy || !!PW || !!pendingPower() || !G.isCreator || typeof POWERLOG_BIN === "undefined"; }, 500);
+const ppKey = () => "relay-desk:power-pending:" + chainId + ":" + G.gate.toLowerCase();   // a power-up contract deployed here and not registered on the gate yet
+const pendingPower = () => (G && !G.addons.power ? localStorage.getItem(ppKey()) || "" : "");
 const supplyOf = (t) => new ethers.Contract(t, ["function totalSupply() view returns (uint256)"], rp).totalSupply().catch(() => 0n);
 const round = (a, dec) => Number(ethers.formatUnits(a, dec)).toLocaleString("en-US", { maximumFractionDigits: 2 });
 function pwPick() { const k = $("pwTok").value; if (k === "Other") { const a = $("pwOther").value.trim(); if (!ethers.isAddress(a)) throw new Error("Enter the other token's address."); return ethers.getAddress(a); } return KNOWN_TOKENS[k]; }
 async function powerCheck() {
   if (!G || powerBusy) return; powerBusy = true; const sum = $("powerSum"); sum.className = "st dim"; sum.textContent = "Reading the power-ups...";
   try {
-    if (!PW) sum.textContent = G.isCreator ? "This market has no power-up contract yet. Choose the settings below and deploy one; the desk then adds it to the players' link." : "No power-up contract is entered above. Only the market creator can deploy one.";
+    if (!PW) { const pend = pendingPower(); sum.textContent = pend ? "A power-up contract was deployed from this desk at " + pend + "." : G.isCreator ? "This market has no power-up contract yet. Choose the settings below and deploy one; the desk then registers it on the gate." : "This market has no power-up contract registered on its gate. Only the market creator can add one.";
+      if (pend) addonNote(sum, 1, pend, "st-power"); }
     else { PW = await openPower(PW.addr); const x = PW; sum.className = "st"; sum.textContent = "";
       sum.appendChild(el("div", "", "PowerLog at " + x.addr + ". " + (eq(x.host, wallet) ? "You are the host." : "Only the host (" + x.host + ") can change it; this wallet can only read it.") + " One power-up adds at most +" + pct(x.cap) + ". A used amount counts as used for " + x.cooldown + " blocks (" + mins(x.cooldown) + "). Seals are opened within " + x.reveal + " blocks (" + mins(x.reveal) + ") after the move deadline."));
-      if (!x.fits) sum.appendChild(el("div", "bad", "The move window (" + G.window + " blocks) plus the reveal window (" + x.reveal + ") leaves less than 40 blocks before refunds open (" + G.timeout + " blocks after the first stake). Shorten one of them."));
+      if (!x.fits) sum.appendChild(el("div", "bad", "The move window (" + G.window + " blocks) plus the reveal window (" + x.reveal + ") leaves less than " + G.margin + " blocks before refunds open (" + G.timeout + " blocks after the first stake). Shorten the reveal window."));
       if (!x.tokens.length) sum.appendChild(el("div", "dim", "No power tokens are listed yet: pick a token, enter its boost and press Set."));
       else { const ul = el("ul", "powerRows"); ul.style.marginTop = "8px";
         for (const k of x.tokens) { const sup = await supplyOf(k.t), one = sup / 100n, b1 = one * k.value / 10n ** 36n, b10 = ethers.parseUnits("10", k.dec) * k.value / 10n ** 36n, li = el("li"); li.dataset.token = k.t; li.dataset.value = String(k.value); li.appendChild(el("b", "", k.name + ": "));
@@ -566,15 +583,15 @@ async function powerAct(what) {
       if (cap > 5000n) throw new Error("The most one power-up can add is 50%.");
       if (!Number.isInteger(cool) || cool < 0 || cool > 201600) throw new Error("The cooldown is 0 to 201,600 blocks.");
       if (!Number.isInteger(rev) || rev < 1 || rev > 8640) throw new Error("The reveal window is 1 to 8,640 blocks.");
-      if (G.window + rev + 40 > G.timeout) throw new Error("The move window (" + G.window + " blocks) plus a reveal window of " + rev + " must leave 40 blocks before refunds open (" + G.timeout + " blocks after the first stake). Use a reveal window of at most " + (G.timeout - G.window - 40) + ".");
+      if (G.window + rev + G.margin > G.timeout) throw new Error("The move window (" + G.window + " blocks) plus a reveal window of " + rev + " must leave " + G.margin + " blocks before refunds open (" + G.timeout + " blocks after the first stake). Use a reveal window of at most " + (G.timeout - G.window - G.margin) + ".");
       if (what === "deploy") {
         if (PW) throw new Error("This market already has a power-up contract."); if (!G.isCreator) throw new Error("Only the market creator can deploy it."); if (typeof POWERLOG_BIN === "undefined") throw new Error("powerlog.js is missing next to this page.");
         const f = new ethers.ContractFactory(["constructor(address gate, uint256 cap, uint256 cooldown, uint256 revealBlocks)"], POWERLOG_BIN, signer);
         await signer.estimateGas(await f.getDeployTransaction(G.gate, cap, cool, rev));   // a refusal shows its reason here, before the wallet asks
-        say("Deploying the power-up contract (about 1.6 million gas). Waiting for your wallet..."); const c = await f.deploy(G.gate, cap, cool, rev); await c.waitForDeployment(); rc = await c.deploymentTransaction().wait();
-        PW = await openPower(await c.getAddress()); $("power").value = PW.addr; $("powerRule").hidden = false; showLink();
-        let last = {}; try { last = JSON.parse(localStorage.getItem("relay-desk:last") || "{}"); } catch (e) {} last.power = PW.addr; localStorage.setItem("relay-desk:last", JSON.stringify(last));
-        msg = "Power-up contract deployed at " + PW.addr + ". The players' link above now has it: send them the new link. Next, list the power tokens and their values.";
+        say("Step 1 of 2: deploying the power-up contract (about 1.8 million gas). Waiting for your wallet..."); const c = await f.deploy(G.gate, cap, cool, rev); await c.waitForDeployment(); const addr = await c.getAddress(); localStorage.setItem(ppKey(), addr);
+        say("Step 2 of 2: registering it on the gate. Waiting for your wallet..."); rc = await (await gateW.setAddon(ADDON.power, addr)).wait(); localStorage.removeItem(ppKey());
+        G.addons.power = ethers.getAddress(addr); PW = await openPower(addr); $("powerRule").hidden = false; showLink();
+        msg = "Power-up contract deployed at " + PW.addr + " and registered on the gate. Players' pages use it from now on. Next, list the power tokens and their values.";
       } else { const w = PW.c.connect(signer); await w.setSettings.staticCall(cap, cool, rev); say("Changing the settings. Waiting for your wallet..."); rc = await (await w.setSettings(cap, cool, rev)).wait();
         msg = "Settings changed: at most +" + pct(cap) + " a power-up, cooldown " + cool + " blocks, reveal window " + rev + " blocks."; }
     }

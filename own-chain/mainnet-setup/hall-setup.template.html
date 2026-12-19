@@ -32,7 +32,7 @@
     <h2>Before you start</h2>
     <ul>
       <li>These are real transactions that cost PLS. Opening the hall used about 3.4 million gas in rehearsal; each token listed, each prize set and each transfer is about 0.05 to 0.14 million more.</li>
-      <li>The prize hall is ours (<code>own-chain/contracts/PrizeHall.sol</code>). It has not been audited. It does not touch your gate, your escrow or the 180/20 payout.</li>
+      <li>The prize hall is ours (<code>own-chain/contracts/PrizeHall.sol</code>). It has not been audited. It does not change your escrow or the 180/20 payout. The second step registers the hall on your gate, once and for good, so the arcade and relay pages find it through the gate.</li>
       <li>You keep the pass fees. Tell your players that, and that the prizes are game tokens from your own stock, not an investment.</li>
       <li>Bots can play. Keep each day's prize smaller than what real players pay you, keep a won run worth fewer points than a duel, and raise the difficulty if bots take too much. In rehearsal the original game's Lookahead bot won about half its Normal runs.</li>
       <li>Prize games are regulated in many places. Check before you open the hall to the public.</li>
@@ -49,7 +49,7 @@
     </div>
     <div class="row">
       <div><label for="points">Points for a won run (a duel gives its stake, 100 for a 100 AFF duel)</label><input id="points" type="number" min="0" value="20"></div>
-      <div><label for="runTime">Blocks a player has to hand in a run after starting it (720 is about 2 hours)</label><input id="runTime" type="number" min="1" value="720"></div>
+      <div><label for="runTime">Blocks a player has to hand in a run after starting it (720 is about 2 hours; at most half a day)</label><input id="runTime" type="number" min="1" value="720"></div>
     </div>
     <div class="row">
       <div><label for="diff">Difficulty a run must be played on</label><select id="diff"><option value="0">Easy</option><option value="1" selected>Normal</option><option value="2">Hard</option><option value="3">Brutal</option></select></div>
@@ -93,14 +93,16 @@ const AFF = TOKS[4][1];
 const HALL_BIN = "__HALL_BIN__";
 const HALL_ABI = ["constructor(address gate, address scoreToken, uint256 periodBlocks, uint256 runPoints, uint256 runsPerPass, uint256 runBlocks)", "function GAME() view returns (string)", "function Gate() view returns (address)", "function Host() view returns (address)",
   "function isEntry(address) view returns (bool)", "function budget(address) view returns (uint256)", "function StepUp() view returns (uint256)", "function StepDown() view returns (uint256)", "function Difficulty() view returns (uint8)",
-  "function listEntry(address token, uint256 basePrice)", "function setBudget(address token, uint256 perPeriod)", "function setStep(uint256 up, uint256 down)", "function setDifficulty(uint8 d)"];
-const GATE_ABI = ["function DUEL_BASE() view returns (uint256)", "function Mailbox() view returns (address)"];
+  "function listEntry(address token, uint256 basePrice)", "function setBudget(address token, uint256 perPeriod)", "function setStep(uint256 up, uint256 down)", "function setDifficulty(uint8 d)",
+  "function PeriodBlocks() view returns (uint256)", "function RunPoints() view returns (uint256)", "function RunsPerPass() view returns (uint256)", "function RunBlocks() view returns (uint256)"];
+const GATE_ABI = ["function DUEL_BASE() view returns (uint256)", "function Mailbox() view returns (address)", "function addon(uint8) view returns (address)", "function setAddon(uint8 kind, address a)"];
+const HALL_KIND = 4;   // the gate's add-on kind for the prize hall
 const TT_ABI = ["function Creator() view returns (address)", "function name() view returns (string)"];
 const ERC_ABI = ["function balanceOf(address) view returns (uint256)", "function transfer(address,uint256) returns (bool)", "function decimals() view returns (uint8)"];
 const Q = new URLSearchParams(location.search);
 const REHEARSAL = Q.get("rehearsal") === "1";
 const ALLOWED = REHEARSAL ? [369n, 31337n] : [369n];
-const GAS = { hall: 3421342n, list: 137060n, prize: 112582n, stock: 51526n, dials: 60000n };   // from the rehearsal
+const GAS = { hall: 3421342n, list: 137060n, prize: 112582n, stock: 51526n, dials: 60000n, reg: 70000n };   // from the rehearsal
 
 const $ = (id) => document.getElementById(id);
 let provider, signer, wallet, chainId, key, gasPrice = 0n, S = {}, M = null;
@@ -122,7 +124,7 @@ function settings() {
   const s = { period: num("period"), runs: num("runs"), points: E(num("points")), runTime: num("runTime"), diff: num("diff"), up: num("stepUp"), down: num("stepDown"), days: num("days"), pass, prize };
   if (!Number.isInteger(s.period) || s.period < 10) throw new Error("A day must be at least 10 blocks.");
   if (!Number.isInteger(s.runs) || s.runs < 1 || s.runs > 20) throw new Error("A pass gives 1 to 20 runs a day.");
-  if (!Number.isInteger(s.runTime) || s.runTime < 1 || s.runTime > s.period) throw new Error("The time to hand in a run must be 1 block to one day.");
+  if (!Number.isInteger(s.runTime) || s.runTime < 1 || s.runTime > Math.floor(s.period / 2)) throw new Error("The time to hand in a run must be 1 block to half a day.");
   if (s.up < 100 || s.up > 200 || s.down < 50 || s.down > 100) throw new Error("The price step must be 100 to 200 percent up and 50 to 100 percent down.");
   if (!pass.length) throw new Error("List at least one pass token.");
   if (!Number.isInteger(s.days) || s.days < 1) throw new Error("Stock at least one day of prize.");
@@ -136,6 +138,12 @@ const STEPS = [
       if (!(await hasCode(a))) throw new Error("No hall was created. Tx " + rc.hash);
       const h = new ethers.Contract(a, HALL_ABI, provider); if ((await h.GAME()) !== "calm-the-machine" || !eq(await h.Gate(), M.gate) || !eq(await h.Host(), wallet)) throw new Error("Unexpected contract at " + a);
       S.hall = a; S.settings = { period: s.period, runs: s.runs, points: String(s.points), runTime: s.runTime }; return "Prize hall " + a + ". Tx " + rc.hash; } },
+  { id: "register", title: "Register the hall on your gate (once, for good)", gas: GAS.reg, run: async () => {
+      const G = new ethers.Contract(M.gate, GATE_ABI, signer); const now = await G.addon(HALL_KIND); let h = "It was registered already.";
+      if (now !== ethers.ZeroAddress && !eq(now, S.hall)) throw new Error("Your gate already has a prize hall: " + now + ". A gate takes one, for good.");
+      if (now === ethers.ZeroAddress) { const rc = await (await G.setAddon(HALL_KIND, S.hall)).wait(); h = "Tx " + rc.hash; }
+      if (!eq(await G.addon(HALL_KIND), S.hall)) throw new Error("The gate did not take it.");
+      return "The arcade and relay pages now find the hall through your gate. " + h; } },
   { id: "passes", title: "List the pass tokens", gas: GAS.list * 4n, run: async () => {
       const s = settings(); const h = new ethers.Contract(S.hall, HALL_ABI, signer); const out = [];
       for (const t of s.pass) { if (await h.isEntry(t.a)) { out.push(t.n + " (already listed)"); continue; } $("st-passes").textContent = "Listing " + t.n + ": waiting for your wallet..."; const rc = await (await h.listEntry(t.a, t.base)).wait(); out.push(t.n + " at " + ethers.formatUnits(t.base, 18) + " (tx " + rc.hash.slice(0, 12) + "...)"); }
@@ -194,7 +202,7 @@ function render() {
   if (all) {
     const rows = [["Prize hall", S.hall], ["Gate (your market)", M.gate], ["Host", wallet], ["Chain id", String(chainId)]];
     const tb = $("summary"); tb.textContent = ""; for (const [k, v] of rows) { const tr = tb.insertRow(); tr.insertCell().textContent = k; const c = document.createElement("code"); c.textContent = v; tr.insertCell().appendChild(c); }
-    $("plink").textContent = "calm.html?hall=" + S.hall; $("rlink").textContent = "relay.html?hall=" + S.hall;
+    $("plink").textContent = "calm.html?gate=" + M.gate; $("rlink").textContent = "relay.html?gate=" + M.gate;
   }
 }
 
@@ -216,6 +224,12 @@ $("connect").onclick = async () => {
     try { gasPrice = (await provider.getFeeData()).gasPrice || 0n; } catch (e) { gasPrice = 0n; }
     signer = s; key = "hall-setup:" + chainId + ":" + wallet.toLowerCase() + ":" + M.gate.toLowerCase(); S = JSON.parse(localStorage.getItem(key) || "{}");
     if (S.hall && !(await hasCode(S.hall))) { S = {}; save(); }   // saved progress belongs to another chain state
+    const reg = await G.addon(HALL_KIND);   // a hall already on the gate, maybe opened from another browser
+    if (reg !== ethers.ZeroAddress && !eq(S.hall || "", reg)) { const h = new ethers.Contract(reg, HALL_ABI, provider);
+      S = { hall: reg, register: true, msg_hall: "Already on your gate: prize hall " + reg + ".", msg_register: "Registered on your gate.", settings: { period: Number(await h.PeriodBlocks()), runs: Number(await h.RunsPerPass()), points: String(await h.RunPoints()), runTime: Number(await h.RunBlocks()) } };
+      $("period").value = S.settings.period; $("runs").value = S.settings.runs; $("points").value = ethers.formatUnits(S.settings.points, 18); $("runTime").value = S.settings.runTime; }
+    if (reg === ethers.ZeroAddress) delete S.register; else if (eq(S.hall || "", reg)) S.register = true;
+    save();
     pre.className = "st ok"; pre.textContent = "Market " + M.name + ", hosted by you. Balance " + Number(ethers.formatEther(await provider.getBalance(wallet))).toFixed(0) + " PLS." + (chainId === 31337n ? " REHEARSAL CHAIN - not mainnet." : "");
   } catch (e) { M = null; signer = null; pre.className = "st bad"; pre.textContent = short(e); }
   render();

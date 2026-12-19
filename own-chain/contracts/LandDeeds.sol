@@ -17,6 +17,7 @@ pragma solidity ^0.8.21;
 interface IGate {
     struct Duel { address a; address b; address token; uint256 stake; uint256 tradeA; uint256 tradeB; uint256 lockA; uint256 pay; address lauA; address lauB; uint8 state; address winner; }
     function duels(uint256 duelId) external view returns (Duel memory);
+    function Room() external view returns (address);
 }
 interface IWorld { function Code(int256 Latitude, int256 Longitude, address Cause) external; }
 interface IWar { function World() external view returns (address); }
@@ -50,6 +51,7 @@ contract LandDeeds {
 
     constructor(address gate, address world, address war, address gwat, address room) {
         require(IWar(war).World() == world && IGwat(gwat).War() == war, "WAR and GWAT are not wired to this World");
+        require(room != address(0) && IGate(gate).Room() == room, "land is claimed in the gate's own room");
         Gate = IGate(gate); World = IWorld(world); War = war; Gwat = gwat; Room = room;
     }
 

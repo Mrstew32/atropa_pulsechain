@@ -25,7 +25,7 @@
     <svg viewBox="0 0 48 48" aria-hidden="true"><path d="M24 3 L45 41 H3 Z" fill="#1b2925" stroke="#e9cf8c" stroke-width="2.4" stroke-linejoin="round"/><path d="M24 17 V29" stroke="#e9cf8c" stroke-width="3.4" stroke-linecap="round"/><circle cx="24" cy="35" r="2.2" fill="#e9cf8c"/></svg>
     <div>
     <h2>Before you start</h2>
-    <p>These are real transactions that cost PLS. The whole setup used about 7.0 million gas in rehearsal.</p>
+    <p>These are real transactions that cost PLS. The whole setup used about 7.9 million gas in rehearsal.</p>
     <p>The gate contract is new and unaudited. Keep stakes small until it has been reviewed.</p>
     <p>Never call <code>ha()</code> on your own market token from this wallet. It drops you from level 255 to level 1 for good.</p>
     </div>
@@ -39,8 +39,15 @@
     </div>
     <label for="relay">Relay wallet address (a second wallet of yours that posts results; it must never be a player)</label>
     <input id="relay" placeholder="0x...">
-    <label for="timeout">Refund window in blocks (players can take their stakes back if no result is posted in this time; 8640 is about a day)</label>
-    <input id="timeout" type="number" min="100" value="8640">
+    <label for="timeout">Refund window in blocks (each player can take their stake back if no result is posted in this time; 8640 is about a day; 100 to 100,000)</label>
+    <input id="timeout" type="number" min="100" max="100000" value="8640">
+    <p class="dim">These are fixed in the gate for good when it is made, so every player sees the same rules:</p>
+    <div class="row">
+      <div><label for="room">Room every duel is played in (QING address; the default is the Zurich room)</label><input id="room"></div>
+      <div><label for="window">Move window in blocks after a duel is accepted (360 is about an hour; at least 10, and 40 fewer than the refund window)</label><input id="window" type="number" min="10" value="360"></div>
+    </div>
+    <label for="stoken">Stake token (the default is AFFECTION, AFF)</label>
+    <input id="stoken">
     <div class="connect"><button id="connect">Connect wallet</button><span id="who"></span></div>
     <div id="pre" class="st"></div>
   </section>
@@ -65,7 +72,8 @@
 <script>
 "use strict";
 // Addresses already live on PulseChain mainnet (the dev's contracts).
-const LIVE = { PKMINTER: "0x9f4E1471e614747A9a56A33eb0338671ebA1dE2B", CHO: "0xB6be11F0A788014C1F68C92F8D6CcC1AbF78F2aB", XIAO: "0xB680F0cc810317933F234f67EB6A9E923407f05D" };
+const LIVE = { PKMINTER: "0x9f4E1471e614747A9a56A33eb0338671ebA1dE2B", CHO: "0xB6be11F0A788014C1F68C92F8D6CcC1AbF78F2aB", XIAO: "0xB680F0cc810317933F234f67EB6A9E923407f05D",
+  CHEON: "0x3d23084cA3F40465553797b5138CFC456E61FB5D", ZURICH: "0xb0Ba7D36B7F0505879179ecE7401F24eB653c6E1", AFFECTION: "0x24F0154C1dCe548AdF15da2098Fdd8B8A3B8151D" };
 // Compiled from this repo, unmodified: solidity/bin/zmachine.yul and solidity/dysnomia/domain/sky/CABSMarketMachine.sol.
 const ZMACHINE_BIN = "__ZM_BIN__";
 const CABS_ABI = __CABS_ABI__;
@@ -106,11 +114,18 @@ const STEPS = [
       const c = await new ethers.ContractFactory(CABS_ABI, CABS_BIN, signer).deploy(ethers.ZeroAddress, ethers.ZeroAddress, LIVE.XIAO); const rc = await c.deploymentTransaction().wait(); const a = await c.getAddress();
       if ((await c.Type()) !== "CABS_MARKET_MACHINE") throw new Error("Unexpected contract at " + a);
       S.cabs = a; return "Escrow " + a + ". Tx " + rc.hash; } },
-  { id: "gate", title: "Deploy the gate and tie it to your token and escrow", run: async () => {
-      const t = BigInt($("timeout").value || "0"); if (t < 100n) throw new Error("Refund window must be at least 100 blocks.");
-      const g = await new ethers.ContractFactory(GATE_ABI, GATE_BIN, signer).deploy(S.cabs, S.token, LIVE.CHO, S.zmachine, t); const rc = await g.deploymentTransaction().wait(); const a = await g.getAddress();
-      if ((await g.Mailbox()).toLowerCase() !== S.token.toLowerCase() || (await g.Cabs()).toLowerCase() !== S.cabs.toLowerCase()) throw new Error("Gate at " + a + " is not tied to your token and escrow.");
-      S.gate = a; S.timeout = t.toString(); return "Gate " + a + ", refund window " + t + " blocks. Tx " + rc.hash; } },
+  { id: "gate", title: "Deploy the gate: tie it to your token and escrow, and fix the room, the move window and the stake token", run: async () => {
+      const t = BigInt($("timeout").value || "0"), w = BigInt($("window").value || "0"), room = $("room").value.trim(), stoken = $("stoken").value.trim();
+      if (t < 100n || t > 100000n) throw new Error("The refund window must be 100 to 100,000 blocks.");
+      if (w < 10n || w + 40n > t) throw new Error("The move window must be at least 10 blocks and at least 40 fewer than the refund window.");
+      if (!ethers.isAddress(room) || !(await hasCode(room))) throw new Error("The room address is not a contract on this chain.");
+      if (!ethers.isAddress(stoken) || !(await hasCode(stoken))) throw new Error("The stake token address is not a contract on this chain.");
+      const f = new ethers.ContractFactory(GATE_ABI, GATE_BIN, signer), args = [S.cabs, S.token, LIVE.CHO, S.zmachine, LIVE.CHEON, t, ethers.getAddress(room), w, [ethers.getAddress(stoken)]];
+      await signer.estimateGas(await f.getDeployTransaction(...args));   // a refusal shows its reason here, before the wallet asks
+      const g = await f.deploy(...args); const rc = await g.deploymentTransaction().wait(); const a = await g.getAddress();
+      if ((await g.Mailbox()).toLowerCase() !== S.token.toLowerCase() || (await g.Cabs()).toLowerCase() !== S.cabs.toLowerCase() || (await g.Room()).toLowerCase() !== room.toLowerCase() || (await g.MoveWindow()) !== w) throw new Error("Gate at " + a + " does not read back what was asked.");
+      S.gate = a; S.timeout = t.toString(); S.room = ethers.getAddress(room); S.window = w.toString(); S.stoken = ethers.getAddress(stoken);
+      return "Gate " + a + ": refund window " + t + " blocks, room " + S.room + ", move window " + w + " blocks, stakes in " + S.stoken + ". Tx " + rc.hash; } },
   { id: "bound", title: "Point the escrow at the gate", run: async () => {
       const c = new ethers.Contract(S.cabs, CABS_ABI, signer); const rc = await (await c.setBoundAddresses(ethers.ZeroAddress, S.gate)).wait();
       if ((await c.zmachineAddress()).toLowerCase() !== S.gate.toLowerCase()) throw new Error("The escrow is not pointing at the gate.");
@@ -129,7 +144,8 @@ const STEPS = [
       if ((await c.zmachineAddress()).toLowerCase() !== S.gate.toLowerCase()) throw new Error("The escrow is not pointing at your gate. Do the step that points it there first.");
       const rc = await (await c.renounceOwnership(wallet)).wait();
       if (await c["owner(address)"](wallet)) throw new Error("This wallet still controls the escrow. Tx " + rc.hash);
-      S.lockEscrow = true; return "The escrow is tied to your gate for good: nobody can point it anywhere else. Tx " + rc.hash; } },
+      if (!(await new ethers.Contract(S.gate, GATE_ABI, provider).escrowTied())) throw new Error("The gate does not see the escrow as tied to it yet. Tx " + rc.hash);
+      S.lockEscrow = true; return "The escrow is tied to your gate for good: nobody can point it anywhere else. Players can stake from now on. Tx " + rc.hash; } },
 ];
 
 function drawHud() {   // the host's bar: crest, role and how much of the build is done
@@ -152,9 +168,9 @@ function render() {
   });
   drawHud();
   const all = STEPS.every(s => S[s.id]); $("done").hidden = !all;
-  if (all) { const rows = [["Market token", S.token], ["Escrow", S.cabs], ["Gate", S.gate], ["Z-Machine", S.zmachine], ["Relay wallet", S.relay], ["Refund window", S.timeout + " blocks"], ["Escrow control", "given up: tied to the gate for good"], ["Market creator", wallet], ["Chain id", String(chainId)]];
+  if (all) { const rows = [["Market token", S.token], ["Escrow", S.cabs], ["Gate", S.gate], ["Z-Machine", S.zmachine], ["Relay wallet", S.relay], ["Refund window", S.timeout + " blocks"], ["Room", S.room], ["Move window", S.window + " blocks"], ["Stake token", S.stoken], ["Escrow control", "given up: tied to the gate for good"], ["Market creator", wallet], ["Chain id", String(chainId)]];
     $("summary").innerHTML = rows.map(r => "<tr><td>" + r[0] + "</td><td><code>" + r[1] + "</code></td></tr>").join(""); }
-  if (S.name) $("name").value = S.name; if (S.symbol) $("symbol").value = S.symbol; if (S.relay) $("relay").value = S.relay; if (S.timeout) $("timeout").value = S.timeout;
+  if (S.name) $("name").value = S.name; if (S.symbol) $("symbol").value = S.symbol; if (S.relay) $("relay").value = S.relay; if (S.timeout) $("timeout").value = S.timeout; $("room").value = S.room || $("room").value || LIVE.ZURICH; if (S.window) $("window").value = S.window; $("stoken").value = S.stoken || $("stoken").value || LIVE.AFFECTION;
 }
 
 $("connect").onclick = async () => {
@@ -174,7 +190,7 @@ $("connect").onclick = async () => {
   render();
 };
 $("reset").onclick = () => { if (key && confirm("Forget the saved addresses for this wallet on this browser? Contracts already deployed stay on chain.")) { localStorage.removeItem(key); S = {}; render(); } };
-$("download").onclick = () => { const out = { chainId: String(chainId), marketCreator: wallet, marketToken: S.token, escrow: S.cabs, gate: S.gate, zmachine: S.zmachine, relay: S.relay, refundWindowBlocks: S.timeout, live: LIVE };
+$("download").onclick = () => { const out = { chainId: String(chainId), marketCreator: wallet, marketToken: S.token, escrow: S.cabs, gate: S.gate, zmachine: S.zmachine, relay: S.relay, refundWindowBlocks: S.timeout, room: S.room, moveWindowBlocks: S.window, stakeToken: S.stoken, live: LIVE };
   const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([JSON.stringify(out, null, 2)], { type: "application/json" })); a.download = "addresses.json"; a.click(); };
 render();
 </script>

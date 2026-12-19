@@ -50,7 +50,7 @@
   <section class="panel" id="setupCard">
     <div class="head"><h2>The hall</h2><button id="refresh" class="ghost" disabled>Refresh</button></div>
     <div class="row">
-      <div><label for="hallAddr">Prize hall address</label><input id="hallAddr" placeholder="0x..." autocomplete="off" spellcheck="false"></div>
+      <div><label for="hallAddr">Market's gate address (from the host's link). The prize hall is the one the market creator registered on the gate.</label><input id="hallAddr" placeholder="0x..." autocomplete="off" spellcheck="false"></div>
       <div><label for="rpc">Read-only RPC</label><input id="rpc" value="https://rpc.pulsechain.com" autocomplete="off" spellcheck="false"></div>
     </div>
     <div id="load" class="st"></div>
@@ -137,6 +137,11 @@ const amt = (v, dec) => { const s = ethers.formatUnits(v, dec || 18); const [a, 
 const say = (id, text, cls) => { const e = $(id); e.textContent = text; e.className = "st" + (cls ? " " + cls : ""); };
 const when = (blocks) => { const m = Math.max(0, Math.round(blocks * SECONDS_A_BLOCK / 60)); return m < 90 ? "about " + m + " min" : "about " + (m / 60).toFixed(1) + " h"; };
 const tokCache = {};
+// The markets this site hosts, if the host put a market.json next to the pages (the same file the duel pages read).
+async function siteGates() {
+  try { const r = await fetch("market.json", { cache: "no-store" }); if (!r.ok) return null; const j = await r.json(); const list = (j.gates || (j.gate ? [j.gate] : [])).filter(a => ethers.isAddress(a));
+    return list.length ? { chainId: BigInt(j.chainId || 369), gates: list } : null; } catch (e) { return null; }
+}
 // Fomalhaute, Eris and Fornax all have the symbol SHIO, so a token is shown by its name.
 async function tok(a) { if (!tokCache[a]) { const c = new ethers.Contract(a, ERC_ABI, rp); let sym = TOKEN_LABEL[String(a).toLowerCase()] || "?"; if (sym === "?") try { sym = String(await c.name()).slice(0, 24) || String(await c.symbol()).slice(0, 16); } catch (e) { try { sym = String(await c.symbol()).slice(0, 16); } catch (e2) {} } tokCache[a] = { sym, dec: Number(await c.decimals().catch(() => 18)) }; } return tokCache[a]; }
 const saveKey = (p, k) => "calmprize:" + hall.target.toLowerCase() + ":" + wallet.toLowerCase() + ":" + p + ":" + k;
@@ -144,7 +149,7 @@ const loadRun = (p, k) => { try { return JSON.parse(localStorage.getItem(saveKey
 const keepRun = (p, k, v) => { try { localStorage.setItem(saveKey(p, k), JSON.stringify(v)); } catch (e) {} };
 
 if (URL_RPC) $("rpc").value = URL_RPC;
-if (ethers.isAddress(Q.get("hall") || "")) $("hallAddr").value = Q.get("hall");
+if (ethers.isAddress(Q.get("gate") || "")) $("hallAddr").value = Q.get("gate"); else if (ethers.isAddress(Q.get("hall") || "")) $("hallAddr").value = Q.get("hall");   // a gate, or (older links) a hall
 for (const id of C.CONFIG.characterOrder || Object.keys(C.CONFIG.characters)) { const o = el("option", "", (C.CONFIG.characters[id] && C.CONFIG.characters[id].name) || id); o.value = id; $("char").appendChild(o); }
 
 async function send(stId, what, fn) {
@@ -165,10 +170,18 @@ $("connect").onclick = async () => {
     rp = new ethers.JsonRpcProvider(url, Number(chainId), { staticNetwork: true, batchMaxCount: 10, cacheTimeout: -1 });
     let rid; try { rid = BigInt(await rp.send("eth_chainId", [])); } catch (e) { throw new Error("The read-only RPC did not answer."); }
     if (rid !== chainId) throw new Error("The read-only RPC is on a different chain from your wallet.");
-    const ha = $("hallAddr").value.trim(); if (!ethers.isAddress(ha)) throw new Error("The prize hall address is missing or not an address.");
-    if ((await rp.getCode(ha)) === "0x") throw new Error("There is no contract at that hall address on this chain.");
+    // The hall is the one registered on the market's gate. A link may name the gate (or, older links, the hall itself: then its gate must have it registered).
+    const typed = $("hallAddr").value.trim(); if (!ethers.isAddress(typed)) throw new Error("The market's gate address is missing or not an address.");
+    if ((await rp.getCode(typed)) === "0x") throw new Error("There is no contract at that address on this chain.");
+    const GA = ["function DUEL_BASE() view returns (uint256)", "function addon(uint8) view returns (address)"]; let gate = typed, ha = "";
+    const isGate = await new ethers.Contract(typed, GA, rp).DUEL_BASE().then(() => true, () => false);
+    if (!isGate) { try { gate = await new ethers.Contract(typed, ["function Gate() view returns (address)"], rp).Gate(); } catch (e) { throw new Error("That address is neither a market's gate nor a prize hall."); } }
+    const site = await siteGates(); if (site && site.chainId === chainId && !site.gates.some(a => a.toLowerCase() === String(gate).toLowerCase())) throw new Error("This site hosts the market at " + site.gates.join(", ") + ". The link you opened is for another market, so this page will not use it.");
+    try { ha = await new ethers.Contract(gate, GA, rp).addon(4); } catch (e) { throw new Error("That market's gate is an older version: it does not register a prize hall."); }
+    if (ha === ethers.ZeroAddress) throw new Error("This market has no prize hall registered on its gate.");
+    if (!isGate && ha.toLowerCase() !== typed.toLowerCase()) throw new Error("That hall is not the one registered on its market's gate (" + ha + ").");
     hall = new ethers.Contract(ha, HALL_ABI, rp); hallW = hall.connect(signer);
-    let game = ""; try { game = await hall.GAME(); } catch (e) {} if (game !== V.GAME) throw new Error("That address is not a Calm the Machine prize hall.");
+    let game = ""; try { game = await hall.GAME(); } catch (e) {} if (game !== V.GAME) throw new Error("The market's prize hall is not a Calm the Machine hall.");
     H = { host: await hall.Host(), start: Number(await hall.Start()), periodBlocks: Number(await hall.PeriodBlocks()), claimPeriods: Number(await hall.ClaimPeriods()) };
     $("who").textContent = "Connected: " + wallet + (chainId === 31337n ? " (rehearsal chain)" : "");
     say("pre", "Connected.", "ok"); $("refresh").disabled = false;
@@ -187,7 +200,10 @@ async function load() {
     Object.assign(H, { head, cur, ends, runsPer, runPts, runBlocks, diff, has });
     // the bar: crest, day, time left, runs left, points
     const runRows = []; let left = 0;
-    for (let k = 1; k <= runsPer; k++) { const id = await hall.runIdOf(cur, wallet, k), r = await hall.runOf(id); runRows.push({ k, id, r }); if (has && Number(r.start) === 0) left++; }
+    for (let k = 1; k <= runsPer; k++) { const id = await hall.runIdOf(cur, wallet, k), r = await hall.runOf(id); runRows.push({ p: cur, k, id, r }); if (has && Number(r.start) === 0) left++; }
+    // a run started near the end of yesterday can still be played and handed in today, until its own time is up
+    if (cur >= 1) for (let k = 1; k <= 20; k++) { const id = await hall.runIdOf(cur - 1, wallet, k), r = await hall.runOf(id); if (Number(r.start) === 0) break;
+      if (r.moves === ethers.ZeroHash && head <= Number(r.due)) runRows.unshift({ p: cur - 1, k, id, r }); }
     const hud = $("hud"); hud.hidden = false; hud.replaceChildren();
     hud.appendChild(crest(wallet, 46));
     const mid = el("div"); mid.appendChild(el("div", "hudname", "Day " + cur)); mid.appendChild(el("div", "small", "This day ends in " + when(ends - head) + " (block " + ends + ")")); hud.appendChild(mid);
@@ -232,17 +248,18 @@ async function load() {
     $("runsWhy").textContent = "A pass gives " + runsPer + " run" + (runsPer === 1 ? "" : "s") + " a day, played on " + dname[0].toUpperCase() + dname.slice(1) + ". A won run handed in earns " + amt(runPts) + " points. Start a run only when you are ready to play it: it must be handed in within " + when(runBlocks) + ".";
     $("lock").textContent = !has ? "Buy today's pass to play" : left === 0 ? "Done for today: next runs in " + when(ends - head) : left + " run" + (left === 1 ? "" : "s") + " left today";
     const rs = $("runs"); rs.replaceChildren();
-    for (const { k, id, r } of runRows) {
-      const start = Number(r.start), due = Number(r.due), saved = loadRun(cur, k);
+    for (const { p, k, id, r } of runRows) {
+      const start = Number(r.start), due = Number(r.due), saved = loadRun(p, k), old = p !== cur, kid = old ? "y" + k : String(k);
       let cls = "", text = "", btns = [];
-      if (!has) { cls = "off"; text = "Needs today's pass."; }
+      if (old) { cls = "live"; text = "Yesterday's run, started" + (saved && saved.result ? " · " + saved.result : "") + ". Hand it in within " + when(due - head) + " (by block " + due + ")."; btns.push([saved && saved.moves && saved.moves.length ? "Go on playing" : "Play it", "fight", () => openGame(k, p), "b-play-" + kid]); }
+      else if (!has) { cls = "off"; text = "Needs today's pass."; }
       else if (start === 0) { text = "Not started. Its seed is drawn from the block your start lands in."; btns.push(["Start run " + k, "gold", () => startRun(k), "b-start-" + k]); }
       else if (r.counted) { cls = "done"; text = "Won and awarded: +" + amt(runPts) + " points."; }
       else if (r.moves !== ethers.ZeroHash) { cls = "done"; text = "Handed in. Waiting for the relay to replay it and award the points."; }
       else if (head > due) { cls = "off"; text = "Time ran out (it had to be handed in by block " + due + ")." + (saved && saved.result ? " Last seen: " + saved.result + "." : ""); }
       else { cls = "live"; text = "Started" + (saved && saved.result ? " · " + saved.result : saved && saved.moves && saved.moves.length ? " · " + saved.moves.length + " moves so far" : "") + ". Hand it in within " + when(due - head) + " (by block " + due + ")."; btns.push([saved && saved.moves && saved.moves.length ? "Go on playing" : "Play run " + k, "fight", () => openGame(k), "b-play-" + k]); }
-      const d = el("div", "run " + cls); d.id = "run-" + k; d.appendChild(el("div", "num", String(k)));
-      const t = el("div"); t.appendChild(el("b", "", "Run " + k)); t.appendChild(el("div", "small", text)); d.appendChild(t);
+      const d = el("div", "run " + cls); d.id = "run-" + kid; d.appendChild(el("div", "num", String(k)));
+      const t = el("div"); t.appendChild(el("b", "", (old ? "Day " + p + ", run " : "Run ") + k)); t.appendChild(el("div", "small", text)); d.appendChild(t);
       const a = el("div", "acts"); for (const [label, c, fn, bid] of btns) { const b = el("button", c, label); b.id = bid; b.onclick = fn; a.appendChild(b); } d.appendChild(a);
       rs.appendChild(d);
     }
@@ -250,7 +267,7 @@ async function load() {
 
     // prizes to claim
     const cl = $("claims"); cl.replaceChildren(); let any = false;
-    for (let p = cur - 2; p >= 0 && p >= cur - 2 - Math.min(H.claimPeriods, 14); p--) {
+    for (let p = cur - 2; p >= 0 && p >= cur - 2 - H.claimPeriods; p--) {   // every day still open for claims
       const mine = await hall.points(p, wallet); if (mine === 0n || await hall.claimed(p, wallet) || await hall.closed(p)) continue;
       any = true; const all = await hall.totalPoints(p); const parts = [];
       for (const t of prizes) { const a = (await hall.allocated(p, t)) * mine / all; if (a > 0n) { const info = await tok(t); parts.push(amt(a, info.dec) + " " + info.sym); } }
@@ -280,10 +297,10 @@ async function startRun(k) {
 async function claim(p) { if (acting) return; await send("st-claims", "Claim day " + p, () => hallW.claim(p)); busy = true; await load(); busy = false; }
 
 // ------------------------------------------------------------------ the game
-async function openGame(k) {
+async function openGame(k, period) {
   if (busy && !acting) { /* a refresh is running */ }
   closeGame(); say("gst", "Loading the game...");
-  const p = H.cur, id = await hall.runIdOf(p, wallet, k), r = await hall.runOf(id);
+  const p = period === undefined ? H.cur : period, id = await hall.runIdOf(p, wallet, k), r = await hall.runOf(id);
   if (Number(r.start) === 0) { say("st-runs", "Start the run first.", "bad"); return; }
   const blk = await rp.getBlock(Number(r.start)); const startHash = blk.hash;
   const seed = V.seedOf(id, startHash), difficulty = V.DIFFICULTIES[Number(r.difficulty)];
