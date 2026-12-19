@@ -62,6 +62,11 @@ the one above plus `&land=<LandDeeds address>`, and `&rent=<LandRent address>` i
 last step). Copy `land-setup.html` next to the other pages only if you want it online; it is for you, not for
 players.
 
+**Power-ups (optional).** Deploy PowerLog from the relay desk's "Power-ups" panel with your main wallet, then list
+the power tokens and their values there. The players' link gets `&power=<PowerLog address>`, and the desk needs the
+same address in its "Power-up contract" box, because it applies the boosts when it picks the winner. Copy
+`powerlog.js` (the bytecode the desk deploys, built by `build_powerlog.js`) next to `relay.html`.
+
 **The daily arcade (optional).** To run a daily prize hall with Calm the Machine, open `hall-setup.html` with
 your main wallet and send its five steps: it opens the hall for your gate, lists the pass tokens, sets the day's
 prize, sends some days of prize stock, and sets the price step and difficulty. Then put the arcade online with the
@@ -203,6 +208,11 @@ gate address from `addresses.json`, and connect. What you can do depends on the 
   square for a token (from the next day), send tokens in, or take back stock not set aside for today (more than
   that is refused before anything is sent). Open the desk with `&rent=<LandRent address>` or paste the address in
   the panel. See "Land rent" in `../world-fixes/README.md`.
+- **Power-ups** (the market creator deploys; the host lists tokens and sets the rules; any wallet can read) - deploy
+  PowerLog for this market (cap, cooldown, reveal window), list a token as "% a token" or "% for 1% of its supply",
+  and change the settings. A reveal window that does not fit before refunds open is refused. With the PowerLog in
+  the "Power-up contract" box, each battle shows both players' power-ups and waits while a seal can still be opened;
+  the result it posts names the PowerLog and both boosts. See "Power-ups" in `../world-fixes/README.md`.
 
 Every action is a transaction you confirm in your wallet. The page never handles a private key.
 
@@ -325,6 +335,10 @@ player sees the same moves and scores you do.
   the day ends. The holder gets "Collect today's rent" (the page names their newest land win on the square);
   anyone else is told why not: not the holder, already collected today, or the land win is too old. Tested in
   `../world-fixes/test_land_rent_pages.js`.
+- **Power-ups** (only with `&power=` in the link) - a card lists each power token's value and what you hold, have
+  cooling down and have free. On each duel: your opponent's free power, a picker to seal a token and an amount (or
+  no power-up) before you move, and "Open my seal" once both have moved. Moving without a seal seals your choice
+  first. The choice and its salt stay in this browser. Tested in `../world-fixes/test_power_pages.js`.
 
 ## What was tested
 

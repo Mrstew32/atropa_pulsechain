@@ -149,6 +149,12 @@ tokens they stock and choose (Fomalhaute, Fornax, Eris, Tethys, the room's token
 play page, for a set number of days after each land duel they win on the square, so a holder who refuses every
 challenge stops earning. Every part is tested on local mainnet copies; see `world-fixes/README.md`.
 
+Power-ups (`contracts/PowerLog.sol`, ours, not audited, optional) let either player seal a boost before moving: a
+listed token and an amount, opened after both moves. It counts if their own wallet and LAU hold that much and they
+have not used it within the cooldown, and their Charge is multiplied by one plus the boost. No tokens are deposited,
+spent or sold: PowerLog only logs what was used. The host lists the tokens and their values and sets a cap, a
+cooldown and a reveal window. See "Power-ups" in `world-fixes/README.md`.
+
 ## Duel safety: the escrow's own doors (`duel-safety/`)
 
 The escrow is Maria's code and two of its functions are open to anyone: `evaluateAndSettle` and, once a stake's

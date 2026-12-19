@@ -275,6 +275,87 @@ as before.
 | The holder collects (opening the day too, if nobody has) | ~329,000 to 578,000 | ~225 to 396 |
 | Take back free stock, per token | ~54,500 | ~37 |
 
+## Power-ups (PowerLog, ours)
+
+Either player can add a power-up to a duel: a boost to their Charge that the other player only sees once both have
+moved. A player's power is what their own wallet and LAU hold of the tokens the host lists. Nothing is deposited,
+spent or sold: the tokens never leave the player, and the host sells nothing. A small player who holds a few power
+tokens can catch a bigger one off guard, and a player who used theirs recently has less to use until it cools down.
+[`../contracts/PowerLog.sol`](../contracts/PowerLog.sol) is new and ours. It changes none of Maria's contracts, nor
+DuelGate, LandDeeds or LandRent. It holds no tokens and it is not audited.
+
+- **One per market.** Only the market creator can deploy it (it checks the gate's market token). The host lists up
+  to 8 power tokens, each with a value: the boost one whole token gives. The relay desk takes it as "% a token" or as
+  "% for 1% of the token's supply", so 1% of any token's supply can be made worth the same boost. The host also sets
+  the most one power-up adds in a duel (the cap, at most +50%), the cooldown and the reveal window.
+- **Seal before the move.** A player seals a choice: one token and an amount, or no power-up. Only a hash goes on
+  chain (of the duel, the player, the token, the amount and a random salt), so nobody can tell what was chosen. The
+  play page seals for every duel, even "no power-up" (if a player moves without sealing, the page seals their choice
+  first), so sending a seal gives nothing away. The choice and its salt stay in that browser.
+- **Open after the moves.** Once both players have moved, each opens their seal. PowerLog checks the choice against
+  the hash and counts it if that much of the token is free: what the wallet and LAU hold, less what this player used
+  in the last Cooldown blocks. If it is, the use is logged and the boost recorded (the amount times the value, at
+  most the cap). If not, it counts for nothing. Either way nothing moves.
+- **The cooldown.** A used amount counts as used for Cooldown blocks (the desk suggests 1,440, about 4 hours). Use 10
+  of your 31 Fornax and only 21 are free for the next 4 hours. Each player's card shows what is free and when the
+  rest comes back, for themselves and for their opponent.
+- **The relay's rule** (in `duel-common.js`, used by both the desk and the play page): each Charge is multiplied by
+  one plus the boost. A seal counts only if it was sent in a block before the player's move, opened within
+  RevealBlocks after the move deadline, counted by PowerLog, and if that much was also free in the block it was
+  sealed (so tokens borrowed just for the opening do not count). While a seal can still be opened the desk waits.
+  A forfeit (one player never moves) ignores the seals. The posted result names the PowerLog and both boosts.
+- **Known gaps, for later.** A player can move tokens to a second wallet to escape the cooldown, since the cooldown
+  is per wallet. A player can borrow tokens before sealing (the check is at the seal block, not before it). The host
+  can change a token's value while a duel runs; the boost is fixed when the seal is opened. The player who moves
+  second still sees the first player's Charge, but not their power-up.
+
+On the pages:
+
+- **Relay desk:** a "Power-up contract" box under the gate (the desk refuses to connect if it is not this market's
+  PowerLog), the power-up rule in its rules list, a line per player on each battle ("sealed, not opened yet", "10
+  Fornax, +5%", "sealed but never opened"...), an "Opening seals" stage while it waits, and a "Power-ups" panel: the
+  market creator deploys PowerLog from it and the players' link gets `&power=`; the host lists tokens and their
+  values and changes the settings (a reveal window that does not fit before refunds open is refused). Other wallets
+  can only read it.
+- **Play page:** with `&power=` in the link, a "Power-ups" card lists each token's value and what you hold, have
+  cooling down and have free. On each duel: your opponent's free power, a picker (token and amount, or no power-up)
+  with "Seal my choice", then after both moves "Open my seal". The page refuses a choice larger than what is free.
+
+[`rehearse_power.js`](rehearse_power.js) runs on the local copy after the land rehearsal (cooldown 300 blocks,
+reveal window 30): both players boosted; a seal larger than what is free; a player who borrows Fornax just for the
+opening (dropped); a seal never opened; a seal sent after the move; a seal opened too late; the cooldown running
+out. Nothing moves: every player holds what they held before and PowerLog holds nothing. Output:
+[`rehearse_power.out.txt`](rehearse_power.out.txt), 16 checks passed, 9 of 9 wrong moves refused.
+
+[`test_power_pages.js`](test_power_pages.js) then drives the pages in a headless browser: the host's panel (reads,
+lists Eris as "+10% for 1% of its supply", refuses a reveal window that does not fit, raises the cap), a relay wallet
+that can only read, a wrong PowerLog address refused; a full duel where Ann seals 10 Fornax, Ben's page seals 5
+Tethys as he moves, neither page offers to open before both moved, the desk waits for both seals and posts the
+winner by Charge times (1 + boost), checked against Charge read from the chain; a second duel with a choice larger
+than what is free refused (for Cat, and for Ann while 10 of hers cool down), a browser without the choice, and a
+seal never opened; the cooldown ending; and the market creator deploying a new PowerLog from the desk while a
+player cannot. Output: [`test_power_pages.out.txt`](test_power_pages.out.txt), 38 passed, 0 failed. Screenshots:
+[`power_desk_relay.png`](power_desk_relay.png), [`power_duel_play.png`](power_duel_play.png),
+[`power_card_play.png`](power_card_play.png).
+
+```bash
+node own-chain/world-fixes/rehearse_power.js /tmp/land.json GATE_POWER.json /tmp/power.json
+node own-chain/world-fixes/test_power_pages.js /tmp/power.json GATE_POWER.json
+node own-chain/mainnet-setup/build_powerlog.js GATE_POWER.json   # writes mainnet-setup/powerlog.js for the desk
+```
+
+`GATE_POWER.json` is solc's `--combined-json bin,abi` output for `DuelGate.sol`, `LandDeeds.sol`, `LandRent.sol` and
+`PowerLog.sol` (solc 0.8.21, optimizer 200 runs, shanghai). The other three come out byte for byte the same as before.
+
+| Step (power-ups) | Gas | PLS |
+|---|---:|---:|
+| Deploy PowerLog (host) | 1,560,228 | ~1,067 |
+| List a power token (host) | ~98,000 to 115,000 | ~67 to 79 |
+| Seal a choice (player) | ~96,200 | ~66 |
+| Open a counted power-up (player) | ~173,000 to 175,000 | ~118 to 120 |
+| Open a power-up that does not count | ~133,000 | ~91 |
+| Open "no power-up" (optional; it lets the relay post without waiting for the reveal window) | ~68,200 | ~47 |
+
 ## Files
 
 - `dysnomia/domain/...`: our five files, at the same paths as hers, so her import lines stay unchanged
@@ -289,3 +370,6 @@ as before.
 - `rehearse_land_rent.js`, `rehearse_land_rent.out.txt`: land rent on the local copy
 - `test_land_rent_pages.js`, `test_land_rent_pages.out.txt`, `rent_desk_relay.png`, `rent_collect_play.png`,
   `rent_setup_page.png`: land rent on the desk, the play page and the setup page, in a browser
+- `rehearse_power.js`, `rehearse_power.out.txt`: power-ups on the local copy
+- `test_power_pages.js`, `test_power_pages.out.txt`, `power_desk_relay.png`, `power_duel_play.png`,
+  `power_card_play.png`: power-ups on the desk and the play page, in a browser

@@ -29,6 +29,8 @@
       <div><label for="room">Room the players move in (QING address; the default is the Zurich room)</label><input id="room"></div>
       <div><label for="window">Move window in blocks after a duel is accepted (360 is about an hour)</label><input id="window" type="number" min="10" value="360"></div>
     </div>
+    <label for="power">Power-up contract (PowerLog), if this market has power-ups. The desk then applies them when it picks the winner. Leave empty if it has none.</label>
+    <input id="power" placeholder="0x..." autocomplete="off" spellcheck="false">
     <label for="rpc">Read-only RPC used to read results (it must keep old state)</label>
     <input id="rpc">
     <div class="connect"><button id="connect">Connect wallet</button><span id="who"></span></div>
@@ -45,6 +47,7 @@
         <li>The higher Charge wins. If only one player moves before the deadline, that player wins. A tie, or no moves, means no result is posted and the stakes go back after the refund window.</li>
         <li>Each score is read by replaying the move at the block before it landed and checking the replay against what the chain stored. A move that fails that check is never posted.</li>
         <li>The second player to move can see the first player's score before moving. Keep stakes small until you have settled a rule for that.</li>
+        <li id="powerRule" hidden>Power-ups are on: each Charge is multiplied by one plus the player's power-up. A seal counts only if it was sent before the player's move, opened within the reveal window after the move deadline, and that amount of the token was free in the player's wallet and LAU both when sealed and when opened. While a seal can still be opened, the desk waits.</li>
       </ul>
     </div>
   </section>
@@ -103,10 +106,30 @@
     <div class="acts"><button id="b-rent-set" class="gold" disabled>Set the daily rent per square</button><button id="b-rent-stock" disabled>Send this much in</button><button id="b-rent-back" class="ghost" disabled>Take this much back</button></div>
     <div id="st-rent" class="st"></div>
   </section>
+  <section class="panel" id="powerDesk">
+    <div class="head"><h2>Power-ups</h2><button id="power-load" class="ghost" disabled>Check the power-ups</button></div>
+    <p class="dim">PowerLog (ours) lets either player add a power-up to a duel. Before moving, a player seals a choice: one of the tokens listed here and an amount. After the moves they open it. If their own wallet and LAU hold that much, and they have not used it within the cooldown, their Charge gets the boost: the amount times the token's value, up to the cap. Nothing is deposited or spent and you sell nothing: the contract only logs what was used, and that amount counts as used until the cooldown ends. The rules are the same for both players and anyone can read them here.</p>
+    <div id="powerSum" class="st"></div>
+    <div id="powerSet" hidden>
+      <div class="row3"><div><label for="pwTok">Token</label><select id="pwTok"><option value="Fornax">Fornax</option><option value="Tethys">Tethys</option><option value="Fomalhaute">Fomalhaute</option><option value="Eris">Eris</option><option value="Phobos">Phobos (the Zurich room token)</option><option value="Other">Another token (address below)</option></select></div>
+        <div><label for="pwVal">Boost</label><input id="pwVal" type="number" min="0" step="any" value="0.5"></div>
+        <div><label for="pwUnit">For</label><select id="pwUnit"><option value="token">each whole token</option><option value="supply">1% of the token's supply</option></select></div></div>
+      <label for="pwOther">Other token's address</label><input id="pwOther" placeholder="only for Another token" autocomplete="off" spellcheck="false">
+      <div class="acts"><button id="b-pw-token" class="gold" disabled>Set this token's value</button></div>
+    </div>
+    <div class="row3">
+      <div><label for="pwCap">Most one power-up adds, in %</label><input id="pwCap" type="number" min="0" max="50" step="any" value="10"></div>
+      <div><label for="pwCool">Cooldown in blocks (1,440 is about 4 hours)</label><input id="pwCool" type="number" min="0" value="1440"></div>
+      <div><label for="pwReveal">Reveal window in blocks after the move deadline</label><input id="pwReveal" type="number" min="1" value="60"></div>
+    </div>
+    <div class="acts"><button id="b-pw-deploy" class="gold" disabled>Deploy a power-up contract for this market</button><button id="b-pw-settings" disabled>Change the settings</button></div>
+    <div id="st-power" class="st"></div>
+  </section>
 </main>
 
 <script src="ethers.umd.min.js"></script>
 <script src="duel-common.js"></script>
+<script src="powerlog.js"></script>
 <script src="arena.js"></script>
 <script src="../calm-arena/engine/core.js"></script>
 <script src="../calm-arena/verify_run.js"></script>
@@ -133,7 +156,8 @@ async function view(id, head, H, proms) {
   if (v.state === 0) return null;
   v.tok = await tokenInfo(v.token); v.potPay = v.stake * 18n / 10n; v.cut = v.stake * 2n - v.potPay; v.refundFrom = v.lockA + G.timeout;
   if (v.state <= 3 && head >= v.refundFrom) { try { await gateR.refund.staticCall(BigInt(id)); v.canRefund = true; } catch (e) { v.canRefund = false; } }
-  if (v.state === 2) { v.promise = proms.find(p => !p.used && !p.taken && p.value === v.potPay) || null; if (v.promise) v.promise.taken = true; v.tooLate = head + G.window + 30 > v.refundFrom; }
+  if (v.state === 2) { v.tooLate = head + G.window + (PW ? PW.reveal : 0) + 30 > v.refundFrom;   // a duel too late to accept does not hold up a promise another duel could use
+    v.promise = v.tooLate ? null : proms.find(p => !p.used && !p.taken && p.value === v.potPay) || null; if (v.promise) v.promise.taken = true; }
   if (v.state === 3) {
     const rule = store.acc[id] || {}; if (!rule.block) { const lg = await findLog("DuelOpened", id, v.lockA, Math.min(head, v.refundFrom)); if (!lg) throw new Error("accept event not found for duel " + v.n); rule.block = lg.blockNumber; }
     if (!rule.window) { rule.window = G.window; rule.room = G.room; rule.guessed = true; } store.acc[id] = rule;
@@ -149,6 +173,7 @@ async function load() {
   try {
     const head = await rp.getBlockNumber(); const H = Math.max(0, head - conf());
     await scanDuels(store, head); store.acc = store.acc || {}; store.fin = store.fin || {}; store.cut = store.cut || {};
+    if (PW) PW = await openPower(PW.addr);   // a power-up contract that cannot be read stops the whole refresh: no duel is decided without it
     const proms = await readPromises(); const views = [];
     for (const id of store.ids) { let v; try { v = await view(id, head, H, proms); } catch (e) { v = { id, n: label(id), error: short(e) }; } if (v) views.push(v); }   // one unreadable duel must not hide the others
     save(); render(views.reverse(), proms, head);
@@ -167,8 +192,9 @@ const settle = async () => { while (busy) await new Promise(r => setTimeout(r, 1
 const paint = (id) => { const s = $("st-" + label(id)); if (s && note[id]) { s.className = note[id].cls; s.textContent = note[id].text; } };
 function resultFor(v) {
   const W = v.decision.winner, mW = W === "A" ? v.moveA : v.moveB, mL = W === "A" ? v.moveB : v.moveA;
-  return { winnerLau: W === "A" ? v.lauA : v.lauB, json: JSON.stringify({ game: "world-duel", market: G.symbol, duel: v.n, room: v.room, rule: "first-su/" + v.window, player: W === "A" ? v.a : v.b, lau: W === "A" ? v.lauA : v.lauB, outcome: v.decision.kind,
-    score: [mW.score.charge.toString(), mL ? mL.score.charge.toString() : null], su: [mW.hash, mL ? mL.hash : null], pay: { token: v.tok.symbol, amount: amt(v.pay, v.tok.decimals) } }) };
+  const pW = W === "A" ? v.powA : v.powB, pL = W === "A" ? v.powB : v.powA, power = PW && v.decision.kind === "win" ? { log: PW.addr, boost: [String(pW.bps), String(pL.bps)] } : undefined;
+  return { winnerLau: W === "A" ? v.lauA : v.lauB, json: JSON.stringify({ game: "world-duel", market: G.symbol, duel: v.n, room: v.room, rule: "first-su/" + v.window + (PW ? "+power/" + PW.reveal : ""), player: W === "A" ? v.a : v.b, lau: W === "A" ? v.lauA : v.lauB, outcome: v.decision.kind,
+    score: [mW.score.charge.toString(), mL ? mL.score.charge.toString() : null], power, su: [mW.hash, mL ? mL.hash : null], pay: { token: v.tok.symbol, amount: amt(v.pay, v.tok.decimals) } }) };
 }
 const doPromise = (v) => act(v, "Promise", async () => { const rc = await (await new ethers.Contract(G.token, TT_ABI, signer).ho(G.gate, v.potPay)).wait(); return "Promise declared: " + amt(v.potPay, v.tok.decimals) + " " + v.tok.symbol + " to the winner. Tx " + rc.hash; });
 const doAccept = (v) => act(v, "Accept", async () => { await gateW.open.staticCall(BigInt(v.id), v.promise.idx); const rc = await (await gateW.open(BigInt(v.id), v.promise.idx)).wait(); store.acc[v.id] = { block: rc.blockNumber, window: G.window, room: G.room }; save(); return "Accepted at block " + rc.blockNumber + ". Tell both players to move before block " + (rc.blockNumber + G.window) + ". Tx " + rc.hash; });
@@ -183,7 +209,7 @@ function deskStage(v) {   // the banner on each battle, from the desk's side
   if (v.state <= 3 && v.canRefund) return ["Refund open", "berry"];
   if (v.state === 1) return ["Waiting for stakes", "dimmed"];
   if (v.state === 2) return v.tooLate ? ["Let it lapse", "berry"] : v.promise ? ["Ready to accept", G.canRelay ? "gold" : ""] : ["Needs a promise", G.isCreator ? "gold" : "berry"];
-  if (v.state === 3) { const k = v.decision.kind; return k === "waiting" ? ["Players moving", ""] : k === "win" || k === "forfeit" ? ["Ready to post", "gold"] : ["No result", "berry"]; }
+  if (v.state === 3) { const k = v.decision.kind; return k === "waiting" ? ["Players moving", ""] : k === "revealing" ? ["Opening seals", ""] : k === "win" || k === "forfeit" ? ["Ready to post", "gold"] : ["No result", "berry"]; }
   if (v.state === 4) return cutDue(v) ? ["Send the cut", "gold"] : ["Paid", "jade"];
   return ["Refunded", "dimmed"];
 }
@@ -229,7 +255,7 @@ function render(views, proms, head) {
     const acts = el("div", "acts"); const btn = (id, text, on, fn, cls) => { const b = el("button", cls || "", text); b.id = id + "-" + v.n; b.disabled = !on || acting; b.onclick = fn; acts.appendChild(b); };
     if (v.state === 1) D.appendChild(el("div", "line", "Waiting for player B to match the stake."));
     if (v.state === 2) {
-      if (v.tooLate) D.appendChild(el("div", "line bad", "Too close to the refund time to fit the move window. Do not accept this one; the stakes can be refunded from block " + v.refundFrom + "."));
+      if (v.tooLate) D.appendChild(el("div", "line bad", "Too close to the refund time to fit the move window" + (PW ? " and the reveal window" : "") + ". Do not accept this one; the stakes can be refunded from block " + v.refundFrom + "."));
       else if (v.promise) D.appendChild(el("div", "line", "A matching promise is ready (number " + v.promise.idx + "). The relay can accept."));
       else D.appendChild(el("div", "line", "No unused promise of " + f(v.potPay) + " yet. The market creator has to declare one before the relay can accept."));
       if (G.isCreator && !v.promise && !v.tooLate) btn("promise", "Declare the promise: " + f(v.potPay) + " to the winner", true, () => doPromise(v), "gold");
@@ -238,10 +264,13 @@ function render(views, proms, head) {
     if (v.state === 3) {
       D.appendChild(el("div", "line", "Accepted in block " + v.acceptBlock + ". Move deadline: block " + v.deadline + (v.left > 0 ? " (" + v.left + " blocks left, " + mins(v.left) + ")." : " (passed).") + (v.guessed ? " The window and room were not recorded on this browser, so the current settings above are used." : "")));
       D.appendChild(el("div", "line", moveLine("Player A", v.a, v.moveA))); D.appendChild(el("div", "line", moveLine("Player B", v.b, v.moveB)));
+      if (PW) for (const [side, pw, mv] of [["A", v.powA, v.moveA], ["B", v.powB, v.moveB]]) { const ln = el("div", "line" + (pw.bps > 0n ? " ok" : pw.wait ? " dim" : ""), "Player " + side + " power-up: " + pw.why + "." + (pw.bps > 0n && mv && mv.score.charge !== undefined ? " Charge counts as " + chgS(mv.score.charge * (10000n + pw.bps) / 10000n) + "." : ""));
+        ln.id = "pw" + side + "-" + v.n; ln.dataset.bps = String(pw.bps); D.appendChild(ln); }
       const k = v.decision.kind, wn = v.decision.winner === "A" ? "Player A" : "Player B";
-      const text = k === "win" ? wn + " wins on the higher Charge." : k === "forfeit" ? wn + " wins: the other player did not move before the deadline." : k === "tie" ? "Tie. No result will be posted." : k === "none" ? "Nobody moved. No result will be posted." : k === "unconfirmed" ? "A move could not be confirmed, so no result will be posted from this desk." : "Waiting for moves.";
-      D.appendChild(el("div", "line " + (k === "win" || k === "forfeit" ? "ok" : k === "waiting" ? "dim" : "bad"), text));
-      if (k !== "win" && k !== "forfeit" && k !== "waiting") D.appendChild(el("div", "line dim", "The stakes can be refunded from about block " + v.refundFrom + "."));
+      const turned = v.decision.turned ? " The power-ups decided it: on Charge alone " + (v.decision.raw ? "Player " + v.decision.raw + " was ahead." : "it was a tie.") : "";
+      const text = k === "win" ? wn + " wins on the higher Charge" + (PW ? " after the power-ups" : "") + "." + turned : k === "revealing" ? "Both players moved. Waiting for the sealed power-ups to be opened (until block " + (v.deadline + PW.reveal) + " at the latest)." : k === "forfeit" ? wn + " wins: the other player did not move before the deadline." : k === "tie" ? "Tie. No result will be posted." : k === "none" ? "Nobody moved. No result will be posted." : k === "unconfirmed" ? "A move could not be confirmed, so no result will be posted from this desk." : "Waiting for moves.";
+      D.appendChild(el("div", "line " + (k === "win" || k === "forfeit" ? "ok" : k === "waiting" || k === "revealing" ? "dim" : "bad"), text));
+      if (k !== "win" && k !== "forfeit" && k !== "waiting" && k !== "revealing") D.appendChild(el("div", "line dim", "The stakes can be refunded from about block " + v.refundFrom + "."));
       if (k === "win" || k === "forfeit") { const pre = el("div", "line dim", "Will be posted: "); pre.appendChild(el("code", "", resultFor(v).json)); D.appendChild(pre);
         if (head + 60 > v.refundFrom) D.appendChild(el("div", "line bad", "Refunds open at about block " + v.refundFrom + ". Post before then."));
         if (G.canRelay) btn("post", "Post the result and pay " + f(v.pay), true, () => doPost(v), "fight"); }
@@ -264,22 +293,24 @@ function render(views, proms, head) {
 
 // ---- connecting --------------------------------------------------------------------------------------------------
 $("connect").onclick = async () => {
-  const pre = $("pre"); pre.className = "st dim"; pre.textContent = "Connecting..."; G = null; signer = null; $("refresh").disabled = true;
+  const pre = $("pre"); pre.className = "st dim"; pre.textContent = "Connecting..."; G = null; signer = null; PW = null; $("refresh").disabled = true;
   for (const o of [tokCache, moveCache, finalView, note]) for (const k of Object.keys(o)) delete o[k];
   $("plinkBox").hidden = true; $("hud").hidden = true;
   try {
     const m = await openMarket($("gate").value.trim(), $("room").value.trim(), Number($("window").value), $("rpc").value.trim());
     $("who").textContent = wallet + " on chain " + chainId; G = m.g; signer = m.s; gateR = m.gateR; tokenR = m.tokenR; gateW = new ethers.Contract(G.gate, GATE_ABI, signer); const url = $("rpc").value.trim();
     store = JSON.parse(localStorage.getItem(skey()) || "{}"); store.ids = store.ids || []; store.acc = store.acc || {}; store.fin = store.fin || {}; store.cut = store.cut || {};
-    localStorage.setItem("relay-desk:last", JSON.stringify({ gate: G.gate, room: G.room, window: G.window, rpc: REHEARSAL ? "" : url }));
+    PW = null; const pt = $("power").value.trim(); if (pt) { try { PW = await openPower(pt); } catch (e) { throw new Error("Power-ups: " + short(e) + " Fix the power-up address, or empty it if this market has none."); } } $("powerRule").hidden = !PW;
+    localStorage.setItem("relay-desk:last", JSON.stringify({ gate: G.gate, room: G.room, window: G.window, rpc: REHEARSAL ? "" : url, power: PW ? PW.addr : "" }));
     const role = G.isCreator ? "You are the market creator (level " + G.level + "). You declare promises here. This wallet can also post results, but that is the relay wallet's job." : G.canRelay ? "You are an approved relay (level " + G.level + ")." : "This wallet has level " + G.level + " on this market, so it can only watch. Connect the relay wallet or the market creator wallet to act.";
     pre.className = "st " + (G.isCreator || G.canRelay ? "ok" : "bad"); pre.textContent = "Market " + G.name + " (" + G.symbol + "). " + role + " Refund window " + G.timeout + " blocks." + (chainId === 31337n ? " REHEARSAL CHAIN - not mainnet." : "");
-    const link = "play.html?gate=" + G.gate + (eq(G.room, LIVE.ZURICH) ? "" : "&room=" + G.room) + (G.window === 360 ? "" : "&window=" + G.window);
-    $("plink").textContent = link; $("plinkBox").hidden = false;
-    $("refresh").disabled = false; await load();
+    showLink();
+    $("refresh").disabled = false; await load(); powerCheck();
   } catch (e) { G = null; if (wallet) $("who").textContent = wallet + " on chain " + chainId; pre.className = "st bad"; pre.textContent = short(e); }
 };
 $("refresh").onclick = () => load();
+function showLink() { const link = "play.html?gate=" + G.gate + (eq(G.room, LIVE.ZURICH) ? "" : "&room=" + G.room) + (G.window === 360 ? "" : "&window=" + G.window) + (PW ? "&power=" + PW.addr : "");
+  $("plink").textContent = link; $("plinkBox").hidden = false; }
 $("declare").onclick = async () => {
   const st = $("st-declare"); if (!G || !G.isCreator || acting) return; acting = true; $("declare").disabled = true; st.className = "st dim";
   try {
@@ -298,7 +329,7 @@ $("declare").onclick = async () => {
 (() => {
   let last = {}; try { last = JSON.parse(localStorage.getItem("relay-desk:last") || "{}"); } catch (e) {}
   let gate = last.gate || ""; if (!gate) for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (k.startsWith("market-setup:")) { try { const s = JSON.parse(localStorage.getItem(k)); if (s.gate && s.gateLevel) gate = s.gate; } catch (e) {} } }
-  $("gate").value = gate; $("room").value = last.room || LIVE.ZURICH; $("window").value = last.window || 360; $("ptoken").value = LIVE.AFFECTION;
+  $("gate").value = gate; const pq = Q.get("power"); $("power").value = pq && ethers.isAddress(pq) ? pq : eq(gate || "x", last.gate || "y") ? last.power || "" : ""; $("room").value = last.room || LIVE.ZURICH; $("window").value = last.window || 360; $("ptoken").value = LIVE.AFFECTION;
   $("rpc").value = URL_RPC || last.rpc || DEFAULT_RPC;
   if (window.ethereum && window.ethereum.on) { window.ethereum.on("accountsChanged", () => location.reload()); window.ethereum.on("chainChanged", () => location.reload()); }
   setInterval(() => { if (G && !acting && document.visibilityState === "visible") load(); }, 30000);
@@ -494,6 +525,60 @@ async function rentAct(what) {
   rentBusy = false; await rentCheck();
 }
 $("rent-load").onclick = rentCheck; $("b-rent-set").onclick = () => rentAct("set"); $("b-rent-stock").onclick = () => rentAct("stock"); $("b-rent-back").onclick = () => rentAct("back");
+// ---- power-ups (PowerLog, ours): the host lists tokens and their values; the desk applies the boosts when it decides -----------
+let powerBusy = false;
+setInterval(() => { const host = !!(G && PW && eq(PW.host, wallet)); $("power-load").disabled = !G || powerBusy; $("powerSet").hidden = !host; $("b-pw-token").disabled = !host || powerBusy; $("b-pw-settings").disabled = !host || powerBusy;
+  $("b-pw-deploy").disabled = !G || powerBusy || !!PW || !G.isCreator || typeof POWERLOG_BIN === "undefined"; }, 500);
+const supplyOf = (t) => new ethers.Contract(t, ["function totalSupply() view returns (uint256)"], rp).totalSupply().catch(() => 0n);
+const round = (a, dec) => Number(ethers.formatUnits(a, dec)).toLocaleString("en-US", { maximumFractionDigits: 2 });
+function pwPick() { const k = $("pwTok").value; if (k === "Other") { const a = $("pwOther").value.trim(); if (!ethers.isAddress(a)) throw new Error("Enter the other token's address."); return ethers.getAddress(a); } return KNOWN_TOKENS[k]; }
+async function powerCheck() {
+  if (!G || powerBusy) return; powerBusy = true; const sum = $("powerSum"); sum.className = "st dim"; sum.textContent = "Reading the power-ups...";
+  try {
+    if (!PW) sum.textContent = G.isCreator ? "This market has no power-up contract yet. Choose the settings below and deploy one; the desk then adds it to the players' link." : "No power-up contract is entered above. Only the market creator can deploy one.";
+    else { PW = await openPower(PW.addr); const x = PW; sum.className = "st"; sum.textContent = "";
+      sum.appendChild(el("div", "", "PowerLog at " + x.addr + ". " + (eq(x.host, wallet) ? "You are the host." : "Only the host (" + x.host + ") can change it; this wallet can only read it.") + " One power-up adds at most +" + pct(x.cap) + ". A used amount counts as used for " + x.cooldown + " blocks (" + mins(x.cooldown) + "). Seals are opened within " + x.reveal + " blocks (" + mins(x.reveal) + ") after the move deadline."));
+      if (!x.fits) sum.appendChild(el("div", "bad", "The move window (" + G.window + " blocks) plus the reveal window (" + x.reveal + ") leaves less than 40 blocks before refunds open (" + G.timeout + " blocks after the first stake). Shorten one of them."));
+      if (!x.tokens.length) sum.appendChild(el("div", "dim", "No power tokens are listed yet: pick a token, enter its boost and press Set."));
+      else { const ul = el("ul", "powerRows"); ul.style.marginTop = "8px";
+        for (const k of x.tokens) { const sup = await supplyOf(k.t), one = sup / 100n, b1 = one * k.value / 10n ** 36n, b10 = ethers.parseUnits("10", k.dec) * k.value / 10n ** 36n, li = el("li"); li.dataset.token = k.t; li.dataset.value = String(k.value); li.appendChild(el("b", "", k.name + ": "));
+          li.appendChild(document.createTextNode(k.value === 0n ? "listed, worth nothing right now." : "+" + perToken(k.value, k.dec) + " a token, so 10 give +" + pct(b10 > x.cap ? x.cap : b10) + (b10 > x.cap ? " (the cap)" : "")
+            + (sup ? "; 1% of its supply (" + round(one, k.dec) + ") would give +" + pct(b1) + (b1 > x.cap ? ", so the cap applies" : "") : "") + ".")); ul.appendChild(li); }
+        sum.appendChild(ul); } }
+  } catch (e) { sum.className = "st bad"; sum.textContent = short(e); }
+  powerBusy = false;
+}
+async function powerAct(what) {
+  if (!G || powerBusy) return; powerBusy = true; const st = $("st-power"); st.className = "st dim"; const say = (t) => { st.textContent = t; };
+  try { let rc, msg;
+    if (what === "deploy" || what === "settings") {
+      let cap; try { cap = ethers.parseUnits(String($("pwCap").value).trim() || "0", 2); } catch (e) { throw new Error("Enter the most one power-up adds, as a percentage with at most two decimals."); }
+      const cool = Number($("pwCool").value), rev = Number($("pwReveal").value);
+      if (cap > 5000n) throw new Error("The most one power-up can add is 50%.");
+      if (!Number.isInteger(cool) || cool < 0 || cool > 201600) throw new Error("The cooldown is 0 to 201,600 blocks.");
+      if (!Number.isInteger(rev) || rev < 1 || rev > 8640) throw new Error("The reveal window is 1 to 8,640 blocks.");
+      if (G.window + rev + 40 > G.timeout) throw new Error("The move window (" + G.window + " blocks) plus a reveal window of " + rev + " must leave 40 blocks before refunds open (" + G.timeout + " blocks after the first stake). Use a reveal window of at most " + (G.timeout - G.window - 40) + ".");
+      if (what === "deploy") {
+        if (PW) throw new Error("This market already has a power-up contract."); if (!G.isCreator) throw new Error("Only the market creator can deploy it."); if (typeof POWERLOG_BIN === "undefined") throw new Error("powerlog.js is missing next to this page.");
+        const f = new ethers.ContractFactory(["constructor(address gate, uint256 cap, uint256 cooldown, uint256 revealBlocks)"], POWERLOG_BIN, signer);
+        await signer.estimateGas(await f.getDeployTransaction(G.gate, cap, cool, rev));   // a refusal shows its reason here, before the wallet asks
+        say("Deploying the power-up contract (about 1.6 million gas). Waiting for your wallet..."); const c = await f.deploy(G.gate, cap, cool, rev); await c.waitForDeployment(); rc = await c.deploymentTransaction().wait();
+        PW = await openPower(await c.getAddress()); $("power").value = PW.addr; $("powerRule").hidden = false; showLink();
+        let last = {}; try { last = JSON.parse(localStorage.getItem("relay-desk:last") || "{}"); } catch (e) {} last.power = PW.addr; localStorage.setItem("relay-desk:last", JSON.stringify(last));
+        msg = "Power-up contract deployed at " + PW.addr + ". The players' link above now has it: send them the new link. Next, list the power tokens and their values.";
+      } else { const w = PW.c.connect(signer); await w.setSettings.staticCall(cap, cool, rev); say("Changing the settings. Waiting for your wallet..."); rc = await (await w.setSettings(cap, cool, rev)).wait();
+        msg = "Settings changed: at most +" + pct(cap) + " a power-up, cooldown " + cool + " blocks, reveal window " + rev + " blocks."; }
+    }
+    if (what === "token") { const t = pwPick(), i = await tokenInfo(t), name = knownName(t) || i.symbol; let bps; try { bps = ethers.parseUnits(String($("pwVal").value).trim() || "0", 2); } catch (e) { throw new Error("Enter the boost as a percentage with at most two decimals."); }
+      let value; if ($("pwUnit").value === "supply") { const sup = await supplyOf(t); if (sup < 100n) throw new Error("That token's supply could not be read, or it is too small."); value = (bps * 10n ** 38n + sup - 1n) / sup; }   // rounded up, so 1% of the supply gives the full boost
+      else value = bps * 10n ** 36n / 10n ** BigInt(i.decimals);
+      const w = PW.c.connect(signer); await w.setToken.staticCall(t, value); say("Setting " + name + " to +" + perToken(value, i.decimals) + " a token. Waiting for your wallet..."); rc = await (await w.setToken(t, value)).wait();
+      msg = name + " set: +" + perToken(value, i.decimals) + " a token. It applies to seals opened from now on, including seals already sent."; }
+    st.className = "st ok"; st.textContent = msg + " Tx " + rc.hash;
+  } catch (e) { st.className = "st bad"; st.textContent = "Not done: " + short(e); }
+  powerBusy = false; await powerCheck(); load();
+}
+$("power-load").onclick = powerCheck; $("b-pw-deploy").onclick = () => powerAct("deploy"); $("b-pw-settings").onclick = () => powerAct("settings"); $("b-pw-token").onclick = () => powerAct("token");
 </script>
 </body>
 </html>
