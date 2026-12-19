@@ -276,14 +276,21 @@ const isMyLau = async (a) => { try { const c = new ethers.Contract(a, LAU_ABI, r
 
 // ---- land (only when the host's link names a LandDeeds contract) ---------------------------------------------------
 let L = null, landErr = "";
-const LAND_ABI = ["function Gate() view returns (address)", "function World() view returns (address)", "function War() view returns (address)", "function Room() view returns (address)",
+const LAND_ABI = ["function Gate() view returns (address)", "function World() view returns (address)", "function War() view returns (address)", "function Gwat() view returns (address)", "function Room() view returns (address)",
   "function holder(int256, int256) view returns (address)", "function decided(int256, int256) view returns (uint256)", "function onDuel(uint256) view returns (int256 lat, int256 lon, address holderThen, uint8 status)",
   "function stakeLand(uint256 duelId, int256 lat, int256 lon)", "function claim(uint256 duelId)",
   "event DeedDecided(uint256 indexed duelId, int256 lat, int256 lon, address indexed from, address indexed to)", "event DeedVoid(uint256 indexed duelId, address holderThen, address holderNow)", "event WorldClaimed(uint256 indexed duelId, address indexed winner, bool ok)"];
 const WORLD_ABI = ["function Type() view returns (string)", "function Vitus() view returns (address)", "function Map() view returns (address)", "function Bun(int256, int256, address) view returns (uint256)",
   "function Buzz(int256, address, address) view returns (uint256)", "function Tail(address, uint256) view returns (uint256)", "function Code(int256 Latitude, int256 Longitude, address Cause)"];
 const WAR_ABI = ["function Water() view returns (address)", "function Faa(address Caude, uint256 Position) returns (uint256 Waat)"];
-const ITEM_ABI = ["function balanceOf(address) view returns (uint256)", "function Withdraw(uint256 Amount)"];
+const GWAT_ABI = ["function Gwat(address Qing, uint256 Lin) returns (address Mu)", "function balanceOf(address) view returns (uint256)", "event NewQing(address Qing, address Integrative, uint256 Waat)",
+  "error YourGwatAlreadyExists(address Token, address Qing)", "error SpawningFailure(uint256 Lin)", "error ForbiddenToken(address which)", "error TokenMaximumRate(address token, uint256 max)"];
+const QING_ABI = ["function name() view returns (string)", "function symbol() view returns (string)"];
+const GWAT_MIN = 777n * 10n ** 18n;   // Maria's GWAT lists its parent room at rate 1, and her AddMarketRate caps a rate at supply / 777
+const ITEM_ABI = ["function balanceOf(address) view returns (uint256)", "function Withdraw(uint256 Amount)", "function Redeem(address _t, uint256 _a)", "function approve(address,uint256) returns (bool)",
+  "function allowance(address,address) view returns (uint256)", "function GetMarketRate(address) view returns (uint256)"];
+// Maria's VITUS is sold from its own reserve for WM, and H2O for her Call token (1:1); Redeem sells them back while the reserve holds what was paid in.
+const ITEM_BASE = { VITUS: { addr: "0xA1BEe1daE9Af77dAC73aA0459eD63b4D93fC6d29", name: "WM" }, H2O: { addr: "0xD4FD96BA83d3E6FF1A0Baa44c32Def94e641D97c", name: "Call" } };
 async function openLand(text) {
   if (!ethers.isAddress(text) || (await rp.getCode(text)) === "0x") throw new Error("The land contract address is not a contract on this chain.");
   const r = new ethers.Contract(text, LAND_ABI, rp); const l = { addr: ethers.getAddress(text), r, w: r.connect(signer) };
@@ -291,6 +298,7 @@ async function openLand(text) {
   if (!eq(l.gate, G.gate)) throw new Error("This land contract belongs to another market (gate " + l.gate + ").");
   if (!eq(l.room, G.room)) throw new Error("This land contract claims land in room " + l.room + ", not in this market's room.");
   l.world = new ethers.Contract(await r.World(), WORLD_ABI, rp); l.war = new ethers.Contract(await r.War(), WAR_ABI, rp);
+  l.gwat = new ethers.Contract(await r.Gwat(), GWAT_ABI, rp); l.roomSupply = await new ethers.Contract(G.room, ["function totalSupply() view returns (uint256)"], rp).totalSupply();
   l.vitus = new ethers.Contract(await l.world.Vitus(), ITEM_ABI, rp); l.h2o = new ethers.Contract(await l.war.Water(), ITEM_ABI, rp);
   if (l.vitus.target === ZERO || l.h2o.target === ZERO) throw new Error("The host has not finished setting up World (VITUS or H2O is missing).");
   const merid = await new ethers.Contract(await l.world.Map(), ["function Map() view returns (address)"], rp).Map();
@@ -305,6 +313,9 @@ async function readLand(p) {
   x.vitYue = p.hasYue ? await L.vitus.balanceOf(p.yue) : 0n; x.vitWallet = await L.vitus.balanceOf(wallet);
   x.h2oYue = p.hasYue ? await L.h2o.balanceOf(p.yue) : 0n; x.h2oWallet = await L.h2o.balanceOf(wallet);
   x.holderName = await nameOf(x.holder); x.claimers = 0; while (x.claimers < 50 && (await L.world.Tail(G.room, x.claimers + 1)) !== 0n) x.claimers++;
+  // GWAT keeps who founded what private; its first check is one room per player per parent room, so a read-only call tells.
+  x.myGwat = ""; if (p.hasYue && L.roomSupply >= GWAT_MIN && x.claimers) { try { await L.gwat.Gwat.staticCall(G.room, 1, { from: wallet, gasLimit: 12000000n }); }
+    catch (e) { if (e.revert && e.revert.name === "YourGwatAlreadyExists") x.myGwat = e.revert.args[1]; } }
   return x;
 }
 const NAMES = {};   // wallet -> username on its LAU; empty answers are asked again on the next read
@@ -422,6 +433,23 @@ const doCode = () => act("st-land", "Claim on World", async () => { const before
 const doFaa = () => act("st-land", "Try for H2O", async () => { const pos = Number($("faaPos").value); if (!Number.isInteger(pos) || pos < 1 || pos > P.land.claimers) throw new Error("Pick a position from 1 to " + P.land.claimers + ".");
   const before = P.land.h2oYue; const rc = await (await L.war.connect(signer).Faa(G.room, pos, { gasLimit: 4000000n })).wait(); const got = (await L.h2o.balanceOf(P.yue)) - before;
   return (got > 0n ? amt(got, L.h2oInfo.decimals) + " H2O went into your YUE." : "No H2O this time: this block's draw did not beat the best one recorded for position " + pos + ".") + " Tx " + rc.hash; });
+// GWAT (Maria's 07_gwat.sol): found a new room off this one. It needs a claim on World in this room (it draws through WAR.Faa
+// for a claim position), a room with at least 777 tokens, and one room per player per parent room.
+const doGwat = () => act("st-land", "Found a room", async () => { let lin = 0, why = "";
+  for (let k = 1; k <= P.land.claimers && !lin; k++) { try { await L.gwat.connect(signer).Gwat.staticCall(G.room, k, { gasLimit: 12000000n }); lin = k; } catch (e) { why = e.revert ? e.revert.name : short(e); if (why === "YourGwatAlreadyExists") throw new Error("You have already founded a room off this one (" + e.revert.args[1] + "). Maria's GWAT allows one per player per room."); } }
+  if (!lin) throw new Error("GWAT refused every claim position in this room right now (" + why + "). Its draw goes through WAR.Faa, so it can pass after the next claim in this room.");
+  const rc = await (await L.gwat.connect(signer).Gwat(G.room, lin, { gasLimit: 12000000n })).wait();
+  const ev = rc.logs.map(l => { try { return eq(l.address, L.gwat.target) ? L.gwat.interface.parseLog(l) : null; } catch (e) { return null; } }).find(x => x && x.name === "NewQing");
+  if (!ev) throw new Error("The transaction went through but GWAT did not report the new room. Tx " + rc.hash);
+  const q = new ethers.Contract(ev.args.Qing, QING_ABI, rp); const [nm, sym] = await Promise.all([q.name(), q.symbol()]);
+  return "You founded " + nm + " (" + sym + ") at " + ev.args.Qing + ". You own it, and GWAT tokens went to your wallet. Moves cannot be played inside it yet: Maria's live map does not list GWAT rooms. Tx " + rc.hash; });
+const doSell = (which) => act("st-land", "Sell " + which, async (say) => { const c = which === "VITUS" ? L.vitus : L.h2o, info = which === "VITUS" ? L.vitInfo : L.h2oInfo, B = ITEM_BASE[which];
+  const a = await c.balanceOf(wallet); if (a === 0n) throw new Error("Your wallet holds no " + which + ".");
+  const got = a * (await c.GetMarketRate(B.addr)) / 10n ** BigInt(info.decimals), left = await new ethers.Contract(B.addr, ERC_ABI, rp).balanceOf(c.target);
+  if (got === 0n) throw new Error(which + " has no " + B.name + " rate."); if (left < got) throw new Error("The " + which + " reserve holds only " + amt(left, 18) + " " + B.name + " right now, less than the " + amt(got, 18) + " yours would fetch.");
+  if ((await c.allowance(wallet, c.target)) < a) { say("Step 1 of 2: let the " + which + " contract take your " + which + ". Waiting for your wallet..."); await (await c.connect(signer).approve(c.target, a)).wait(); }
+  say("Step 2 of 2: sell. Waiting for your wallet..."); const rc = await (await c.connect(signer).Redeem(B.addr, a)).wait();
+  return amt(a, info.decimals) + " " + which + " sold back for " + amt(got, 18) + " " + B.name + " at Maria's rate. Tx " + rc.hash; });
 const doTakeOut = (which) => act("st-land", "Take out " + which, async () => { const c = which === "VITUS" ? L.vitus : L.h2o; const a = await c.balanceOf(P.yue); if (a === 0n) throw new Error("Your YUE holds no " + which + ".");
   await c.connect(signer).Withdraw.staticCall(a); const rc = await (await c.connect(signer).Withdraw(a)).wait(); return amt(a, (which === "VITUS" ? L.vitInfo : L.h2oInfo).decimals) + " " + which + " moved from your YUE to your wallet. Tx " + rc.hash; });
 
@@ -487,13 +515,17 @@ function render(views, head, H) {
     LI.appendChild(el("div", "line dim", "A claim on World goes through when your Charge is at least the Bun" + (P.sim !== undefined ? " (yours would be " + P.sim + " right now)" : "") + ". Each claim raises the Bun."));
     const it = el("div", "line", "VITUS: " + vf(x.vitYue) + " in your YUE, " + vf(x.vitWallet) + " in your wallet. H2O: " + hf(x.h2oYue) + " in your YUE, " + hf(x.h2oWallet) + " in your wallet."); it.id = "items";
     Object.assign(it.dataset, { vitYue: String(x.vitYue), vitWallet: String(x.vitWallet), h2oYue: String(x.h2oYue), h2oWallet: String(x.h2oWallet) }); LI.appendChild(it);
-    LI.appendChild(el("div", "line dim", x.claimers ? "Claims on World in this room: " + x.claimers + ". WAR.Faa draws for one of them: if this block's draw beats the best one so far for that position, H2O goes into the caller's YUE." : "Nobody has claimed in this room on World yet, so there is nothing to draw H2O for."));
+    LI.appendChild(el("div", "line dim", x.claimers ? "Claims on World in this room: " + x.claimers + ". WAR.Faa draws for one of them: if this block's draw beats the best one so far for that position, H2O goes into the caller's YUE." : "No claim in this room holds Buzz right now (nobody has claimed on World yet, or a payout used it up), so there is nothing to draw H2O for."));
+    const big = L.roomSupply >= GWAT_MIN; const gw = el("div", "line dim", big ? (x.myGwat ? "Found a room: you already founded one off this one (" + x.myGwat + "). Maria's GWAT allows one per player per room." : x.claimers ? "Found a room: Maria's GWAT lets each player found one new room off this one, owned by them, with GWAT tokens to their wallet." : "Found a room: possible once someone claims in this room on World (it needs a claim that still holds Buzz).") : "Found a room: not possible here. Maria's GWAT needs a room with at least 777 tokens, and this one has " + amt(L.roomSupply, 18) + "."); gw.id = "gwat"; LI.appendChild(gw);
     if (!(P.entered && P.hasYue)) LI.appendChild(el("div", "line bad", "Enter the game above to claim land.")); }
     const play = P.entered && P.hasYue;
     LA.appendChild(button("b-code", "Claim the square on World (about 2.8M gas)", play, doCode, "gold"));
     if (x.claimers) { const pos = el("input"); pos.id = "faaPos"; pos.type = "number"; pos.min = "1"; pos.max = String(x.claimers); pos.value = keepPos; pos.style.flex = "0 1 90px"; LA.appendChild(pos); LA.appendChild(button("b-faa", "Try for H2O (WAR.Faa, about 1.4M gas)", play, doFaa)); }
+    if (L.roomSupply >= GWAT_MIN && x.claimers && !x.myGwat) LA.appendChild(button("b-gwat", "Found a room off this one (GWAT, about 4.3M gas)", play, doGwat, "ghost"));
     LA.appendChild(button("b-wvit", "Take my VITUS out of my YUE", x.vitYue > 0n, () => doTakeOut("VITUS"), "ghost"));
     LA.appendChild(button("b-wh2o", "Take my H2O out of my YUE", x.h2oYue > 0n, () => doTakeOut("H2O"), "ghost"));
+    if (x.vitWallet > 0n) LA.appendChild(button("b-svit", "Sell my VITUS for WM", true, () => doSell("VITUS"), "ghost"));
+    if (x.h2oWallet > 0n) LA.appendChild(button("b-sh2o", "Sell my H2O for Call", true, () => doSell("H2O"), "ghost"));
     paint("st-land"); }
   // duels
   const box = $("duels"); box.textContent = "";

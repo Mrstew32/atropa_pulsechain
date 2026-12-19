@@ -148,6 +148,46 @@ link at the end. A second room can reuse the same World and only deploy a LandDe
 [`test_land_setup_page.js`](test_land_setup_page.js): 19 passed, 0 failed
 ([`test_land_setup_page.out.txt`](test_land_setup_page.out.txt), screenshot [`land_setup_page.png`](land_setup_page.png)).
 
+### The rest of World on the pages: founding a room, paying landholders, selling items back
+
+These use Maria's World, GWAT, VITUS and H2O as they are (with our seven fixes). Nothing new on chain.
+
+- **Found a room (play page, land card).** `GWAT.Gwat(room, position)` lets each player found one new room off a
+  room where someone has claimed. The founder owns the new room and gets its GWAT tokens. Maria's GWAT only
+  allows it in a room of at least 777 tokens: the Zurich room has 547, so the card says it is not possible there
+  and shows no button. The MrStu room (2,244) works. Once a player has founded a room off it, the card says so and
+  the button goes away (GWAT keeps this private, but its first check is one room per player per parent room, so a
+  read-only call shows it); GWAT itself refuses a second one (`YourGwatAlreadyExists`). The founder got between
+  10,551 and 66,541 GWAT tokens in our runs: the amount depends on the draw. Moves can't be played inside a GWAT
+  room yet, because Maria's live map does not list GWAT rooms.
+- **Pay your landholders (relay desk, "Land" panel).** World's own `Distribute(room, token, amount)` pays each
+  claim position its Buzz, counted in the token's smallest units, from the payer's wallet into the landholder's
+  YUE, and sets that Buzz to 0. The token must be allowed for the room first (`World.Whitelist`: World's owner or
+  the room's owner only; the panel does it if you are World's owner and tells anyone else so). The panel reads
+  every position's Buzz, buys any VITUS or H2O it is short of from Maria's own reserve, approves World and pays.
+  World pays nothing for an amount of 1,111,111,111 smallest units or less; the panel refuses those before
+  sending. Open it with `relay.html?gate=...&land=<LandDeeds address>`, or paste the address in the panel.
+- **What a payout is worth.** One claim in Zurich leaves about 0.011 of Buzz, so the payout is about 0.011 VITUS a
+  claim. In MrStu one claim leaves about 3.27. A payout uses up the Buzz it pays, so the same claim can't be paid
+  twice. Founding a room and WAR.Faa (H2O) need a claim position that still holds Buzz, so a payout ends both for
+  that position; pay landholders after they have used them.
+- **Sell back (play page).** VITUS sells for WM and H2O for Call, both 1:1 at Maria's rate (`Purchase` /
+  `Redeem` on the item's own contract). Once a landholder has taken VITUS or H2O out of the YUE (fix 7), the card
+  shows a button to sell it back. Selling is paid from the WM or Call that buyers paid in.
+
+[`test_land_extras.js`](test_land_extras.js) tests all of it in a headless browser after the land rehearsal: the
+Zurich refusal, a 1 VITUS payout to the two Zurich landholders (they got exactly their Buzz, 0.0222 VITUS in all;
+the rest stayed with the host), the floor refusal, a wallet that isn't World's owner, a landholder taking VITUS out
+and selling it for WM, and in MrStu a claim, a founded room, the card afterwards and a refused second one. If World
+refused the rehearsal's claims on those blocks, the test first has two players claim from the play page, with a
+move in between when World refuses (one more check). Output: [`test_land_extras.out.txt`](test_land_extras.out.txt),
+18 passed, 0 failed. Screenshots: [`land_pay_relay.png`](land_pay_relay.png),
+[`land_sell_play.png`](land_sell_play.png), [`land_gwat_play.png`](land_gwat_play.png).
+
+```bash
+node own-chain/world-fixes/test_land_extras.js /tmp/land.json GATE_AND_LANDDEEDS.json
+```
+
 `GATE_AND_LANDDEEDS.json` is solc's `--combined-json bin,abi` output for `own-chain/contracts/DuelGate.sol` and
 `LandDeeds.sol` (solc 0.8.21, optimizer 200 runs, shanghai).
 
@@ -168,3 +208,5 @@ link at the end. A second room can reuse the same World and only deploy a LandDe
 - `rehearse_land_duel.js`, `rehearse_land_duel.out.txt`, `rehearse_land_duel.replay.out.txt`: land duels and fix 7
 - `test_land_page.js`, `test_land_page.out.txt`, `land_page.png`: the play page's land card in a browser
 - `test_land_setup_page.js`, `test_land_setup_page.out.txt`, `land_setup_page.png`: the host's land setup page in a browser
+- `test_land_extras.js`, `test_land_extras.out.txt`, `land_pay_relay.png`, `land_sell_play.png`, `land_gwat_play.png`:
+  founding a room, paying landholders and selling items back, in a browser

@@ -61,12 +61,14 @@ on chain, played on the seed the chain gave by a bot from the original game's ar
 the stronger Lookahead plays for the farmer), handed in on chain, and replayed and awarded by the relay.
 Output: [`rehearse_prize_hall.out.txt`](rehearse_prize_hall.out.txt).
 
-Result: **31 checks passed, 0 failed; 34 of 34 wrong moves refused.** Nothing was sent to mainnet or testnet.
+Result: **32 checks passed, 0 failed; 35 of 35 wrong moves refused** (local copy forked at block 28,344,965). Nothing
+was sent to mainnet or testnet.
 
 | What | Result |
 |---|---|
 | Prices | Start 2 each. Day 0 had 4 passes in Fomalhaute and 1 in Eris, so day 1 cost Fomalhaute 2.5 and the rest 1.6. Day 1 had one pass each in Eris, Fornax and Tethys, so day 2 was back to 2 each. |
-| Runs | 14 started, each on its own seed. 7 won (Greedy 3 of 8, Lookahead 4 of 6); the relay awarded exactly those 7 and none of the 7 lost ones. The seeds come from block hashes, so another copy of the chain gives other runs: an earlier one had Lookahead winning 3 of 6. |
+| Runs | 14 started, each on its own seed. 6 won (Greedy 2 of 8, Lookahead 4 of 6); the relay awarded exactly those 6 and none of the 8 lost ones. The seeds come from block hashes, so another copy of the chain gives other runs: earlier ones had Greedy winning 3 of 8 and Lookahead 1 to 4 of 6. |
+| A tie | the farmer's two wallets have the same starter pack, and in duel 2 their moves scored exactly the same Charge. As on the relay desk, nothing was posted and the hall refused to record it. Once the refund window was over, anyone could send both stakes back: each wallet got its 100 AFF back, with no cut. The two wallets then played again. |
 | Refused | a hall opened by anyone but the market creator; a pass token, price step, difficulty or run time changed by a player or out of range; a second pass in a day; a price over the buyer's limit; the host taking back a set-aside prize; a fourth run on a 3-run pass; a run started twice, without a pass, or on yesterday's pass; a hand-in for a run never started, empty, twice, or after its time; an award twice, for a run never handed in, by a non-relay, by the relay for itself, or after claims opened; a duel recorded during its own day, twice, never staked, or staked in Eris; claiming early, twice, or with no points; closing a day that can still be claimed; the host taking back more than the free stock |
 | Dials | the host raised the difficulty to Hard: a run started afterwards must be played on Hard; one started before stays on Normal |
 | Day 0's prize | 50 Fomalhaute and 100 Fornax, paid out exactly, never more |
@@ -74,8 +76,8 @@ Result: **31 checks passed, 0 failed; 34 of 34 wrong moves refused.** Nothing wa
 
 ### What the farmer got
 
-With three real players the farmer's two passed wallets took **57% of day 0's prize** (28.6 Fomalhaute and 57.1
-Fornax; 54% on an earlier copy of the chain). Its Lookahead bot won 4 of 6 runs; the people's stand-in (Greedy) won 3 of 8. It paid 4 Fomalhaute for passes,
+With three real players the farmer's two passed wallets took **61.5% of day 0's prize** (30.8 Fomalhaute and 61.5
+Fornax; 50% to 57% on earlier copies of the chain). Its Lookahead bot won 4 of 6 runs; the people's stand-in (Greedy) won 2 of 8. It paid 4 Fomalhaute for passes,
 50 AFF in duel cuts (to the host's relay) and an Eris duel that earned nothing. It could not take more than the day's
 prize, but it took most of it. What decides whether farming pays:
 
@@ -101,7 +103,7 @@ dials keep it from paying.
 Host `mainnet-setup/` and `calm-arena/` side by side (the game frame loads `../calm-arena/game/`).
 
 Page test on a local copy of mainnet: [`test_arcade_pages.out.txt`](test_arcade_pages.out.txt), screenshots in
-[`screens/`](screens/). Result: **55 checks passed, 0 failed**, no page errors (56 on an earlier copy, where the bots won one more run: each won run adds a check). Through the pages, with a test wallet
+[`screens/`](screens/). Result: **56 checks passed, 0 failed**, no page errors (55 on an earlier copy, where the bots won one run fewer: each won run adds a check). Through the pages, with a test wallet
 standing in for the browser wallet:
 
 - The host opens the hall in five steps (a player's wallet and a day under 10 blocks are refused).

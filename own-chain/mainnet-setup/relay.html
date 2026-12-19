@@ -80,6 +80,16 @@
     <div class="acts"><button id="b-record-all" class="gold" disabled>Record every duel that counts</button></div>
     <div id="st-hall" class="st"></div>
   </section>
+  <section class="panel" id="landPay">
+    <div class="head"><h2>Land: pay your landholders</h2><button id="land-load" class="ghost" disabled>Check the land</button></div>
+    <p class="dim">If this market has land, Maria's <code>World.Distribute</code> pays everyone who has claimed this room on World, each up to their Buzz, into their YUE, and uses that Buzz up. Only VITUS and H2O can be taken out of a YUE, so this desk pays only those; it buys what you lack from Maria's own reserves (VITUS for WM, H2O for Call, 1:1), and a landholder can sell them back the same way. The wallet that set up land (World's owner) allows each token once; after that any wallet can pay.</p>
+    <label for="landAddr">Land contract (LandDeeds)</label>
+    <input id="landAddr" placeholder="0x..." autocomplete="off" spellcheck="false">
+    <div id="landSum" class="st"></div>
+    <div class="row"><div><label for="landTok">Token</label><select id="landTok"><option value="VITUS">VITUS</option><option value="H2O">H2O</option></select></div><div><label for="landAmt">Amount to offer</label><input id="landAmt" type="number" min="0" step="any" value="1"></div></div>
+    <div class="acts"><button id="b-land-pay" class="gold" disabled>Pay the landholders</button></div>
+    <div id="st-landpay" class="st"></div>
+  </section>
 </main>
 
 <script src="ethers.umd.min.js"></script>
@@ -347,6 +357,71 @@ async function hallSend(list, what, fn) {
 }
 $("b-award-all").onclick = () => hallSend(hallTodo.runs.slice(), (x) => "Award " + x.who + "'s run " + x.k + " of day " + x.w, (x) => x.hall.connect(signer).awardRun(x.player, x.w, x.k));
 $("b-record-all").onclick = () => hallSend(hallTodo.duels.slice(), (x) => "Record duel " + label(x.id), (x) => x.hall.connect(signer).recordDuel(x.id));
+
+// ---- land: Maria's World.Distribute, paid in VITUS or H2O (the only tokens a player can take out of a YUE) ----------------
+const LD_ABI = ["function Gate() view returns (address)", "function World() view returns (address)", "function War() view returns (address)", "function Room() view returns (address)"];
+const LW_ABI = ["function Vitus() view returns (address)", "function Tail(address, uint256) view returns (uint256)", "function owner(address) view returns (bool)",
+  "function Whitelist(address Caude, address Distributive, bool Allow)", "function Distribute(address Caude, address Distributive, uint256 Amount) returns (uint256 Remaining)",
+  "error DysnomiaInsufficientAllowance(address origin, address sender, address owner, address spender, address what, uint256 allowance, uint256 needed)",
+  "error DysnomiaInsufficientBalance(address origin, address sender, address from, address to, address what, uint256 balance, uint256 needed)"];
+const LT_ABI = ["function balanceOf(address) view returns (uint256)", "function allowance(address,address) view returns (uint256)", "function approve(address,uint256) returns (bool)", "function decimals() view returns (uint8)", "function symbol() view returns (string)",
+  "function GetMarketRate(address) view returns (uint256)", "function Purchase(address _t, uint256 _a)", "error MarketRateNotFound(address asset)"];
+// Maria's VITUS sells from its own reserve for WM, and H2O for her Call token, both at the rate set in their constructors (1:1).
+const ITEM_BASE = { VITUS: { addr: "0xA1BEe1daE9Af77dAC73aA0459eD63b4D93fC6d29", name: "WM" }, H2O: { addr: "0xD4FD96BA83d3E6FF1A0Baa44c32Def94e641D97c", name: "Call" } };
+const DIST_FLOOR = 1111111111n;   // World.Distribute pays nothing at or below this many smallest units (her own floor)
+let landBusy = false, LP = null;
+{ const lq = new URLSearchParams(location.search).get("land"); let last = ""; try { last = JSON.parse(localStorage.getItem("relay-desk:land") || "{}").land || ""; } catch (e) {} $("landAddr").value = lq && ethers.isAddress(lq) ? lq : last; }
+setInterval(() => { $("land-load").disabled = !G || landBusy; $("b-land-pay").disabled = !G || landBusy || !LP || LP.buzz === 0n; }, 500);
+async function landRead() {
+  const a = $("landAddr").value.trim(); if (!ethers.isAddress(a) || (await rp.getCode(a)) === "0x") throw new Error("The land contract address is not a contract on this chain.");
+  const d = new ethers.Contract(a, LD_ABI, rp); let gate; try { gate = await d.Gate(); } catch (e) { throw new Error("That address is not a land contract."); }
+  if (!eq(gate, G.gate)) throw new Error("That land contract belongs to another market's gate.");
+  localStorage.setItem("relay-desk:land", JSON.stringify({ land: a }));
+  const world = new ethers.Contract(await d.World(), LW_ABI, rp), room = await d.Room();
+  const war = new ethers.Contract(await d.War(), ["function Water() view returns (address)"], rp);
+  const tok = { VITUS: new ethers.Contract(await world.Vitus(), LT_ABI, rp), H2O: new ethers.Contract(await war.Water(), LT_ABI, rp) };
+  const dec = { VITUS: Number(await tok.VITUS.decimals()), H2O: Number(await tok.H2O.decimals()) };
+  const buzz = []; for (let k = 1; k <= 50; k++) { const b = await world.Tail(room, k); if (b === 0n) break; buzz.push(b); }
+  const roomSym = await new ethers.Contract(room, LT_ABI, rp).symbol().catch(() => "the room");
+  const base = { VITUS: new ethers.Contract(ITEM_BASE.VITUS.addr, LT_ABI, rp), H2O: new ethers.Contract(ITEM_BASE.H2O.addr, LT_ABI, rp) };
+  return { addr: a, world, room, roomSym, tok, dec, base, buzz: buzz.reduce((x, y) => x + y, 0n), places: buzz.length, owner: await world.owner(wallet),
+    have: { VITUS: await tok.VITUS.balanceOf(wallet), H2O: await tok.H2O.balanceOf(wallet) }, baseHave: { VITUS: await base.VITUS.balanceOf(wallet).catch(() => 0n), H2O: await base.H2O.balanceOf(wallet).catch(() => 0n) } };
+}
+async function landCheck() {
+  if (!G || landBusy) return; landBusy = true; const sum = $("landSum"); sum.className = "st dim"; sum.textContent = "Reading the land...";
+  try { LP = await landRead(); const x = LP;
+    sum.className = "st"; sum.textContent = (x.places ? "Room " + x.roomSym + ": " + x.places + " claim position" + (x.places === 1 ? "" : "s") + " on World hold Buzz. A payment gives each up to its Buzz, counted in the token's smallest units, so at most " + amt(x.buzz, x.dec.VITUS) + " VITUS or " + amt(x.buzz, x.dec.H2O) + " H2O in all; the rest stays with you."
+      : "Room " + x.roomSym + ": nobody holds Buzz here right now (no claims yet, or it was all paid out), so there is nobody to pay.") + " You hold " + amt(x.have.VITUS, x.dec.VITUS) + " VITUS and " + amt(x.have.H2O, x.dec.H2O) + " H2O; what you lack is bought first from Maria's own reserves, VITUS with WM (you hold " + amt(x.baseHave.VITUS, 18) + ") and H2O with Call (you hold " + amt(x.baseHave.H2O, 18) + "), at the rate in their contracts." + (x.owner ? "" : " This wallet is not World's owner, so it can pay only a token the owner has already allowed.");
+  } catch (e) { LP = null; sum.className = "st bad"; sum.textContent = short(e); }
+  landBusy = false;
+}
+async function landPay() {
+  if (!G || landBusy || !LP) return; landBusy = true; const st = $("st-landpay"); st.className = "st dim"; const say = (t) => { st.textContent = t; };
+  try { const name = $("landTok").value, t = LP.tok[name], dec = LP.dec[name]; let a; try { a = ethers.parseUnits(String($("landAmt").value).trim() || "0", dec); } catch (e) { throw new Error("Enter an amount."); }
+    if (a <= DIST_FLOOR) throw new Error("World pays nothing for an amount this small: offer more than " + amt(DIST_FLOOR, dec) + " " + name + ".");
+    const w = LP.world.connect(signer), room = LP.room;
+    // Distribute hands the amount straight back when the token is not allowed for this room (or nobody holds Buzz); when it is
+    // allowed it tries to pull the token, which fails while this wallet has not bought or approved it yet: that also means allowed.
+    const allowed = async () => { try { return (await w.Distribute.staticCall(room, t.target, a)) !== a; } catch (e) { return true; } };
+    if (!(await allowed())) {
+      if (!LP.owner) throw new Error(name + " is not allowed for this room yet. Only World's owner (the wallet that set up land) can allow it.");
+      say("Allow " + name + " for this room on World. Waiting for your wallet..."); await (await w.Whitelist(room, t.target, true)).wait();
+      if (!(await allowed())) throw new Error("Nothing would be paid even with " + name + " allowed: nobody holds Buzz in this room right now.");
+    }
+    const have = await t.balanceOf(wallet);
+    if (have < a) { const lack = a - have, b = LP.base[name], bn = ITEM_BASE[name].name, rate = await t.GetMarketRate(b.target), cost = lack * rate / 10n ** BigInt(dec);
+      if (rate === 0n) throw new Error("This wallet holds " + amt(have, dec) + " " + name + ", and " + name + " has no rate for " + bn + ".");
+      if ((await b.balanceOf(wallet)) < cost) throw new Error("This wallet holds " + amt(have, dec) + " " + name + " and not enough " + bn + " to buy the other " + amt(lack, dec) + " (" + amt(cost, 18) + " " + bn + ").");
+      if ((await b.allowance(wallet, t.target)) < cost) { say("Buying " + name + ": let the " + name + " contract take " + amt(cost, 18) + " " + bn + ". Waiting for your wallet..."); await (await b.connect(signer).approve(t.target, cost)).wait(); }
+      say("Buying " + amt(lack, dec) + " " + name + " for " + amt(cost, 18) + " " + bn + " from Maria's reserve. Waiting for your wallet..."); await (await t.connect(signer).Purchase(b.target, lack)).wait(); }
+    if ((await t.allowance(wallet, LP.world.target)) < a) { say("Let World take up to " + amt(a, dec) + " " + name + ". Waiting for your wallet..."); await (await t.connect(signer).approve(LP.world.target, a)).wait(); }
+    say("Paying the landholders. Waiting for your wallet..."); const before = await t.balanceOf(wallet);
+    const rc = await (await w.Distribute(room, t.target, a, { gasLimit: 6000000n })).wait(); const paid = before - (await t.balanceOf(wallet));
+    st.className = "st ok"; st.textContent = "Paid " + amt(paid, dec) + " " + name + " into the landholders' YUEs; the rest stayed in your wallet. Each of them can take it out on the play page (Take my " + name + " out of my YUE). Tx " + rc.hash;
+  } catch (e) { st.className = "st bad"; st.textContent = "Payment was not made: " + short(e); }
+  landBusy = false; await landCheck();
+}
+$("land-load").onclick = landCheck; $("b-land-pay").onclick = landPay;
 </script>
 </body>
 </html>

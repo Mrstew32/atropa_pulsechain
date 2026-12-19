@@ -193,6 +193,10 @@ gate address from `addresses.json`, and connect. What you can do depends on the 
   posts the result (the escrow pays the winner in the same transaction), and sends the cut on to the market
   creator. It can also send stakes back once the refund window has passed.
 - **Any other wallet** - can only watch.
+- **Land: pay your landholders** (any wallet; World's owner can also allow the token) - pays everyone who claimed
+  the room's square on World their Buzz in VITUS or H2O, through World's own `Distribute`. It buys what you are
+  short of from Maria's reserve (1 WM a VITUS, 1 Call an H2O). Open the desk with `&land=<LandDeeds address>` or
+  paste the address in the panel. See "The rest of World on the pages" in `../world-fixes/README.md`.
 
 Every action is a transaction you confirm in your wallet. The page never handles a private key.
 
@@ -301,8 +305,9 @@ player sees the same moves and scores you do.
 - **Your duels** - match a challenge, move once the duel is accepted, see both scores, and take the stake
   back after the refund window if no result was posted.
 - **Land** (only with `&land=` in the link) - who holds the room's square, its Bun, your Buzz, your VITUS and
-  H2O. Buttons to claim the square on World, try WAR.Faa for H2O, and take VITUS or H2O out of your YUE. Start a
-  duel gets a box to put the square on it; each duel says whether land is on it, and the winner gets Claim the
+  H2O. Buttons to claim the square on World, try WAR.Faa for H2O, take VITUS or H2O out of your YUE, sell it back
+  for WM or Call (1:1), and found a room with GWAT (only in a room of at least 777 tokens, once someone has claimed
+  there; one each). Start a duel gets a box to put the square on it; each duel says whether land is on it, and the winner gets Claim the
   land. If World refuses a claim on that block (its META divides by zero on some chain states), the page
   says so and sends nothing; it goes through again after the next move in the room. Tested in
   `../world-fixes/test_land_page.js` (21 checks, plus one each time World refuses a claim; all passed. Latest

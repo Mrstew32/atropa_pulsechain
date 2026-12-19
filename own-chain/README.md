@@ -137,6 +137,15 @@ game and registering on the market, shows what a move would score, and handles s
 40 checks passed on the same local copy (`mainnet-rehearsal/test_play_page.out.txt`). The top of
 `mainnet-setup/README.md` explains in plain terms how the game works, how to host it and what it costs.
 
+## Land: Maria's World with seven fixes (`world-fixes/`)
+
+Maria's World, VITUS, WAR, H2O and GWAT as she wrote them, with seven small numbered fixes so they deploy and run
+on mainnet, plus our `contracts/LandDeeds.sol`, which lets a duel put the room's square on the line. A market adds
+land with `mainnet-setup/land-setup.html`. On the play page players claim squares on World, try WAR.Faa for H2O,
+take VITUS or H2O out of their YUE, sell them back 1:1 for WM or Call, and found a room with GWAT (rooms of 777
+tokens or more). On the relay desk the host pays landholders their Buzz in VITUS or H2O through World's own `Distribute`.
+Every part is tested on local mainnet copies; see `world-fixes/README.md`.
+
 ## Duel safety: the escrow's own doors (`duel-safety/`)
 
 The escrow is Maria's code and two of its functions are open to anyone: `evaluateAndSettle` and, once a stake's
@@ -157,8 +166,8 @@ game's own engine and awards points; settled AFF duels earn points too. The day'
 player stronger in the duel, is fixed and set aside before anyone plays, and nothing can pay out more. The host keeps
 the pass fees. The game is a byte-for-byte copy of Calm the Machine (`calm-arena/game/`, the original repository
 untouched). Pages: `mainnet-setup/hall-setup.html` (host), `calm.html` (players), the "Prize hall" panel of
-`relay.html` (relay). Rehearsed on a local mainnet copy with real runs and a farmer (31 checks passed, 34 of 34 wrong moves
-refused), and the three pages driven in a browser (55 checks passed): `prize-hall/README.md`.
+`relay.html` (relay). Rehearsed on a local mainnet copy with real runs and a farmer (32 checks passed, 35 of 35 wrong moves
+refused, a tied duel included), and the three pages driven in a browser (56 checks passed): `prize-hall/README.md`.
 
 ## TSFI2 engine build (Linux, native)
 

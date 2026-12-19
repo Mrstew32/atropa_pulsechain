@@ -101,8 +101,8 @@ function yul(file) { const out = execFileSync(SOLC, ["--strict-assembly", "--evm
   async function toPeriod(w) { const target = Number(await hl.Start()) + w * PERIOD; const now = await p.getBlockNumber(); if (target > now) await p.send("anvil_mine", ["0x" + (target - now).toString(16)]); console.log(`\n       (the local chain moves on to block ${await p.getBlockNumber()}: period ${await hl.currentPeriod()})`); }
 
   // duels exactly as relay.html runs them: both stakes, a promise, accept, both moves read from the chain, post
-  let n = 0; const cuts = {};
-  async function duel(A, B, token) {
+  let n = 0; const cuts = {}, ties = [];
+  async function duel(A, B, token, again = 0) {
     token ||= LIVE.AFF; const id = BASE + BigInt(++n), k = n, t = erc(token);
     await mined(await t.connect(A.s).approve(gate.target, STAKE)); await send(`duel ${k}: ${A.name} stakes 100 ${TOK[token]} and names ${B.name}`, () => gate.connect(A.s).stake(id, B.s.address, token, STAKE), true);
     await mined(await t.connect(B.s).approve(gate.target, STAKE)); await send(`duel ${k}: ${B.name} matches`, () => gate.connect(B.s).join(id), true);
@@ -112,7 +112,10 @@ function yul(file) { const out = execFileSync(SOLC, ["--strict-assembly", "--evm
     const ch = {};
     for (const X of [A, B]) { const r = await send(`duel ${k}: ${X.name} moves`, () => new ethers.Contract(LIVE.CHEON, ["function Su(address)"], X.s).Su(LIVE.ROOM, { gasLimit: 10000000n }), true);
       const tr = await p.send("debug_traceTransaction", [r.hash, { tracer: "callTracer" }]); ch[X.name] = ethers.AbiCoder.defaultAbiCoder().decode(["uint256", "uint256", "uint256"], tr.output)[0]; }
-    if (ch[A.name] === ch[B.name]) throw new Error("tie - not handled in this rehearsal");
+    if (ch[A.name] === ch[B.name]) { // the desk's rule: a tie posts nothing, and both stakes go back after the refund window, with no cut
+      if (again >= 2) throw new Error("three ties in a row between the same two players");
+      console.log(`       duel ${k}: a tie (both scored ${ch[A.name]}): the relay posts nothing; both stakes go back after the refund window. ${A.name} and ${B.name} play again`);
+      ties.push({ id, k, A, B, token }); return duel(A, B, token, again + 1); }
     const W = ch[A.name] > ch[B.name] ? A : B, Lz = W === A ? B : A;
     const result = ethers.hexlify(ethers.toUtf8Bytes(JSON.stringify({ game: "duel", lau: W.lau, score: [ch[W.name].toString(), ch[Lz.name].toString()], outcome: "win" })));
     const r0 = await erc(token).balanceOf(relay.address);
@@ -209,6 +212,7 @@ function yul(file) { const out = execFileSync(SOLC, ["--strict-assembly", "--evm
   const pr1 = []; for (let i = 0; i < 4; i++) pr1.push(await hl.priceNow(i));
   check(pr1[0] === E(2.5) && pr1[1] === E(1.6) && pr1[2] === E(1.6) && pr1[3] === E(1.6), "the popular token went up 25% and the three others down 20%");
   for (const d of [d1, d2, d3, d4]) await send(`Cat records duel ${d - BASE}`, () => hl.connect(cat).recordDuel(d));
+  for (const t of ties) await refused(`duel ${t.k}, a tie that was never posted`, () => hl.connect(cat).recordDuel.staticCall(t.id));
   await refused("duel 5, staked in Eris instead of AFF", () => hl.connect(cat).recordDuel.staticCall(d5));
   await refused("duel 1 recorded a second time", () => hl.connect(cat).recordDuel.staticCall(d1));
   await refused("a duel that never happened", () => hl.connect(cat).recordDuel.staticCall(BASE + 999n));
@@ -272,6 +276,12 @@ function yul(file) { const out = execFileSync(SOLC, ["--strict-assembly", "--evm
   check((await erc(LIVE.FOMAL).balanceOf(HOST)) - h0 === freeF, "the host got exactly the free stock back");
   const bal = await erc(LIVE.FOMAL).balanceOf(hl.target), resv = await hl.reserved(LIVE.FOMAL);
   check(bal >= resv, `the hall still holds what it has set aside (${fmt(bal)} held, ${fmt(resv)} set aside for periods 2 and 3)`);
+
+  if (ties.length) { console.log("\n== 9. the tied duels' stakes go back once the refund window (600 blocks) is over ==");
+    await p.send("anvil_mine", ["0x" + (601).toString(16)]);
+    for (const t of ties) { const tk = erc(t.token), a0 = await tk.balanceOf(t.A.s.address), b0 = await tk.balanceOf(t.B.s.address);
+      await send(`Cat sends tied duel ${t.k}'s stakes back`, () => gate.connect(cat).refund(t.id));
+      check((await tk.balanceOf(t.A.s.address)) - a0 === STAKE && (await tk.balanceOf(t.B.s.address)) - b0 === STAKE, `tied duel ${t.k}: ${t.A.name} and ${t.B.name} each got their 100 ${TOK[t.token]} back, with no cut`); } }
 
   console.log("\n== prices, period by period ==");
   for (const [l, t] of prices) console.log(`       ${l}: ${t}`);

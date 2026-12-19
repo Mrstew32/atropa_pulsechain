@@ -1,3 +1,38 @@
+# Retest after the rest of World went on the pages (2026-12-19)
+
+`play.html` got Found a room (GWAT) and Sell back (VITUS for WM, H2O for Call); `relay.html` got the "Land: pay
+your landholders" panel (World's `Distribute`). See "The rest of World on the pages" in
+`../world-fixes/README.md`. Every suite ran again on fresh local copies of PulseChain mainnet (anvil fork, chain
+31337, forked at blocks 28,344,945 to 28,344,965), with the new test added. Nothing was sent to mainnet or
+testnet. Outputs: `land-extras/`, `../duel-safety/` and `../prize-hall/`.
+
+| Suite | Result |
+|---|---|
+| `../world-fixes/rehearse_land_duel.js` | 10/10 refusals as they should be; 1,200 AFF in, 1,200 AFF accounted for. WAR.Faa drew no H2O this run, so the "more H2O than the YUE holds" refusal had nothing to test |
+| `../world-fixes/test_land_page.js` | 21 passed, 0 failed (World took every claim on the first try) |
+| `../world-fixes/test_land_setup_page.js` | 19 passed, 0 failed (full setup 18,399,437 gas; second room 747,711) |
+| `../world-fixes/test_land_extras.js` (new) | 18 passed, 0 failed: Zurich refused for GWAT (547 tokens, needs 777); a 1 VITUS payout gave the two landholders exactly their Buzz (0.0222 VITUS); floor refused; non-owner told; VITUS taken out and sold for WM 1:1; in MrStu a claim, a founded room, the card showing it, and a second one refused |
+| `../mainnet-rehearsal/test_setup_page.js` | 8 of 8 steps, 7,142,144 gas; the host no longer controls the escrow; nothing left to send after a reload |
+| `../mainnet-rehearsal/relay_prep.js` | all steps ok |
+| `../mainnet-rehearsal/test_relay_page.js` | 44 passed, 0 failed |
+| `../mainnet-rehearsal/test_play_page.js` | 40 passed, 0 failed |
+| `../duel-safety/test_escrow_paths.js` | 11 passed, 0 failed |
+| `../prize-hall/rehearse_prize_hall.js` | 32 passed, 0 failed; 35 of 35 wrong moves refused; a tied duel handled (see below); the farmer took 61.5% of day 0's prize |
+| `../prize-hall/test_arcade_pages.js` | 56 passed, 0 failed (4 of 8 bot runs won; each won run adds a check) |
+
+No page showed a script error.
+
+Two things came up and were fixed before these results:
+
+- **A tied duel.** On the copy forked at block 28,344,965 the farmer's two wallets, which hold the same starter pack,
+  scored exactly the same Charge in a duel, and the arcade rehearsal stopped: it had never met a tie. It now follows
+  the relay desk's rule: nothing is posted, and once the refund window is over anyone can send both stakes back (each
+  wallet got its 100 AFF back, with no cut). The hall refuses to record the tie. The two wallets then play a new duel. The arcade rehearsal and pages
+  above were run again on a copy forked at that same block, and the tie came up again.
+- **World refusing claims.** On one copy World refused every land claim in the rehearsal (its META divides by zero on
+  some blocks), so nobody held Buzz to be paid. The new test now has two players claim from the play page first, with a
+  move in between when World refuses, as a player would.
+
 # Retest after the escrow fix (2026-12-19)
 
 `DuelGate.sol` got the refund fix and `setup.html` got step 8 (give up control of the escrow); see
