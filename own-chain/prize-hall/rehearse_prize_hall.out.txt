@@ -1,4 +1,4 @@
-local copy of PulseChain mainnet, block 28345220
+local copy of PulseChain mainnet, block 28346274
 
 == 1. the host sets up a market (as setup.html does) ==
 [ok]   PKMinter(CHO) at 0x0c37633cf1f90fDabe9B410aa11db189999D78a8  gas 6563695
@@ -51,11 +51,11 @@ local copy of PulseChain mainnet, block 28345220
 [PASS] the hall is in period 0
 [PASS] period 0's prize was set aside when the period opened: 50 Fomalhaute and 100 Fornax
 [refused, as it should be] the host takes back all 500 Fomalhaute while 50 are set aside for this period -> that much is set aside for prizes
-[ok]   duel 1: Ann vs Ben in AFF: Ann wins; 180 to Ann, 20 cut to the relay  gas 234917
+[ok]   duel 1: Ann vs Ben in AFF: Ann wins; 180 to Ann, 20 cut to the relay  gas 234927
 [ok]   duel 2: Bot1 vs Bot2 in AFF: Bot2 wins; 180 to Bot2, 20 cut to the relay  gas 207694
-[ok]   duel 3: Bot2 vs Bot1 in AFF: Bot1 wins; 180 to Bot1, 20 cut to the relay  gas 207694
-[ok]   duel 4: Cat vs Bot3 in AFF: Bot3 wins; 180 to Bot3, 20 cut to the relay  gas 207694
-[ok]   duel 5: Bot1 vs Bot3 in Eris: Bot3 wins; 180 to Bot3, 20 cut to the relay  gas 218263
+[ok]   duel 3: Bot2 vs Bot1 in AFF: Bot1 wins; 180 to Bot1, 20 cut to the relay  gas 207684
+[ok]   duel 4: Cat vs Bot3 in AFF: Bot3 wins; 180 to Bot3, 20 cut to the relay  gas 207684
+[ok]   duel 5: Bot1 vs Bot3 in Eris: Bot1 wins; 180 to Bot1, 20 cut to the relay  gas 218136
 [refused, as it should be] anyone records duel 1 during the period it was staked -> a duel is recorded during the period after it was staked
 
        the runs: each pass gives 3 a period, started on chain
@@ -95,53 +95,53 @@ local copy of PulseChain mainnet, block 28345220
 [refused, as it should be] Cat hands in run 3, which she never started -> start the run first
 [refused, as it should be] Ann hands in run 1 with no moves at all -> the run's text is empty or too long
        the bots play the seeds the chain gave (the original game's own arena, read only):
-       Ann  run 1 (seed 1159079122) played by greedy: won, 5 stage(s), score 1402, 82 moves
-       Ann  run 2 (seed 1905422172) played by greedy: won, 5 stage(s), score 1441, 105 moves
-       Ann  run 3 (seed 1606682364) played by greedy: lost, 3 stage(s), score 531, 81 moves
-       Ben  run 1 (seed 191237013) played by greedy: won, 5 stage(s), score 1322, 79 moves
-       Ben  run 2 (seed 476937921) played by greedy: won, 5 stage(s), score 1528, 125 moves
-       Ben  run 3 (seed 1679397347) played by greedy: lost, 4 stage(s), score 644, 111 moves
-       Cat  run 1 (seed 500037165) played by greedy: lost, 0 stage(s), score 35, 21 moves
-       Cat  run 2 (seed 245896610) played by greedy: lost, 4 stage(s), score 830, 130 moves
-       Bot1 run 1 (seed 2093274379) played by lookahead: won, 5 stage(s), score 1408, 100 moves
-       Bot1 run 2 (seed 824054917) played by lookahead: lost, 4 stage(s), score 638, 88 moves
-       Bot1 run 3 (seed 1687113406) played by lookahead: won, 5 stage(s), score 1460, 104 moves
-       Bot2 run 1 (seed 239882481) played by lookahead: won, 5 stage(s), score 1301, 83 moves
-       Bot2 run 2 (seed 2041982735) played by lookahead: lost, 0 stage(s), score -4, 11 moves
-       Bot2 run 3 (seed 996196332) played by lookahead: lost, 4 stage(s), score 764, 110 moves
-[ok]   Ann hands in run 1 (525 characters)  gas 68853
-[ok]   Ann hands in run 2 (551 characters)  gas 69422
-[ok]   Ann hands in run 3 (408 characters)  gas 66452
-[ok]   Ben hands in run 1 (401 characters)  gas 66385
-[ok]   Ben hands in run 2 (638 characters)  gas 70896
-[ok]   Ben hands in run 3 (551 characters)  gas 69422
-[ok]   Cat hands in run 1 (112 characters)  gas 60728
-[ok]   Cat hands in run 2 (657 characters)  gas 71397
-[ok]   Bot1 hands in run 1 (574 characters)  gas 69643
-[ok]   Bot1 hands in run 2 (463 characters)  gas 67620
-[ok]   Bot1 hands in run 3 (540 characters)  gas 68997
-[ok]   Bot2 hands in run 1 (415 characters)  gas 66520
-[ok]   Bot2 hands in run 2 (58 characters)  gas 59571
-[ok]   Bot2 hands in run 3 (617 characters)  gas 70694
+       Ann  run 1 (seed 814552351) played by greedy: lost, 3 stage(s), score 522, 70 moves
+       Ann  run 2 (seed 617520665) played by greedy: lost, 2 stage(s), score 407, 52 moves
+       Ann  run 3 (seed 16934931) played by greedy: won, 5 stage(s), score 1383, 95 moves
+       Ben  run 1 (seed 21912021) played by greedy: lost, 4 stage(s), score 723, 114 moves
+       Ben  run 2 (seed 1576996967) played by greedy: won, 5 stage(s), score 1535, 99 moves
+       Ben  run 3 (seed 1498178329) played by greedy: lost, 4 stage(s), score 687, 99 moves
+       Cat  run 1 (seed 1191728755) played by greedy: lost, 3 stage(s), score 582, 75 moves
+       Cat  run 2 (seed 462355771) played by greedy: lost, 2 stage(s), score 349, 47 moves
+       Bot1 run 1 (seed 1007510243) played by lookahead: lost, 2 stage(s), score 376, 59 moves
+       Bot1 run 2 (seed 1704654945) played by lookahead: won, 5 stage(s), score 1355, 112 moves
+       Bot1 run 3 (seed 1581056516) played by lookahead: lost, 4 stage(s), score 649, 81 moves
+       Bot2 run 1 (seed 564431694) played by lookahead: won, 5 stage(s), score 1411, 98 moves
+       Bot2 run 2 (seed 1421062661) played by lookahead: won, 5 stage(s), score 1443, 101 moves
+       Bot2 run 3 (seed 2118450273) played by lookahead: lost, 4 stage(s), score 678, 86 moves
+[ok]   Ann hands in run 1 (358 characters)  gas 65653
+[ok]   Ann hands in run 2 (287 characters)  gas 64014
+[ok]   Ann hands in run 3 (476 characters)  gas 67744
+[ok]   Ben hands in run 1 (597 characters)  gas 70183
+[ok]   Ben hands in run 2 (544 characters)  gas 69036
+[ok]   Ben hands in run 3 (530 characters)  gas 68901
+[ok]   Cat hands in run 1 (392 characters)  gas 66299
+[ok]   Cat hands in run 2 (238 characters)  gas 63215
+[ok]   Bot1 hands in run 1 (300 characters)  gas 64458
+[ok]   Bot1 hands in run 2 (558 characters)  gas 69489
+[ok]   Bot1 hands in run 3 (477 characters)  gas 67754
+[ok]   Bot2 hands in run 1 (498 characters)  gas 68275
+[ok]   Bot2 hands in run 2 (518 characters)  gas 68786
+[ok]   Bot2 hands in run 3 (459 characters)  gas 67581
 [refused, as it should be] Ann hands in run 1 a second time -> that run has been handed in already
 [refused, as it should be] Bot3 hands in a copy of Ann's run 1 (he started no run; a copy handed in under a wallet that did start one fails the relay's replay, as its seed differs) -> start the run first
 
        the relay replays every handed-in run from its seed and awards the won ones:
-[ok]   relay replays Ann run 1: won, awards it  gas 114923
-[ok]   relay replays Ann run 2: won, awards it  gas 66819
-       relay replays Ann run 3: no award (the run was lost after 3 stage(s); only won runs earn points)
-[ok]   relay replays Ben run 1: won, awards it  gas 97811
-[ok]   relay replays Ben run 2: won, awards it  gas 66809
+       relay replays Ann run 1: no award (the run was lost after 3 stage(s); only won runs earn points)
+       relay replays Ann run 2: no award (the run was lost after 2 stage(s); only won runs earn points)
+[ok]   relay replays Ann run 3: won, awards it  gas 114923
+       relay replays Ben run 1: no award (the run was lost after 4 stage(s); only won runs earn points)
+[ok]   relay replays Ben run 2: won, awards it  gas 97811
        relay replays Ben run 3: no award (the run was lost after 4 stage(s); only won runs earn points)
-       relay replays Cat run 1: no award (the run was lost after 0 stage(s); only won runs earn points)
-       relay replays Cat run 2: no award (the run was lost after 4 stage(s); only won runs earn points)
-[ok]   relay replays Bot1 run 1: won, awards it  gas 97823
-       relay replays Bot1 run 2: no award (the run was lost after 4 stage(s); only won runs earn points)
-[ok]   relay replays Bot1 run 3: won, awards it  gas 66819
+       relay replays Cat run 1: no award (the run was lost after 3 stage(s); only won runs earn points)
+       relay replays Cat run 2: no award (the run was lost after 2 stage(s); only won runs earn points)
+       relay replays Bot1 run 1: no award (the run was lost after 2 stage(s); only won runs earn points)
+[ok]   relay replays Bot1 run 2: won, awards it  gas 97823
+       relay replays Bot1 run 3: no award (the run was lost after 4 stage(s); only won runs earn points)
 [ok]   relay replays Bot2 run 1: won, awards it  gas 97823
-       relay replays Bot2 run 2: no award (the run was lost after 0 stage(s); only won runs earn points)
+[ok]   relay replays Bot2 run 2: won, awards it  gas 66819
        relay replays Bot2 run 3: no award (the run was lost after 4 stage(s); only won runs earn points)
-[PASS] the relay awarded exactly the won runs: 7 won and awarded, 7 lost and not awarded
+[PASS] the relay awarded exactly the won runs: 5 won and awarded, 9 lost and not awarded
 [refused, as it should be] the same run awarded twice -> run already counted
 [refused, as it should be] a run for Cat's run 3, never handed in -> that run was not handed in
 [refused, as it should be] a run for Bot3, who holds no pass and started nothing -> that run was not handed in
@@ -149,7 +149,7 @@ local copy of PulseChain mainnet, block 28345220
 [refused, as it should be] the relay awards itself a run -> a relay cannot award itself
 [refused, as it should be] Ann claims period 0's prize during period 0 -> that period's prize is not out yet
 
-       (the local chain moves on to block 28345416: period 1)
+       (the local chain moves on to block 28346468: period 1)
 == 5. period 1: period 0's duels are recorded; prices have moved; the lockout is over ==
        pass prices in period 1 (period 0: 4 passes with Fomalhaute, 1 with Eris): Fomalhaute 2.5 | Eris 1.6 | Fornax 1.6 | Tethys (CHO) 1.6
 [PASS] the popular token went up 25% and the three others down 20%
@@ -175,7 +175,7 @@ local copy of PulseChain mainnet, block 28345220
 [ok]   the host sets Normal again  gas 27768
        nobody earns points in period 1 (Ann's run was too late, Ben does not hand his in)
 
-       (the local chain moves on to block 28345627: period 2)
+       (the local chain moves on to block 28346680: period 2)
 == 6. period 2: period 0's prize is claimed ==
        pass prices in period 2 (period 1: one pass each with Eris, Fornax and Tethys): Fomalhaute 2 | Eris 2 | Fornax 2 | Tethys (CHO) 2
 [PASS] Fomalhaute came back down 20% and the three others went up 25%, all back to 2
@@ -186,13 +186,13 @@ local copy of PulseChain mainnet, block 28345220
 [ok]   Bot1 claims period 0  gas 128297
 [ok]   Bot2 claims period 0  gas 128297
 
-       period 0: 1,400 points in all (duel stakes 100 a player, won runs 100 each)
+       period 0: 1,200 points in all (duel stakes 100 a player, won runs 100 each)
        player | duel pts | runs won | points | share | Fomalhaute won | Fornax won
-       Ann    |      100 |        2 |    300 |  21.42% |        10.7143 | 21.4286
-       Ben    |      100 |        2 |    300 |  21.42% |        10.7143 | 21.4286
-       Cat    |      100 |        0 |    100 |   7.14% |         3.5714 | 7.1429
-       Bot1   |      200 |        2 |    400 |  28.57% |        14.2857 | 28.5714
-       Bot2   |      200 |        1 |    300 |  21.42% |        10.7143 | 21.4286
+       Ann    |      100 |        1 |    200 |  16.66% |         8.3333 | 16.6667
+       Ben    |      100 |        1 |    200 |  16.66% |         8.3333 | 16.6667
+       Cat    |      100 |        0 |    100 |   8.33% |         4.1667 | 8.3333
+       Bot1   |      200 |        1 |    300 |  25.00% |           12.5 | 25
+       Bot2   |      200 |        2 |    400 |  33.33% |        16.6667 | 33.3333
        Bot3   |        0 |        0 |      0 |   0.00% |              0 | 0
 [PASS] paid out for period 0: 50 of 50 Fomalhaute and 100 of 100 Fornax, never more
 [refused, as it should be] Ann claims period 0 again -> already claimed
@@ -200,13 +200,13 @@ local copy of PulseChain mainnet, block 28345220
 [refused, as it should be] anyone closes period 0 while it can still be claimed -> that period can still be claimed
 
 == 7. the farmer's books for period 0 ==
-       runs: the farmer's Lookahead bot won 3 of 6; the people (played here by the Greedy bot) won 4 of 8
+       runs: the farmer's Lookahead bot won 3 of 6; the people (played here by the Greedy bot) won 2 of 8
        paid: 4 Fomalhaute for passes, 50 AFF in duel cuts on AFF duels (to the host's relay), plus the cut on the Eris duel that earned nothing
-       won:  25 Fomalhaute and 50 Fornax, out of a prize of 50 and 100 that was fixed before anyone played
+       won:  29.1667 Fomalhaute and 58.3333 Fornax, out of a prize of 50 and 100 that was fixed before anyone played
        the cut the relay collected this rehearsal: 80 AFF, 20 Eris
 [PASS] every Fomalhaute paid out went to a player with points
 
-       (the local chain moves on to block 28345913: period 3)
+       (the local chain moves on to block 28346967: period 3)
 == 8. period 3: period 1 had no points, so its prize goes back to the host's free stock ==
 [ok]   anyone closes period 1 (this also opens period 3 and sets its prize aside)  gas 175447
 [PASS] period 1's 50 Fomalhaute is free again; period 3's 50 is set aside (set aside in all 100 -> 100)
@@ -251,27 +251,25 @@ checks: 31 passed, 0 failed
        87937  Bot2 starts run 1
        72590  Bot2 starts run 2
        72590  Bot2 starts run 3
-       68853  Ann hands in run 1 (525 characters)
-       69422  Ann hands in run 2 (551 characters)
-       66452  Ann hands in run 3 (408 characters)
-       66385  Ben hands in run 1 (401 characters)
-       70896  Ben hands in run 2 (638 characters)
-       69422  Ben hands in run 3 (551 characters)
-       60728  Cat hands in run 1 (112 characters)
-       71397  Cat hands in run 2 (657 characters)
-       69643  Bot1 hands in run 1 (574 characters)
-       67620  Bot1 hands in run 2 (463 characters)
-       68997  Bot1 hands in run 3 (540 characters)
-       66520  Bot2 hands in run 1 (415 characters)
-       59571  Bot2 hands in run 2 (58 characters)
-       70694  Bot2 hands in run 3 (617 characters)
-      114923  relay replays Ann run 1: won, awards it
-       66819  relay replays Ann run 2: won, awards it
-       97811  relay replays Ben run 1: won, awards it
-       66809  relay replays Ben run 2: won, awards it
-       97823  relay replays Bot1 run 1: won, awards it
-       66819  relay replays Bot1 run 3: won, awards it
+       65653  Ann hands in run 1 (358 characters)
+       64014  Ann hands in run 2 (287 characters)
+       67744  Ann hands in run 3 (476 characters)
+       70183  Ben hands in run 1 (597 characters)
+       69036  Ben hands in run 2 (544 characters)
+       68901  Ben hands in run 3 (530 characters)
+       66299  Cat hands in run 1 (392 characters)
+       63215  Cat hands in run 2 (238 characters)
+       64458  Bot1 hands in run 1 (300 characters)
+       69489  Bot1 hands in run 2 (558 characters)
+       67754  Bot1 hands in run 3 (477 characters)
+       68275  Bot2 hands in run 1 (498 characters)
+       68786  Bot2 hands in run 2 (518 characters)
+       67581  Bot2 hands in run 3 (459 characters)
+      114923  relay replays Ann run 3: won, awards it
+       97811  relay replays Ben run 2: won, awards it
+       97823  relay replays Bot1 run 2: won, awards it
        97823  relay replays Bot2 run 1: won, awards it
+       66819  relay replays Bot2 run 2: won, awards it
       283900  Cat records duel 1
       102447  Cat records duel 2
       102447  Cat records duel 3

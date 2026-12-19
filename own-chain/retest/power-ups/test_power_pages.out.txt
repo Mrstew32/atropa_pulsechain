@@ -1,0 +1,59 @@
+local copy at block 28347151; PowerLog 0xd922D0aC2CCd6b61e84a4035A1BC4Bee85fB786F: cap +10%, cooldown 300 blocks, reveal window 30 blocks
+
+== A. the host's power-up desk on relay.html ==
+       PowerLog at 0xd922D0aC2CCd6b61e84a4035A1BC4Bee85fB786F. You are the host. One power-up adds at most +10%. A used amount counts as used for 300 blocks (about 50 min). Seals are opened within 30 blocks (about 5 min) after the move deadline.Fornax: +0.5% a token, so 10 give +5%; 1% of its supply (509.77) would give +254.88%, so the
+[PASS] the desk reads the PowerLog: host, Fornax +0.5% a token, Tethys +1% a token, cap +10%, cooldown 300, reveal 30
+[PASS] the players' link carries &power= and the desk's rules list the power-up rule
+       Eris set: +0.0101% a token. It applies to seals opened from now on, including seals already sent. Tx 0x8d45a895164a529d86aabe8e3bd27e3745a12dc002cc199616257c750
+[PASS] Eris listed as "+10% for 1% of the supply": value 1007262361627333072 on chain, so 992.79 Eris gives +10%, as the desk says
+[PASS] a reveal window that does not fit before refunds is refused by the desk: "Not done: The move window (40 blocks) plus a reveal window of 600 must leave 40 blocks before refunds open (600 blocks after the first stake). Use a r"
+[PASS] the host raises the cap to +12% from the desk; the chain and the desk agree
+[PASS] the relay wallet sees the power-ups but cannot change them or deploy another
+[PASS] a power-up address that is not a PowerLog stops the desk from connecting: "Power-ups: That address is not a PowerLog contract. Fix the power-up address, or empty it if this market has none."
+
+== B. a duel with power-ups, through the pages ==
+       Ann's card: One power-up adds at most +12% to your Charge in a duel. What you use counts as used for 300 blocks (about 50 min). Seals are opened within 30 blocks (about 5 min) after a duel's move deadline. Fornax: +0.5% a token. You hold 31 (wallet and LAU); 31 free now, worth +12% (the cap). Tethys: +1% a toke
+[PASS] Ann's page lists the three power tokens with what is free for her, matching PowerLog.free (31.0, 1.0, 1.0)
+[PASS] the shared rule on the page: Charge 100 vs 95 with +6% for the second flips the result, +5% does not, 100 vs 80 with +25% ties, a closed seal waits, a forfeit ignores seals (win,B,true,A | win,A,false,A | tie,A | revealing | forfeit,A)
+[PASS] Ben's card for duel 10 shows Ann's free power ("Your opponent's power-ups free right now: 31 Fornax (+12%), 1 Tethys (+1%), 1 Eris (+0.01%). That is what they could sea") and a power-up picker
+[PASS] Ann seals 10 Fornax from her page: the chain holds only the fingerprint, her browser keeps the choice ("Your power-up: sealed in block 28347160: 10 Fornax (+5%).")
+       Ben: Sealed 5 Tethys (+5%) in block 28347161. Your move is in (block 28347162). Open your seal here once your opponent has moved. Tx 0x431a6ca7b0136650d39cc45a552463d8fda9839f6aab52e2eaff2aedf6059842
+[PASS] Ben moves without sealing first: his page seals 5 Tethys in block 28347161, then moves in block 28347162
+[PASS] Ben's page does not offer to open his seal before Ann has moved, and says why
+[PASS] Ann had already sealed, so her move is one transaction
+[PASS] both moved: the desk waits for the seals and offers no post
+[PASS] both players' pages now offer 'Open my seal'
+       Ben: Opened: 5 Tethys, +5% on your Charge in this duel. That much counts as used for 300 blocks (about 50 min); nothing left your wallet. Tx 0x9ce1bdb8507c9dea208977fac983b0588feb6e35e8
+[PASS] Ben opens: 5 Tethys counted for +5%
+[PASS] with Ann's seal still closed and the reveal window open, the desk still waits
+[PASS] Ann opens: 10 Fornax counted for +5%; her page shows both boosts
+       Charge from the chain: Ann 1675741265125091209, Ben 2675226266985656881; both +5%; expected Ben
+[PASS] the desk decides "win" with both boosts applied
+[PASS] the result it will post names the PowerLog and both boosts
+[PASS] posted and paid: the gate's winner is Ben, as Charge times (1 + boost) says
+
+== C. a second duel: refusals, the cooldown, a seal never opened ==
+[PASS] Ann's card: 10 Fornax cooling down, 21.0 free ("Fornax: +0.5% a token. You hold 31 (wallet and LAU); 10 used and cooling down, the first of it free again at block 28347465 (about 50 min); 21 free no")
+[PASS] Cat cannot seal 2.0 Fornax with 1.0 free: "Seal was not done: Only 1 Fornax is free for you right now."
+[PASS] Cat seals the 1.0 Fornax she has free
+[PASS] Ann cannot seal all 31.0 of her Fornax while 10 cool down: "Seal was not done: Only 21 Fornax is free for you right now."
+[PASS] Ann seals no power-up instead (her page still sends a seal, so it gives nothing away)
+[PASS] on another browser Ann's card says the seal cannot be opened there: "Your power-up: sealed in block 28347175. This browser does not have the choice, so it cannot be opened here and counts a"
+[PASS] Ann opens her seal: no power-up
+[PASS] Cat's seal is still closed and the reveal window is open: the desk waits
+[PASS] Cat's line on the desk gives the last block to open her seal: 28347243
+[PASS] after block 28347243 Cat's closed seal counts for nothing ("Player B power-up: sealed but never opened.") and the desk decides "win"; Cat's page no longer offers to open it
+[PASS] duel 11 posted on Charge alone
+
+== D. the cooldown ends ==
+[PASS] at block 28347465 the 10 Fornax are free again: Ann's card shows 31.0 free of 31.0 held, and no token ever moved
+
+== E. deploying a PowerLog from the desk ==
+[PASS] a player's wallet cannot deploy power-ups for the market (the button is off)
+[PASS] the market creator, with no PowerLog entered, is offered the deploy
+       Power-up contract deployed at 0x85C64d9E15BFe61a8E7E7ce1943418A1c082C3bd. The players' link above now has it: send them the new link. Next, list the power tokens and their values. Tx 0xe603e061a26dcb1
+[PASS] the desk deploys PowerLog 0x85C64d9E15BFe61a8E7E7ce1943418A1c082C3bd for this gate (cap +10%, cooldown 1,440, reveal 60) and puts it in the players' link
+       deploy gas 1560228
+[PASS] no script errors on any page
+
+38 passed, 0 failed

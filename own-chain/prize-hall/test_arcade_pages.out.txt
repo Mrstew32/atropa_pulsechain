@@ -1,7 +1,7 @@
 == A. the host opens the hall with hall-setup.html ==
 [PASS] a player's wallet cannot open the market's hall -> "This market was created by 0x765414e37D836d3EFDe7613d2C576D063A8340BE. Connect that wallet to open its prize hall."
 [PASS] a day shorter than 10 blocks is refused before anything is sent
-       Market PKI Tester, hosted by you. Balance 175856028 PLS. REHEARSAL CHAIN - not mainnet.
+       Market PKI Tester, hosted by you. Balance 175862386 PLS. REHEARSAL CHAIN - not mainnet.
        step hall: Prize hall 0x32207c951df27510aF30D15dE468081D0C31536e. Tx 0x716aa39698f2c2795bd34d352ff84c2fc37c4f0bd5fbe07f42d7503959a61c70
 [PASS] setup step "hall" done through the page
        step passes: Listed: Fomalhaute at 2.0 (tx 0xd0fe7c0ae4...), Eris at 2.0 (tx 0x5d6149698a...), Fornax at 2.0 (tx 0x785160fa6b...), Tethys (CHO) at 2.0 (tx 0xe7ab174ad2...).
@@ -17,13 +17,13 @@
 [PASS] the hall's settings are the ones typed into the page
 
 == B. Ann buys a pass and plays a run of the real game in calm.html ==
-       Pay with any of these. Prices move once a day: a token many people pay with costs more the next day, the others cost less.100% of its start price2 FomalhauteYou hold 28.7142Buy with Fomalhaute100% of its start price2 ErisYou hold 20Buy with Eris100% of its start price2 FornaxYou hold 39.8285Buy with
+       Pay with any of these. Prices move once a day: a token many people pay with costs more the next day, the others cost less.100% of its start price2 FomalhauteYou hold 26.3333Buy with Fomalhaute100% of its start price2 ErisYou hold 20Buy with Eris100% of its start price2 FornaxYou hold 35.0666Buy with
 [PASS] the pass card names the four tokens
 [PASS] on the first day all prices are at their start, so no token is marked the best deal
 [PASS] no run can be started before buying the pass
 [PASS] Ann's pass bought through the page: 2 Fomalhaute (approve, then enter)
-       Run 1 of day 0 · seed 1670984535 · normal | Playing: 0 moves, 0 stages calmed. Hand it in within about 17 min.
-[PASS] run 1 started on chain and the game opened on the chain's seed (1670984535)
+       Run 1 of day 0 · seed 1652807181 · normal | Playing: 0 moves, 0 stages calmed. Hand it in within about 17 min.
+[PASS] run 1 started on chain and the game opened on the chain's seed (1652807181)
 [PASS] the original game itself shows that seed
        moves recorded from the real buttons: g e
 [PASS] the recorder caught every move, and replaying them gives the screen's round 2 and score -2
@@ -36,62 +36,62 @@
 [PASS] Bot1's pass bought with Fomalhaute through the page
 [PASS] Ann has started all three of her runs
 [PASS] the lockout: Ann has no runs left today -> "Done for today: next runs in about 30 min"
-       Ann run 2 (seed 522472545): bot won -> page: Won! The replay check agrees. Hand it in to earn 20 points (563 characters on chain).
+       Ann run 2 (seed 237266787): bot won -> page: Won! The replay check agrees. Hand it in to earn 20 points (551 characters on chain).
 [PASS] Ann run 2: the page replays the bot's moves to the same end (won)
 [PASS] Ann run 2: the page offers a hand-in only for a won run
 [PASS] Ann run 2: handed in on chain, the hall holds the hash of exactly those moves
-       Ann run 3 (seed 1835183711): bot won -> page: Won! The replay check agrees. Hand it in to earn 20 points (382 characters on chain).
-[PASS] Ann run 3: the page replays the bot's moves to the same end (won)
+       Ann run 3 (seed 836194804): bot lost -> page: Run over: the run was lost after 4 stage(s); only won runs earn points. Nothing to hand in for this one.
+[PASS] Ann run 3: the page replays the bot's moves to the same end (lost)
 [PASS] Ann run 3: the page offers a hand-in only for a won run
-[PASS] Ann run 3: handed in on chain, the hall holds the hash of exactly those moves
-       Ben run 1 (seed 1785957240): bot lost -> page: Run over: the run was lost after 4 stage(s); only won runs earn points. Nothing to hand in for this one.
+       Ben run 1 (seed 492863000): bot lost -> page: Run over: the run was lost after 2 stage(s); only won runs earn points. Nothing to hand in for this one.
 [PASS] Ben run 1: the page replays the bot's moves to the same end (lost)
 [PASS] Ben run 1: the page offers a hand-in only for a won run
-       Ben run 2 (seed 1296724995): bot lost -> page: Run over: the run was lost after 2 stage(s); only won runs earn points. Nothing to hand in for this one.
-[PASS] Ben run 2: the page replays the bot's moves to the same end (lost)
+       Ben run 2 (seed 1888905421): bot won -> page: Won! The replay check agrees. Hand it in to earn 20 points (520 characters on chain).
+[PASS] Ben run 2: the page replays the bot's moves to the same end (won)
 [PASS] Ben run 2: the page offers a hand-in only for a won run
-       Ben run 3 (seed 1840729089): bot won -> page: Won! The replay check agrees. Hand it in to earn 20 points (436 characters on chain).
-[PASS] Ben run 3: the page replays the bot's moves to the same end (won)
+[PASS] Ben run 2: handed in on chain, the hall holds the hash of exactly those moves
+       Ben run 3 (seed 1539067697): bot lost -> page: Run over: the run was lost after 2 stage(s); only won runs earn points. Nothing to hand in for this one.
+[PASS] Ben run 3: the page replays the bot's moves to the same end (lost)
 [PASS] Ben run 3: the page offers a hand-in only for a won run
-[PASS] Ben run 3: handed in on chain, the hall holds the hash of exactly those moves
-       Bot1 run 1 (seed 2120561259): bot lost -> page: Run over: the run was lost after 3 stage(s); only won runs earn points. Nothing to hand in for this one.
+       Bot1 run 1 (seed 644123808): bot lost -> page: Run over: the run was lost after 0 stage(s); only won runs earn points. Nothing to hand in for this one.
 [PASS] Bot1 run 1: the page replays the bot's moves to the same end (lost)
 [PASS] Bot1 run 1: the page offers a hand-in only for a won run
-       Bot1 run 2 (seed 1804836633): bot lost -> page: Run over: the run was lost after 4 stage(s); only won runs earn points. Nothing to hand in for this one.
+       Bot1 run 2 (seed 1596881790): bot lost -> page: Run over: the run was lost after 4 stage(s); only won runs earn points. Nothing to hand in for this one.
 [PASS] Bot1 run 2: the page replays the bot's moves to the same end (lost)
 [PASS] Bot1 run 2: the page offers a hand-in only for a won run
-       Bot1 run 3 (seed 1547854851): bot lost -> page: Run over: the run was lost after 0 stage(s); only won runs earn points. Nothing to hand in for this one.
-[PASS] Bot1 run 3: the page replays the bot's moves to the same end (lost)
+       Bot1 run 3 (seed 2131072247): bot won -> page: Won! The replay check agrees. Hand it in to earn 20 points (555 characters on chain).
+[PASS] Bot1 run 3: the page replays the bot's moves to the same end (won)
 [PASS] Bot1 run 3: the page offers a hand-in only for a won run
+[PASS] Bot1 run 3: handed in on chain, the hall holds the hash of exactly those moves
        3 of 8 bot-played runs were won and handed in
 [PASS] at least one run was won, so the hand-in and award path through the pages was tested (if not, run again: the seeds come from block hashes)
        Cat hands in a copy of Ann's won run 2 as her own run 1 (outside the page)
 
 == D. the relay desk replays the hand-ins and awards the wins ==
        Market PKI Tester (㊵). You are an approved relay (level 5). Refund window 600 blocks. REHEARSAL CHAIN - not mainnet.
-       Day 0, AnnHall, run 2: replayed, WON (5 stages, score 1386, 107 moves). To award.
-       Day 0, AnnHall, run 3: replayed, WON (5 stages, score 1291, 75 moves). To award.
-       Day 0, BenHall, run 3: replayed, WON (5 stages, score 1290, 80 moves). To award.
+       Day 0, AnnHall, run 2: replayed, WON (5 stages, score 1354, 112 moves). To award.
+       Day 0, BenHall, run 2: replayed, WON (5 stages, score 1297, 94 moves). To award.
+       Day 0, Bot1Hall, run 3: replayed, WON (5 stages, score 1378, 101 moves). To award.
        Day 0, CatHall, run 1: no award. move 0 (gsalamander) is not allowed: Pick one of the rare cards offered, or none.
 [PASS] the desk replayed 3 won run(s) and marks them to award
 [PASS] Cat's copied run is refused: it does not win on her own seed -> "Day 0, CatHall, run 1: no award. move 0 (gsalamander) is not allowed: Pick one of the rare cards offered, or none."
 [PASS] the relay awarded the 3 won run(s) on chain and nothing to Cat
-[PASS] points so far: 40 Ann, 20 Ben, 0 Bot1 (20 a won run)
+[PASS] points so far: 20 Ann, 20 Ben, 20 Bot1 (20 a won run)
 
 == E. a duel on day 0 is recorded on day 1 from the desk ==
-       duel 777: Ann vs Ben for 100 AFF each on day 0, Ann wins (posted as the relay desk does)
-       (the local chain moves on to block 28346125: day 1)
+       duel 777: Ann vs Ben for 100 AFF each on day 0, Ben wins (posted as the relay desk does)
+       (the local chain moves on to block 28347179: day 1)
        Duel 777 (AnnHall vs BenHall): settled, to record.
 [PASS] the desk lists duel 777 to record
 [PASS] duel 777 recorded through the desk: both pass holders get 100 points
 
 == F. day 2: Ann claims day 0's prize in calm.html; the prices moved ==
-       (the local chain moves on to block 28346126: day 2)
-       Day 0: 140 of 260 points -> 2.6923 Fomalhaute, 5.3846 FornaxClaim day 0
-[PASS] the page offers Ann day 0's prize (140 of 260 points)
-[PASS] Ann got her share: 2.692307692307692307 Fomalhaute and 5.384615384615384615 Fornax
+       (the local chain moves on to block 28347370: day 2)
+       Day 0: 120 of 260 points -> 2.3076 Fomalhaute, 4.6153 FornaxClaim day 0
+[PASS] the page offers Ann day 0's prize (120 of 260 points)
+[PASS] Ann got her share: 2.307692307692307692 Fomalhaute and 4.615384615384615384 Fornax
 [PASS] the claim button is gone after claiming
-       Pay with any of these. Prices move once a day: a token many people pay with costs more the next day, the others cost less.125% of its start price2.5 FomalhauteYou hold 29.4065Buy with Fomalhaute100% of its start price2 ErisYou hold 20Buy with Eris100% of its s
+       Pay with any of these. Prices move once a day: a token many people pay with costs more the next day, the others cost less.125% of its start price2.5 FomalhauteYou hold 26.6410Buy with Fomalhaute100% of its start price2 ErisYou hold 20Buy with Eris100% of its s
 [PASS] the pass card marks the best deal of the day
 
 page errors: none

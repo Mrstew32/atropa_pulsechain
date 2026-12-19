@@ -1,3 +1,46 @@
+# Retest after power-ups (2026-12-19)
+
+New: `contracts/PowerLog.sol` (ours), the "Power-ups" panel on `relay.html`, and sealing and opening a power-up on
+`play.html`; see "Power-ups (PowerLog, ours)" in `../world-fixes/README.md`. Every suite ran again on fresh local
+copies of PulseChain mainnet (anvil fork, chain 31337, forked at blocks 28,345,595 to 28,346,274), compiled from one
+file set with PowerLog added (DuelGate, LandDeeds and LandRent came out byte for byte the same). The power-up chain
+ran on its own copy after a land rehearsal, with no rewinds. Nothing was sent to mainnet or testnet. Outputs:
+`power-ups/`, `../duel-safety/` and `../prize-hall/`.
+
+| Suite | Result |
+|---|---|
+| `../world-fixes/rehearse_land_duel.js` | 10/10 refusals as they should be; 1,200 AFF in, 1,200 AFF accounted for. WAR.Faa drew no H2O this run, so the "more H2O than the YUE holds" refusal had nothing to test |
+| `../world-fixes/test_land_page.js` | 21 passed, 0 failed (World took every claim on the first try) |
+| `../world-fixes/test_land_setup_page.js` | 19 passed, 0 failed (full setup 18,399,437 gas; second room 747,711) |
+| `../world-fixes/test_land_extras.js` | 18 passed, 0 failed |
+| `../world-fixes/rehearse_land_rent.js` (on its own copy after a second land rehearsal, which drew H2O: 11/11 refused) | 12 passed, 0 failed; 14 of 14 wrong moves refused; every one of the five tokens adds up (sent in = collected + taken back + still set aside) |
+| `../world-fixes/test_land_rent_pages.js` | 33 passed, 0 failed |
+| `../world-fixes/rehearse_power.js` (new, on its own copy after a third land rehearsal, which drew H2O: 11/11 refused) | 16 passed, 0 failed; 9 of 9 wrong moves refused (a player listing a token, a cap over +50%, a seal on someone else's duel, a second seal, an opening with the wrong amount, opening after the result, and more); a seal for more than is free counted for nothing; borrowed tokens and a seal never opened were caught by the relay's rule; the cooldown held the used Fornax for 300 blocks, then let it go; no token moved. Deploy 1,560,228 gas; seal about 96,200; open 172,819 to 175,245 when counted, 133,231 when not, 68,223 for "no power-up" |
+| `../world-fixes/test_power_pages.js` (new) | 38 passed, 0 failed: the desk listed tokens by "% a token" and by "% for 1% of supply" (Eris: 992.79 gives +10%), refused a reveal window that does not fit before refunds, raised the cap, was read-only for the relay wallet and deployed a second PowerLog; the play page sealed and opened power-ups for both players (sealing first when a player moved without it), refused amounts over what is free, showed the cooldown and when it ends, and said so when the choice was in another browser; the relay desk waited for the openings, posted with both boosts, and dropped a seal never opened; the shared rule flips a 100 vs 95 duel with +6% and not with +5% |
+| `../mainnet-rehearsal/test_setup_page.js` | 8 of 8 steps, 7,142,168 gas; nothing left to send after a reload |
+| `../mainnet-rehearsal/relay_prep.js` | all steps ok |
+| `../mainnet-rehearsal/test_relay_page.js` | 44 passed, 0 failed |
+| `../mainnet-rehearsal/test_play_page.js` | 40 passed, 0 failed |
+| `../duel-safety/test_escrow_paths.js` | 11 passed, 0 failed |
+| `../prize-hall/rehearse_prize_hall.js` | 31 passed, 0 failed; 34 of 34 wrong moves refused (no tie this time); the farmer's wallets took 58.3% of day 0's prize |
+| `../prize-hall/test_arcade_pages.js` | 55 passed, 0 failed (3 of 8 bot runs won; each won run adds a check) |
+
+No page showed a script error.
+
+Things that came up while building power-ups, all fixed before these results:
+
+- **A lapsed duel held up a promise on the relay desk.** The desk gives each duel it can accept one of the relay's
+  open promises. A duel from the land rehearsal had both stakes in but was past its refund point, and it still took
+  the only free promise, so the next real duel's "Accept" stayed greyed out. A duel that is too late to play no
+  longer takes a promise.
+- **"+10% for 1% of supply" came out as +9.99%.** The desk turned the percentage into a per-token value by rounding
+  down. It now rounds up, and the test checks that 1% of supply gives exactly +10%.
+- **One id for two things on the play page.** The "Seal" button and the "sealed" line shared an id. The line is now
+  `sealed-<n>`.
+- **The test runner waited on the chain copies.** The regression's first run waited for the local copies to time out
+  between phases and ran out of time before the last phase. The last phase (prize hall, arcade, power-ups) was run
+  again by itself, on copies forked at block 28,346,274, waiting on the tests only.
+
 # Retest after land rent (2026-12-19)
 
 New: `contracts/LandRent.sol` (ours), the "Land rent" panel on `relay.html`, the rent line and "Collect today's rent"
