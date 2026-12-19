@@ -143,7 +143,8 @@ game and registering on the market, shows what a move would score, and handles s
 player stronger in the duel. Players buy a weekly pass with any listed token; each token's price moves with how much
 it is used. Points come only from settled AFF duels and relay-checked side-game runs, and nothing can pay out more than
 the week's prize, which is fixed and set aside before anyone plays. Rehearsed on a local mainnet copy, with a farmer
-playing three wallets: `prize-hall/README.md`.
+playing three wallets: `prize-hall/README.md`. The first side game is a copy of Calm the Machine's engine
+(`calm-arena/`, the original repository untouched): a won Normal run, replayed and checked by the relay, earns points.
 
 ## TSFI2 engine build (Linux, native)
 
