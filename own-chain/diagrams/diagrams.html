@@ -45,6 +45,10 @@
   th { color: var(--gold); font-weight: 600; background: #111a17; }
   td:first-child { font-weight: 600; color: var(--ink); white-space: nowrap; }
   .col { display: flex; flex-direction: column; }
+  .fx { border: 1.5px solid var(--jade); border-radius: 7px; padding: 4px 8px; margin-top: 6px; font-size: 12.5px; color: var(--jade); }
+  .broken { border: 1.5px dashed var(--berry); border-radius: 7px; padding: 4px 8px; margin-top: 6px; font-size: 12.5px; color: #ff9db3; }
+  .chip { border: 1.5px solid var(--line); border-radius: 18px; padding: 5px 11px; font-size: 13px; background: var(--card); white-space: nowrap; }
+  .lg-broken::before { border-color: var(--berry) !important; border-style: dashed !important; }
 </style>
 </head>
 <body>
@@ -92,7 +96,7 @@
       <div class="box ours"><div class="who">PowerLog (if registered)</div><h3>Power-up</h3><p>A sealed token and amount, opened after both moves. It counts as Charge × (1 + boost), at most +50%, and only if that much was free in your wallet and LAU. No token moves.</p>
         <div class="v4">v4: the seal must be in before the duel is accepted.</div></div>
       <div class="down">↓</div>
-      <div class="box maria"><div class="who">RING · not in the duel</div><h3><code>RING.Eta()</code></h3><p>Maria's other move. Her RING calls the Zurich room "Phobos", so it is played in the same room as the duels. It returns Phoebe, Iota, Chao and a Charge, and records your "moment" (Iota). Live on mainnet. Its proposed job is in diagram 6.</p></div>
+      <div class="box maria"><div class="who">RING · runs inside World and WAR</div><h3><code>RING.Eta()</code></h3><p>Maria's other move, always in the Zurich room (her RING calls it "Phobos"). It reacts your YUE there, returns Phoebe, Iota, Chao and a Charge, and records your "moment" (Iota). Every land claim runs it (META's <code>Beat</code>: the VITUS, Buzz and reach of the claim), and so does every <code>WAR.Faa</code> (the H2O draw). See diagram 7.</p></div>
     </div>
   </div>
 </section>
@@ -231,17 +235,67 @@
     <tr><td>Eris</td><td><span class="tag t-maria">Maria</span> the room's Eris sets the base (b) of every Charge in that room · <span class="tag t-built">built</span> pass token, rent token, power-up token</td><td>has jobs</td></tr>
     <tr><td>Fornax</td><td><span class="tag t-maria">Maria</span> feeds Epibar (yours) and Hypobar (the room's) · <span class="tag t-built">built</span> power-up token (tested: 5 Fornax = +2.5%), prize, pass and rent token</td><td><span class="tag t-prop">proposed</span> <b>tie-breaker:</b> when Charges tie, the higher Epibar in the room wins instead of a refund</td></tr>
     <tr><td>Tethys (CHO)</td><td><span class="tag t-built">built</span> pass token, rent token, power-up token</td><td>has jobs</td></tr>
-    <tr><td>Phobos (qZů)</td><td><span class="tag t-maria">Maria</span> the Zurich room's own token: the exponent (e) of every Charge in Zurich, and it sizes the CHEON reward. Her RING plays <code>Eta</code> in this room too · <span class="tag t-built">built</span> rent token</td><td>has jobs · <span class="tag t-prop">proposed</span> also powers the Eta omen (below)</td></tr>
+    <tr><td>Phobos (qZů)</td><td><span class="tag t-maria">Maria</span> the Zurich room's own token: the exponent (e) of every Charge in Zurich, and it sizes the CHEON reward. Her RING plays <code>Eta</code> in this room too · <span class="tag t-built">built</span> rent token</td><td>has jobs</td></tr>
     <tr><td>Another room's token</td><td><span class="tag t-maria">Maria</span> the same job as Phobos, for a market that picks another room</td><td>has jobs</td></tr>
     <tr><td>AFF</td><td><span class="tag t-built">built</span> the stake token; settled AFF duels give arcade points</td><td>has jobs</td></tr>
     <tr><td><code>CHEON.Su</code> + Charge</td><td><span class="tag t-maria">Maria</span> the move and its score · <span class="tag t-built">built</span> decides every duel; World claims need Charge ≥ Bun</td><td>has jobs</td></tr>
     <tr><td>Hypobar / Epibar</td><td><span class="tag t-maria">Maria</span> running totals per room, returned by every move; recorded in the gate's <code>Moved</code> event, unused</td><td><span class="tag t-prop">proposed</span> the tie-breaker above, and a <b>room rank</b> on the player page (who has played a room most)</td></tr>
-    <tr><td><code>RING.Eta</code></td><td><span class="tag t-maria">Maria</span> live, records each player's moment (Iota); unused</td><td><span class="tag t-prop">proposed</span> <b>daily omen</b> in the arcade: once a day a pass holder plays Eta through the hall for a few points, more with Phobos in the LAU. Each wallet needs a pass, so bots pay to farm it</td></tr>
+    <tr><td><code>RING.Eta</code></td><td><span class="tag t-maria">Maria</span> runs inside every land claim (META's <code>Beat</code>: VITUS paid, Buzz added, reach) and every <code>WAR.Faa</code> (H2O, founding rooms); records your moment (Iota) · <span class="tag t-built">built</span> land layer (diagram 7)</td><td>has jobs</td></tr>
     <tr><td>CHEON reward, YUE token</td><td><span class="tag t-maria">Maria</span> each move drops up to 1 CHEON into your YUE and 1 YUE into your wallet; you need YUE to move</td><td><span class="tag t-prop">proposed</span> shown on the player page as "move rewards"</td></tr>
     <tr><td>VITUS, H2O</td><td><span class="tag t-built">built</span> land items: earned on World, paid by Distribute, taken out of the YUE, sold back 1:1 for WM or Call</td><td>has jobs</td></tr>
     <tr><td>World, WAR, GWAT</td><td><span class="tag t-built">built</span> squares, H2O, founding rooms (diagram 3)</td><td>has jobs</td></tr>
     <tr><td>Market token, Z-Machine, escrow</td><td><span class="tag t-built">built</span> register and mailbox; the escrow's judge slot, pointed at the gate; holds every stake and takes the 10%</td><td>has jobs</td></tr>
   </table>
+</section>
+
+
+<!-- ============================================================ 7. WORLD'S GUTS -->
+<section id="world">
+  <h1>7 · World, VITUS, WAR, H2O, GWAT and YUE, function by function</h1>
+  <p class="sub">Maria's land layer, with our seven fixes. Nothing here touches the duel's money. It turns moves into land, land into items, and items back into WM and Call.</p>
+  <div class="legend"><span class="lg-maria">Maria's code</span><span class="lg-ours">our fix (numbered as in world-fixes)</span><span class="lg-broken">broken on mainnet, left as is</span></div>
+  <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap; margin-bottom:16px;">
+    <span class="chip"><b>Claim</b> <code>World.Code</code></span><span class="right">→</span>
+    <span class="chip">Buzz + <b>VITUS</b> into your YUE</span><span class="right">→</span>
+    <span class="chip"><b>Try for H2O</b> <code>WAR.Faa</code></span><span class="right">→</span>
+    <span class="chip"><b>Found a room</b> <code>GWAT.Gwat</code></span><span class="right">→</span>
+    <span class="chip">host pays Buzz</span><span class="right">→</span>
+    <span class="chip"><b>sell back</b> 1:1</span>
+  </div>
+  <div style="display:grid; grid-template-columns: repeat(3, 1fr); gap: 12px; align-items: start;">
+    <div class="col" style="gap:8px">
+      <div class="who" style="color:var(--gold); font-size:13px">WORLD · the land</div>
+      <div class="box maria"><h3><code>Code(lat, lon, room)</code> · claim</h3><p>Runs your <code>CHEON.Su</code> in the room, then META's <code>Beat</code> (which plays <code>RING.Eta</code>) for three numbers: <b>Dione</b> (VITUS paid), <b>Deimos</b> (Buzz added) and <b>Yeo</b> (reach). The square must be within Yeo of the room's spot on the map. If your Charge ≥ the square's <b>Bun</b>: Bun grows by the room's Hypobar, Dione VITUS goes into your YUE, and your Buzz there grows by Deimos.</p>
+        <div class="fx">fix 2: records the latitude, so <code>Tail</code> and <code>Distribute</code> can find claimers (before, they found nobody)</div></div>
+      <div class="box maria"><h3><code>Bun</code> · <code>Buzz</code> · <code>Tail(room, n)</code></h3><p>Reads: a square's height, a claimer's score, and the n-th claimer in a room (what WAR and GWAT point at).</p></div>
+      <div class="box maria"><h3><code>Whitelist(room, token, yes)</code></h3><p>World's owner or the room's owner lets a token be used to pay that room's landholders.</p></div>
+      <div class="box maria"><h3><code>Distribute(room, token, amount)</code></h3><p>Pays each claimer their Buzz (up to an equal share) from the payer's wallet into their YUE, and uses that Buzz up. Amounts of 1,111,111,111 smallest units or less pay nothing.</p></div>
+      <div class="box ours"><h3><code>Genesis()</code></h3><p>Once, by World's owner: builds VITUS.</p><div class="fx">fix 1: her constructor built VITUS before World existed, so World could not be deployed</div></div>
+    </div>
+    <div class="col" style="gap:8px">
+      <div class="who" style="color:var(--gold); font-size:13px">VITUS · the land item</div>
+      <div class="box maria"><h3><code>Mint(to, amount)</code></h3><p>Only World. Into the claimer's YUE. Above a cap from Maria's map, the extra goes to World's pot, or is burned once the pot is full. Sells for WM 1:1, paid from the WM that buyers paid in.</p><div class="fx">fix 3: no CHAN ownership asked for</div></div>
+      <div class="box ours"><h3><code>Withdraw(amount)</code></h3><p>From your own wallet only: moves your VITUS out of your YUE to you.</p><div class="fx">fix 7: her route through CHAN could never work</div></div>
+      <div class="who" style="color:var(--gold); font-size:13px; margin-top:6px">WAR · the water draw</div>
+      <div class="box maria"><h3><code>Faa(room, n)</code></h3><p>Needs a claimer at position n who still has Buzz. Plays <code>RING.Eta</code>: Waat = Phoebe<sup>Charge</sup> mod a map number. If Waat beats the best recorded for that position, <b>Iota</b> H2O goes into the <b>caller's</b> YUE and CO2 grows by Chao.</p>
+        <div class="fx">fix 5: records the best Waat (before, one spot could be farmed without end)</div></div>
+      <div class="box ours"><h3><code>Genesis()</code></h3><p>Once, by WAR's owner: builds H2O.</p><div class="fx">fix 4: same as fix 1</div></div>
+      <div class="who" style="color:var(--gold); font-size:13px; margin-top:6px">H2O · the water item</div>
+      <div class="box maria"><h3><code>Mint</code> · <code>Withdraw</code></h3><p>Only WAR mints, into the YUE, with the same cap as VITUS. Sells for Call 1:1, paid from the Call that buyers paid in.</p><div class="fx">fix 3 and fix 7: H2O had no way out of a YUE at all</div></div>
+    </div>
+    <div class="col" style="gap:8px">
+      <div class="who" style="color:var(--gold); font-size:13px">GWAT · founding rooms</div>
+      <div class="box maria"><h3><code>Gwat(room, n)</code></h3><ul><li>One per player per parent room, on Maria's map, asset not forbidden.</li><li>Runs <code>WAR.Faa(room, n)</code>; its Waat becomes the new room's number (refused if taken or on a bad number).</li><li>Builds a new room (QING) named "<i>you</i>'s <i>asset</i> GWAT", symbol 骨…, owned by you and CHO.</li><li>You get GWAT tokens equal to the room's supply.</li><li>The parent must have ≥ 777 tokens: Zurich (547) can't, MrStu (2,244) can.</li></ul>
+        <div class="fx">fix 6: no CHO ownership asked for (a room never needs it)</div></div>
+      <div class="box maria"><h3><code>GetMapGwat(lat, lon)</code></h3><p>Which founded room sits on a spot. Moves can't be played inside a founded room yet: Maria's live map doesn't list them.</p></div>
+      <div class="who" style="color:var(--gold); font-size:13px; margin-top:6px">YUE · your game box (live, unchanged)</div>
+      <div class="box maria"><h3>What it holds</h3><p>One per player, made at <code>SEI.Start</code>. Holds your CHEON rewards, VITUS, H2O and land payouts, and your Hypobar/Epibar per room.</p></div>
+      <div class="box maria"><h3><code>React(room)</code> · <code>MintToOrigin()</code> · <code>Bar(room)</code></h3><p>Only CHAN (inside a move). React needs YUE token in your wallet, asks XIE for the Charge and adds to the bars. MintToOrigin hands 1 YUE token to your wallet. Bar reads the bars.</p></div>
+      <div class="box maria"><h3><code>Hong</code> / <code>Hung</code></h3><p>Anyone buys a room's token from the YUE's own stock, or sells it back, at Maria's rate. It only works while that YUE holds stock.</p></div>
+      <div class="box maria"><h3><code>Withdraw(token, to, amount)</code></h3><div class="broken">Only CHAN may call it, and its game-token check is misspelled, so it refuses every token. Anything else in a YUE stays there. Our VITUS and H2O get out on their own (fix 7).</div></div>
+    </div>
+  </div>
+  <p class="note">A player needs a little CHO and a little of the room's token to claim (META works out reach from wallet + 10 × LAU + 40 × YUE). World refuses some blocks with a divide-by-zero in META; it works again after the next move in the room. Gas: claim 2.65 to 2.78M, WAR.Faa 1.28 to 1.37M, found a room 4.20 to 4.31M.</p>
 </section>
 
 </body>
