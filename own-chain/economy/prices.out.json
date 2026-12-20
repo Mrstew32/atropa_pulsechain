@@ -1,0 +1,39 @@
+{
+ "AFF": {
+  "plsPerToken": 33.881,
+  "plsInPair": 161056749,
+  "tokensInPair": 4753600
+ },
+ "Fornax": {
+  "plsPerToken": 834360,
+  "plsInPair": 25727900,
+  "tokensInPair": 31
+ },
+ "Fomalhaute": {
+  "plsPerToken": 487890,
+  "plsInPair": 12017675,
+  "tokensInPair": 25
+ },
+ "Eris": {
+  "plsPerToken": 1043700,
+  "plsInPair": 10704030,
+  "tokensInPair": 10
+ },
+ "Tethys (CHO)": {
+  "plsPerToken": 45668,
+  "plsInPair": 3663917,
+  "tokensInPair": 80
+ },
+ "FED": {
+  "plsPerToken": 1.9889,
+  "plsInPair": 946568972,
+  "tokensInPair": 475920297
+ },
+ "WM": {
+  "plsPerToken": 9.7913,
+  "plsInPair": 238162942,
+  "tokensInPair": 24323946
+ },
+ "block": 28358427,
+ "gasPriceGwei": 853153
+}

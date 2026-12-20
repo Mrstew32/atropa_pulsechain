@@ -182,6 +182,10 @@ what is on their own LAU and YUE: reach grows with the room's token in their Yua
 LAU, and every claim needs Fornax, Tethys and the Zurich room's token. RoomWatch keeps a public record of what each
 room holds and flags any drop. See "Targets" in `worlds/README.md`.
 
+The economy (`economy/ECONOMY.md`, design, nothing deployed): how the duel cut, land rent, prizes and liquidity form
+one loop, what each of Maria's six minters does (read live, checked on local copies of mainnet) and its real-life
+twin, and the numbers for one World from `economy/model.js`.
+
 ## Duel safety: the escrow's own doors (`duel-safety/`)
 
 The escrow is Maria's code and two of its functions are open to anyone: `evaluateAndSettle` and, once a stake's

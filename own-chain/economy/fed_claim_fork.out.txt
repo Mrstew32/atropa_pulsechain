@@ -1,0 +1,4 @@
+FED bought on the fork: 501.999191987701203292
+new family token 0x4fA3Ff75EE672F7025071F58EF21926E3cA96cF5 registered: true debenture: true
+minted 100 X for 100 FED; X balance 100.0
+TLRz.Claim(X, 100): received 100.0 PARADE ㉾ (TLRz's parent) for 100 X made from FED

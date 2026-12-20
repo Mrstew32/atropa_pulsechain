@@ -1,0 +1,24 @@
+   .. 0s buy AFF
+   .. 3s bought
+== Index minter: a builder's World money, two seasons, parent AFF, nothing minted up front
+[pass] minting costs 1 AFF per unit (Multiplier 1)
+   .. 6s approve
+   .. 7s mint
+   .. 7s estimate 116680
+[pass] 100 S1 for 100 AFF, 50 S2 for 50 AFF: every unit is backed
+[pass] a sibling cashes out through the other season: 30 S1 into S2 pays 30 AFF
+[pass] cashing out its own season burns it: 20 S1 pays 20 AFF
+[pass] refused: another creator's token with the same parent cannot cash out of this World's reserve
+[pass] if the builder withdraws the handed-in S1 from S2, S2's claims are switched off for good
+[pass] refused: after that, nobody can cash S2 out (its 50 AFF stay locked)
+[pass] refused: the builder cannot take the AFF itself
+
+== Personal minter: a rank token, parent Fornax (a power token), seed 0.001 rank to the creator up front
+   Fornax bought on the fork: 0.059636604270846839
+[pass] each new 0.001 rank costs 0.001 Fornax more than the last  0.003, 0.004, 0.005, 0.006, 0.007 Fornax
+[pass] the 0.025 Fornax paid sit in the rank token
+[pass] cashing 0.001 rank out pays back 0.001 Fornax only, and burns it
+[pass] refused: the creator cannot take the Fornax out (0.024 stay locked for good)
+
+12/12 checks passed
+exit 0
