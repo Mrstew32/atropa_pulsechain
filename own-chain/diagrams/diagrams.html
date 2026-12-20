@@ -1,0 +1,248 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Duel arena: block diagrams</title>
+<style>
+  :root { --bg:#0c1311; --card:#121c19; --ink:#eee7d4; --dim:#9faba3; --line:#2b3c36; --gold:#e9cf8c; --jade:#62d6a2; --sky:#7cc6e6; --rose:#ff86a2; --berry:#d23c63; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: #060a09; color: var(--ink); font: 15px/1.4 Inter, "DejaVu Sans", sans-serif; }
+  section { width: 1120px; margin: 0 auto 40px; padding: 28px 30px 30px; background: var(--bg); border: 1px solid var(--line); border-radius: 14px; }
+  h1 { font: 600 27px/1.2 "DejaVu Serif", Georgia, serif; color: var(--gold); margin: 0 0 4px; letter-spacing: .3px; }
+  .sub { color: var(--dim); margin: 0 0 16px; font-size: 14.5px; }
+  .legend { display: flex; gap: 18px; flex-wrap: wrap; font-size: 12.5px; color: var(--dim); margin-bottom: 18px; }
+  .legend span::before { content: ""; display: inline-block; width: 22px; height: 12px; margin-right: 6px; vertical-align: -1px; border-radius: 3px; border: 2px solid; }
+  .lg-maria::before { border-color: var(--sky) !important; background: rgba(124,198,230,.10); }
+  .lg-ours::before { border-color: var(--jade) !important; background: rgba(98,214,162,.10); }
+  .lg-prop::before { border-color: var(--rose) !important; border-style: dashed !important; }
+  .lg-v4::before { border-color: var(--gold) !important; border-style: dashed !important; }
+  .lg-money::before { border-color: var(--gold) !important; background: rgba(233,207,140,.18); }
+  .box { background: var(--card); border: 2px solid var(--line); border-radius: 10px; padding: 10px 13px; }
+  .box h3 { margin: 0 0 3px; font: 600 15.5px/1.25 Inter, sans-serif; color: var(--ink); }
+  .box h3 code { color: var(--gold); }
+  .box p { margin: 3px 0 0; color: #d4d9cf; font-size: 13.5px; }
+  .box ul { margin: 4px 0 0; padding-left: 17px; font-size: 13.5px; color: #d4d9cf; }
+  .box li { margin: 1px 0; }
+  .who { font-size: 11.5px; text-transform: uppercase; letter-spacing: .8px; color: var(--dim); margin-bottom: 2px; }
+  .maria { border-color: var(--sky); background: #0f1c20; }
+  .ours { border-color: var(--jade); background: #0f1d17; }
+  .prop { border-color: var(--rose); border-style: dashed; background: #1a1215; }
+  .money { border-color: var(--gold); background: #1d1a10; }
+  .tag { display: inline-block; font-size: 11px; font-weight: 600; padding: 1px 7px; border-radius: 9px; margin-left: 6px; vertical-align: 1px; }
+  .t-v4 { border: 1.5px dashed var(--gold); color: var(--gold); }
+  .t-prop { border: 1.5px dashed var(--rose); color: var(--rose); }
+  .t-built { border: 1.5px solid var(--jade); color: var(--jade); }
+  .t-maria { border: 1.5px solid var(--sky); color: var(--sky); }
+  .v4 { border: 1.5px dashed var(--gold); border-radius: 7px; padding: 5px 8px; margin-top: 6px; font-size: 13px; color: var(--gold); }
+  code { font-family: "JetBrains Mono", "DejaVu Sans Mono", monospace; font-size: .92em; }
+  .down { text-align: center; color: var(--dim); font-size: 20px; line-height: 1; margin: 5px 0; }
+  .right { display: flex; align-items: center; justify-content: center; color: var(--dim); font-size: 22px; }
+  .formula { font: 600 20px/1.3 "JetBrains Mono", monospace; color: var(--gold); text-align: center; margin: 4px 0 8px; }
+  .note { color: var(--dim); font-size: 13px; margin-top: 12px; }
+  .big { font: 700 22px/1.1 Inter, sans-serif; color: var(--gold); }
+  table { border-collapse: collapse; width: 100%; font-size: 13.5px; }
+  th, td { border: 1px solid var(--line); padding: 7px 9px; vertical-align: top; text-align: left; }
+  th { color: var(--gold); font-weight: 600; background: #111a17; }
+  td:first-child { font-weight: 600; color: var(--ink); white-space: nowrap; }
+  .col { display: flex; flex-direction: column; }
+</style>
+</head>
+<body>
+
+<!-- ============================================================ 1. THE MOVE -->
+<section id="move">
+  <h1>1 · A move, function by function: where Charge comes from</h1>
+  <p class="sub">One press of Move runs Maria's tower from the top. Everything a move scores comes from what is held, by you and by the room, at that block.</p>
+  <div class="legend"><span class="lg-maria">Maria's live contract</span><span class="lg-ours">ours</span><span class="lg-v4">gate v4 (being built now)</span></div>
+  <div style="display:grid; grid-template-columns: 1fr 1fr; gap: 0 22px;">
+    <div class="col">
+      <div class="box ours"><div class="who">Player · gate</div><h3><code>gate.move(duel)</code></h3>
+        <p>Refused unless the duel is accepted, it comes from the player's own wallet, they have not moved yet, and the move window is still open.</p>
+        <div class="v4">v4: also refused if the LAU now holds more of the tokens the score depends on than it did when the duel was accepted.</div></div>
+      <div class="down">↓</div>
+      <div class="box maria"><div class="who">CHEON</div><h3><code>CHEON.Su(room)</code> — the move</h3><p>Maria's move call, in the market's room (Zurich by default).</p></div>
+      <div class="down">↓</div>
+      <div class="box maria"><div class="who">SEI</div><h3><code>SEI.Chi()</code></h3><p>Finds the player's YUE and LAU from the wallet that sent the move. A wallet that never entered the game is refused.</p></div>
+      <div class="down">↓</div>
+      <div class="box maria"><div class="who">CHAN → YUE</div><h3><code>CHAN.ReactYue</code> → <code>YUE.React(room)</code></h3><p>Needs some YUE token in the wallet (each move hands out 1, below). Then asks XIE for the score.</p></div>
+      <div class="down">↓</div>
+      <div class="box maria"><div class="who">YUE</div><h3>Rewards and running totals</h3>
+        <ul><li><b>CHEON reward:</b> up to 1 CHEON into your YUE, sized by your room token.</li>
+        <li><code>YUE.MintToOrigin</code>: 1 YUE token to your wallet, which keeps you able to move.</li>
+        <li><code>YUE.Bar(room)</code>: your Hypobar and Epibar for this room, added up over every move.</li></ul></div>
+      <div class="down">↓</div>
+      <div class="box ours"><div class="who">Gate</div><h3>Records the move</h3><p>Writes the block and the Charge, and emits <code>Moved(charge, hypobar, epibar)</code>. The relay and both pages read this; nothing is replayed.</p></div>
+    </div>
+    <div class="col">
+      <div class="box maria" style="border-width:2.5px;"><div class="who">XIE → XIA · the score</div><h3><code>XIE.Power(room)</code> → <code>XIA.Charge(room)</code></h3>
+        <div class="formula">Charge = b<sup>e</sup> mod m</div>
+        <ul>
+          <li><b>b</b> = <code>QI.ReactWaat</code>: <b>Eris held by the room</b> ÷ the room's Entropy</li>
+          <li><b>e</b> = <code>MAI.React</code>: <b>the room's token in your LAU</b> ÷ your Entropy (in Zurich that token is Phobos, qZů)</li>
+          <li><b>m</b> = <b>Fomalhaute in your LAU</b></li>
+        </ul>
+        <p style="margin-top:8px;">So Charge is always below your LAU's Fomalhaute. No room token gives 1. An empty LAU gives 0. Tokens in your wallet don't count.</p></div>
+      <div class="down">↓</div>
+      <div class="box maria"><div class="who">XIE · the bars</div><h3>Omicron and Omega (Fornax)</h3>
+        <ul><li><b>Omicron</b> = Fornax in your LAU ÷ your Entropy → added to your <b>Epibar</b></li>
+        <li><b>Omega</b> = Fornax in the room ÷ the room's Entropy → added to your <b>Hypobar</b></li></ul></div>
+      <div class="down">↓</div>
+      <div class="box maria"><div class="who">Every reaction</div><h3>Entropy moves</h3><p>Each reaction changes the Entropy values, yours and the room's, so two moves never score quite the same, and a move by anyone in the room shifts the next one.</p></div>
+      <div class="down">↓</div>
+      <div class="box ours"><div class="who">PowerLog (if registered)</div><h3>Power-up</h3><p>A sealed token and amount, opened after both moves. It counts as Charge × (1 + boost), at most +50%, and only if that much was free in your wallet and LAU. No token moves.</p>
+        <div class="v4">v4: the seal must be in before the duel is accepted.</div></div>
+      <div class="down">↓</div>
+      <div class="box maria"><div class="who">RING · not in the duel</div><h3><code>RING.Eta()</code></h3><p>Maria's other move. Her RING calls the Zurich room "Phobos", so it is played in the same room as the duels. It returns Phoebe, Iota, Chao and a Charge, and records your "moment" (Iota). Live on mainnet. Its proposed job is in diagram 6.</p></div>
+    </div>
+  </div>
+</section>
+
+<!-- ============================================================ 2. ONE DUEL -->
+<section id="duel">
+  <h1>2 · One duel, every function in order</h1>
+  <p class="sub">Who calls it, what it does, and what it refuses. Example: 100 AFF each.</p>
+  <div class="legend"><span class="lg-maria">Maria's contract</span><span class="lg-ours">ours</span><span class="lg-v4">gate v4 (being built now)</span><span class="lg-money">money moves</span></div>
+  <div style="display:grid; grid-template-columns: 1fr 34px 1fr 34px 1fr; gap: 10px 0; align-items: stretch;">
+    <div class="box money"><div class="who">Player A · gate → escrow</div><h3>1 · <code>stake(duel, B, AFF, 100)</code></h3><p>100 AFF goes into Maria's escrow as its own trade. Refused unless A is registered, the token is one the market takes, and setup is finished (escrow given up).</p></div>
+    <div class="right">→</div>
+    <div class="box money"><div class="who">Player B · gate → escrow</div><h3>2 · <code>join(duel)</code></h3><p>B's 100 goes in too: pot 200. Only the named opponent, and only with enough time left before refunds.</p></div>
+    <div class="right">→</div>
+    <div class="box ours"><div class="who">Host · market token</div><h3>3 · <code>ho(gate, 180)</code></h3><p>Your promise: "the winner is paid 180". Declared ahead; one is used up per duel.</p></div>
+
+    <div class="box ours"><div class="who">Relay · gate</div><h3>4 · <code>open(duel, promise)</code></h3><p>Accepts the duel. Checks the promise is 90% of the pot, both players have their own LAU, and time is left. The move window starts.</p>
+      <div class="v4">v4: records each LAU's holdings (the loadout lock).</div></div>
+    <div class="right">→</div>
+    <div class="box ours"><div class="who">Each player · PowerLog</div><h3>5 · <code>seal(duel, hash)</code></h3><p>Optional power-up: only a fingerprint goes on chain, so nobody can see the choice.</p>
+      <div class="v4">v4: must be sent before step 4.</div></div>
+    <div class="right">→</div>
+    <div class="box ours"><div class="who">Each player · gate → CHEON</div><h3>6 · <code>move(duel)</code></h3><p>Once each, inside the move window. The gate runs <code>CHEON.Su</code> and records the Charge (diagram 1).</p></div>
+
+    <div class="box ours"><div class="who">Each player · PowerLog</div><h3>7 · <code>open(duel, token, amount, salt)</code></h3><p>Shows the sealed power-up after both moves, within the reveal window. It counts only if that much was free.</p></div>
+    <div class="right">→</div>
+    <div class="box ours"><div class="who">Relay · gate</div><h3>8 · <code>post(duel, winner, 180, result)</code></h3>
+      <ul><li>sender is the relay (level 5 exactly), not a player</li><li>pay = the promise</li><li>the winner moved; the loser didn't (window over) or scored lower</li><li>the result is logged on the market token (TTDATA)</li></ul></div>
+    <div class="right">→</div>
+    <div class="box money"><div class="who">Gate ↔ Maria's escrow</div><h3>9 · settle both trades</h3><p><code>evaluateAndSettle</code> ×2: the escrow asks the gate "release?" and the gate says yes only inside this post. 90% of each trade goes to the gate → <b>180 to the winner</b>, and 10% of each → <b>20 to the relay</b> → you.</p></div>
+  </div>
+  <div class="box ours" style="margin-top:14px;"><div class="who">Anyone · gate → escrow · no result in time</div><h3><code>refund(duel)</code></h3><p>After the refund window, each player gets their own full stake back, no fee. The gate tracks each side so nothing is sent twice. A tie, no moves, or a relay that never posts ends here.</p></div>
+  <p class="note">Setup once: <code>setup.html</code> (8 steps: token, Z-Machine, escrow, gate, bind, relay level, gate level, give up the escrow). Add-ons once each, for good: <code>gate.setAddon(kind, contract)</code> for power-ups, land, rent and the hall.</p>
+</section>
+
+<!-- ============================================================ 3. LAND -->
+<section id="land">
+  <h1>3 · Land deeds: the room's square as an extra stake</h1>
+  <p class="sub">The money side of the duel never changes. LandDeeds only moves the deed, and the winner claims the square on Maria's World.</p>
+  <div class="legend"><span class="lg-maria">Maria's World layer (7 fixes)</span><span class="lg-ours">ours</span></div>
+  <div style="display:grid; grid-template-columns: 1fr 34px 1fr 34px 1fr; gap: 10px 0;">
+    <div class="box ours"><div class="who">Before B matches the stake</div><h3>1 · <code>stakeLand(duel, lat, lon)</code></h3>
+      <ul><li>Unheld square: the player who started the duel puts it on.</li><li>Held square: only its holder, on a duel they are in. To win it, start a duel naming the holder; they put it on before joining.</li><li>One square per duel, and on one duel at a time.</li></ul></div>
+    <div class="right">→</div>
+    <div class="box ours"><div class="who">The duel runs (diagram 2)</div><h3>2 · <code>resolve(duel)</code></h3>
+      <ul><li>Settled: the deed is <b>decided</b> for the winner. Anyone can record it, and the square's next duel records it too.</li><li>Refunded: <b>void</b>, decides nothing, and the square is free again.</li></ul></div>
+    <div class="right">→</div>
+    <div class="box ours"><div class="who">Winner, own wallet</div><h3>3 · <code>claim(duel)</code></h3><p>The deed moves to the winner, and in the same transaction <code>World.Code</code> claims the square on World (it runs the winner's own <code>CHEON.Su</code>), which earns Buzz and VITUS. Refused if the square changed hands since.</p></div>
+  </div>
+  <div class="down">↓</div>
+  <div style="display:grid; grid-template-columns: repeat(3, 1fr); gap: 10px;">
+    <div class="box maria"><div class="who">World</div><h3>Bun and Buzz</h3><p><b>Bun</b> = a square's height: a claim needs a Charge at least that high. <b>Buzz</b> = your score on a square, earned by claiming it. If World refuses a claim on a block (her META), the deed still moves and the claim works after the next move in the room.</p></div>
+    <div class="box maria"><div class="who">World · relay desk</div><h3><code>Distribute</code></h3><p>The host pays every claim its Buzz in VITUS or H2O, into the landholder's YUE, using that Buzz up. The desk buys any shortfall from Maria's reserve (1 WM a VITUS, 1 Call an H2O).</p></div>
+    <div class="box maria"><div class="who">WAR</div><h3><code>WAR.Faa</code></h3><p>Try for H2O on a claimed position.</p></div>
+    <div class="box maria"><div class="who">GWAT</div><h3>Found a room</h3><p>One new room each, off a room of at least 777 tokens where someone has claimed. Zurich (547) can't; MrStu (2,244) can.</p></div>
+    <div class="box maria"><div class="who">YUE · fix 7</div><h3>Take items out</h3><p>VITUS and H2O can leave a YUE (only these two). Then sell back 1:1 for WM or Call.</p></div>
+    <div class="box ours"><div class="who">LandRent (optional)</div><h3>Rent for the deed holder</h3><p>A daily rent from tokens you stock, for a few days after each land win. See diagram 5.</p></div>
+  </div>
+  <p class="note">Setup (land-setup.html, 7 transactions, about 18.7M gas): World, Genesis (VITUS), WAR, Genesis (H2O), GWAT, LandDeeds, register on the gate.</p>
+</section>
+
+<!-- ============================================================ 4. TAX -->
+<section id="tax">
+  <h1>4 · Tax: Maria's 10% diyat, and every other cost</h1>
+  <p class="sub">Maria's escrow calls it an "SWR mismatch tax" (the diyat fee). It is taken once, on a posted result, from each stake.</p>
+  <div class="legend"><span class="lg-money">money moves</span><span class="lg-maria">Maria's escrow</span><span class="lg-ours">ours</span></div>
+  <div style="display:grid; grid-template-columns: 1fr 34px 1.15fr 34px 1fr; gap: 10px 0; align-items: center;">
+    <div class="col" style="gap:10px;">
+      <div class="box money"><div class="who">Player A</div><div class="big">100 AFF</div></div>
+      <div class="box money"><div class="who">Player B</div><div class="big">100 AFF</div></div>
+    </div>
+    <div class="right">→</div>
+    <div class="box maria" style="border-width:2.5px;"><div class="who">Maria's escrow · on the relay's post</div>
+      <h3>Each trade: 10% off the top</h3>
+      <ul><li>Trade A: 100 → <b>90</b> to the gate, <b>10</b> to the poster</li><li>Trade B: 100 → <b>90</b> to the gate, <b>10</b> to the poster</li></ul>
+      <p style="margin-top:6px;">The fee goes to the wallet that sent the transaction (<code>tx.origin</code>), which is always your relay.</p></div>
+    <div class="right">→</div>
+    <div class="col" style="gap:10px;">
+      <div class="box money"><div class="who">Winner (through the gate)</div><div class="big">180 AFF</div><p>+80 on their stake</p></div>
+      <div class="box money"><div class="who">Relay → "Send cut" → you</div><div class="big">20 AFF</div><p>the 10% cut</p></div>
+    </div>
+  </div>
+  <div style="display:grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-top: 16px;">
+    <div class="box ours"><h3>Any stake size S</h3><p>Pot 2S · winner <b>1.8 S</b> · cut <b>0.2 S</b> · the loser loses S. The gate works out the 90% itself, and the promise must match it, so nobody can change the split.</p></div>
+    <div class="box ours"><h3>No result: no tax</h3><p>A refund sends each player their full stake back. A tie, no moves, or a relay that never posts costs nothing but gas.</p></div>
+  </div>
+  <table style="margin-top:14px;">
+    <tr><th>Everything else</th><th>Fee</th><th>Who keeps it</th></tr>
+    <tr><td>Power-ups</td><td>none: nothing is deposited, spent or sold</td><td>nobody</td></tr>
+    <tr><td>Land claims, rent collected</td><td>none (gas only)</td><td>nobody</td></tr>
+    <tr><td>Arcade day pass</td><td>the pass price, in a listed token; price moves with use</td><td>you, the host (withdraw from the hall); tell players</td></tr>
+    <tr><td>Gas (PLS at 626,077 gwei)</td><td>setup ≈ 5,200 · host per duel ≈ 293 · player: get ready ≈ 8,756, stake ≈ 347, join ≈ 246, move ≈ 437</td><td>the chain</td></tr>
+  </table>
+  <p class="note">Your cut is in the stake token and the gas is in PLS, so set a minimum stake where 0.2 S is worth more than about 293 PLS.</p>
+</section>
+
+<!-- ============================================================ 5. LENDING -->
+<section id="lending">
+  <h1>5 · Lending: your tokens put to work</h1>
+  <p class="sub">Nobody borrows from players and nobody owes anything. You put stock into two contracts, and they hand it out by fixed rules. Neither can pay out more than it was given.</p>
+  <div class="legend"><span class="lg-ours">ours</span><span class="lg-money">tokens move</span><span class="lg-maria">Maria's</span></div>
+  <div style="display:grid; grid-template-columns: 1fr 1fr; gap: 16px;">
+    <div class="col">
+      <div class="box money"><div class="who">You → LandRent</div><h3>Stock the rent</h3><p>Send any of the five tokens or the room's token. <code>setRent(token, per square per day)</code> applies from the next day.</p></div>
+      <div class="down">↓</div>
+      <div class="box ours"><div class="who">Each day · <code>roll()</code></div><h3>Set aside today's rent</h3><p>Your rate per square, or an equal share of the free stock if there's less. What is set aside can't be taken back.</p></div>
+      <div class="down">↓</div>
+      <div class="box money"><div class="who">Deed holder · <code>collect(square, duel)</code></div><h3>Collect, once a day</h3><p>Only the holder, naming a land duel on that square they won within the last N days (1 to 365, 7 suggested). A holder who dodges every challenge stops earning.</p></div>
+      <div class="down">↓</div>
+      <div class="box ours"><h3>Not collected → back to your free stock</h3><p><code>withdraw</code> takes back only free stock.</p></div>
+    </div>
+    <div class="col">
+      <div class="box money"><div class="who">You → PrizeHall</div><h3>Stock the prizes</h3><p><code>setBudget(token, per day)</code>, for example 5 Fomalhaute and 10 Fornax.</p></div>
+      <div class="down">↓</div>
+      <div class="box ours"><div class="who">Each day opens</div><h3>The day's prize is set aside</h3><p>Shown to players before they buy a pass. It can't be taken back.</p></div>
+      <div class="down">↓</div>
+      <div class="box ours"><div class="who">Players earn points</div><h3>Runs and duels</h3><p>A won Calm the Machine run = 20 points. A settled AFF duel = the stake in points, for each pass holder in it.</p></div>
+      <div class="down">↓</div>
+      <div class="box money"><div class="who">Player · <code>claim(day)</code></div><h3>Share by points, from 2 days later</h3><p>Prize × your points ÷ all points. Unclaimed prizes return to your stock after 30 days.</p></div>
+    </div>
+  </div>
+  <div style="display:grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-top: 14px;">
+    <div class="box ours"><div class="who">PowerLog</div><h3>Power-ups lend nothing</h3><p>The tokens stay in the player's own wallet and LAU. PowerLog only logs what was used, and the cooldown keeps that amount "busy" (1,440 blocks, about 4 hours, suggested).</p></div>
+    <div class="box maria"><div class="who">Maria's list</div><h3>"Loan" is only a token</h3><p>CHO lists a system address "Loan": the LOAN token (瀈). It has no lending code; nothing in the game borrows or lends.</p></div>
+  </div>
+</section>
+
+<!-- ============================================================ 6. EVERY PIECE -->
+<section id="pieces">
+  <h1>6 · Every piece has a job</h1>
+  <p class="sub">What each token and each of Maria's functions does in this game today, and a proposed job where it has none yet. Proposals are not built; each would follow the same rule as everything else: public, the same for both players, and nothing the host sells.</p>
+  <div class="legend"><span class="lg-maria">Maria's rule</span><span class="lg-ours">built (ours)</span><span class="lg-prop">proposed</span></div>
+  <table>
+    <tr><th style="width:150px;">Piece</th><th>What it does now</th><th style="width:330px;">Proposed job</th></tr>
+    <tr><td>Fomalhaute</td><td><span class="tag t-maria">Maria</span> the ceiling on Charge (m): no Fomalhaute in your LAU, no score · <span class="tag t-built">built</span> arcade prize, rent token, can be listed as a power-up</td><td>has jobs</td></tr>
+    <tr><td>Eris</td><td><span class="tag t-maria">Maria</span> the room's Eris sets the base (b) of every Charge in that room · <span class="tag t-built">built</span> pass token, rent token, power-up token</td><td>has jobs</td></tr>
+    <tr><td>Fornax</td><td><span class="tag t-maria">Maria</span> feeds Epibar (yours) and Hypobar (the room's) · <span class="tag t-built">built</span> power-up token (tested: 5 Fornax = +2.5%), prize, pass and rent token</td><td><span class="tag t-prop">proposed</span> <b>tie-breaker:</b> when Charges tie, the higher Epibar in the room wins instead of a refund</td></tr>
+    <tr><td>Tethys (CHO)</td><td><span class="tag t-built">built</span> pass token, rent token, power-up token</td><td>has jobs</td></tr>
+    <tr><td>Phobos (qZů)</td><td><span class="tag t-maria">Maria</span> the Zurich room's own token: the exponent (e) of every Charge in Zurich, and it sizes the CHEON reward. Her RING plays <code>Eta</code> in this room too · <span class="tag t-built">built</span> rent token</td><td>has jobs · <span class="tag t-prop">proposed</span> also powers the Eta omen (below)</td></tr>
+    <tr><td>Another room's token</td><td><span class="tag t-maria">Maria</span> the same job as Phobos, for a market that picks another room</td><td>has jobs</td></tr>
+    <tr><td>AFF</td><td><span class="tag t-built">built</span> the stake token; settled AFF duels give arcade points</td><td>has jobs</td></tr>
+    <tr><td><code>CHEON.Su</code> + Charge</td><td><span class="tag t-maria">Maria</span> the move and its score · <span class="tag t-built">built</span> decides every duel; World claims need Charge ≥ Bun</td><td>has jobs</td></tr>
+    <tr><td>Hypobar / Epibar</td><td><span class="tag t-maria">Maria</span> running totals per room, returned by every move; recorded in the gate's <code>Moved</code> event, unused</td><td><span class="tag t-prop">proposed</span> the tie-breaker above, and a <b>room rank</b> on the player page (who has played a room most)</td></tr>
+    <tr><td><code>RING.Eta</code></td><td><span class="tag t-maria">Maria</span> live, records each player's moment (Iota); unused</td><td><span class="tag t-prop">proposed</span> <b>daily omen</b> in the arcade: once a day a pass holder plays Eta through the hall for a few points, more with Phobos in the LAU. Each wallet needs a pass, so bots pay to farm it</td></tr>
+    <tr><td>CHEON reward, YUE token</td><td><span class="tag t-maria">Maria</span> each move drops up to 1 CHEON into your YUE and 1 YUE into your wallet; you need YUE to move</td><td><span class="tag t-prop">proposed</span> shown on the player page as "move rewards"</td></tr>
+    <tr><td>VITUS, H2O</td><td><span class="tag t-built">built</span> land items: earned on World, paid by Distribute, taken out of the YUE, sold back 1:1 for WM or Call</td><td>has jobs</td></tr>
+    <tr><td>World, WAR, GWAT</td><td><span class="tag t-built">built</span> squares, H2O, founding rooms (diagram 3)</td><td>has jobs</td></tr>
+    <tr><td>Market token, Z-Machine, escrow</td><td><span class="tag t-built">built</span> register and mailbox; the escrow's judge slot, pointed at the gate; holds every stake and takes the 10%</td><td>has jobs</td></tr>
+  </table>
+</section>
+
+</body>
+</html>
