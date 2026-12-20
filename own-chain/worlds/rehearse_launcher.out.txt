@@ -1,0 +1,88 @@
+local copy of PulseChain mainnet, block 28356576, block gas limit 45000000
+
+== 1. the launcher, and loading the template code ==
+[ok]   WorldLauncher at 0x6ad448bF2AdbF3A7Aa9BfE411eD908315566aE24  gas 1007684
+[pass] the constants are Maria's live CHEON, META and MAP
+[pass] part 0 (WORLD) hash in the contract is the template's, 20869 bytes
+[pass] part 1 (WAR) hash in the contract is the template's, 18377 bytes
+[pass] part 2 (GWAT first half) hash in the contract is the template's, 13052 bytes
+[pass] part 3 (GWAT second half) hash in the contract is the template's, 13052 bytes
+[pass] GWAT_CODE is the hash of both halves together
+[pass] not ready before loading
+[refused, as it should be] launch() before the code is loaded -> NotLoaded(0)
+[refused, as it should be] put() WORLD with one byte changed -> NotTheTemplate(0, 0x0109dbb25d63117423192521b5e3fc79b181c1f6083c1bb565089243f60203e7, 0x70bc8bed65026326381c1912d9602351138364324dc16565c0465bc883b9cd1f)
+[refused, as it should be] put() WAR's code as the WORLD part -> NotTheTemplate(0, 0xaee077055764492f4e342355d9471e72f72931a2cb1ffcd4d4fcaa3a8637470a, 0x70bc8bed65026326381c1912d9602351138364324dc16565c0465bc883b9cd1f)
+[refused, as it should be] put() a fifth part -> NoSuchPart(4)
+[ok]   put(0) WORLD by Ann  gas 4593304
+[ok]   put(1) WAR by Ann  gas 4054845
+[ok]   put(2) GWAT first half by Dan  gas 2899942
+[ok]   put(3) GWAT second half by Dan  gas 2904966
+[pass] store 0 holds 0x00 then exactly the part
+[pass] store 1 holds 0x00 then exactly the part
+[pass] store 2 holds 0x00 then exactly the part
+[pass] store 3 holds 0x00 then exactly the part
+[pass] ready once all four are loaded
+[refused, as it should be] put() a part again, even the right bytes -> AlreadyLoaded(1, 0xB31B20e7106fFd093A2f35f5ab8490c0658cB092)
+[pass] calling a code store does nothing (it starts with STOP)
+
+== 2. Ben launches a World in one transaction ==
+[ok]   Ben: launch()  gas 16723492
+[pass] launch fits in one PulseChain block  16723492 of 45000000
+[pass] WorldLaunched event and the record agree
+[pass] the record says Ben, World id 0
+[pass] the five are wired to each other
+[pass] the World plays in Maria's live game
+
+== 3. who owns what ==
+[pass] WORLD: Ben owns it, the launcher does not, Ann and Dan (who loaded the code) do not
+[pass] WAR: Ben owns it, the launcher does not, Ann and Dan (who loaded the code) do not
+[pass] GWAT: Ben owns it, the launcher does not, Ann and Dan (who loaded the code) do not
+[pass] VITUS is owned by WORLD and H2O by WAR, as in Maria's code
+[pass] the launcher holds none of the five tokens
+[pass] the origin mints of WORLD, WAR and GWAT went to Ben's wallet (tx.origin), as on the page  903.0 / 1181.0 / 446.0
+[refused, as it should be] Cat (not an owner) adds herself as an owner of Ben's World -> OwnableUnauthorizedAccount(address,address,address)
+[refused, as it should be] Genesis again on Ben's World -> GenesisDone(address)
+[ok]   Ben uses an owner power: adds Dan as an owner of WAR  gas 47860
+[ok]   Ben takes Dan off again  gas 25901
+[pass] Ben has the full owner powers
+
+== 4. the same World as the page builds ==
+[ok]   Cat, the page's way (five deploys): WORLD at 0x072B5bdBFC5e66B55317Ef4B4d1AE7d61592ebB2  gas 4548269
+[ok]   Cat, the page's way (five deploys): World.Genesis() builds VITUS  gas 1727442
+[ok]   Cat, the page's way (five deploys): WAR at 0xD34052d665891976eE71E097EaAF03Df51e9e3d5  gas 3948811
+[ok]   Cat, the page's way (five deploys): WAR.Genesis() builds H2O  gas 1808666
+[ok]   Cat, the page's way (five deploys): GWAT at 0x11c81c1A7979cdd309096D1ea53F887EA9f8D14d  gas 5618538
+[pass] all five code fingerprints match a World built the page's way  true true true true true
+       page's way: 17651726 gas over five transactions; launcher: 16723492 in one
+
+== 5. WorldHub accepts it ==
+[ok]   WorldHub started from Cat's page-built World at 0x754A91555a8dd5037315ABFd3702ED49d92887b7  gas 1904166
+[pass] the hub reports nothing wrong with Ben's World for Ben
+[pass] but the launcher cannot connect it (it owns nothing)
+[ok]   Ben: connectWorld(his launched World)  gas 208103
+[pass] the hub lists it as World 1, built by Ben
+
+== 6. a second launch ==
+[ok]   Dan: launch()  gas 16706392
+[pass] Dan gets his own new World, separate from Ben's
+[pass] its fingerprints match too
+
+== gas ==
+    1007684  WorldLauncher
+    4593304  put(0) WORLD by Ann
+    4054845  put(1) WAR by Ann
+    2899942  put(2) GWAT first half by Dan
+    2904966  put(3) GWAT second half by Dan
+   16723492  Ben: launch()
+      47860  Ben uses an owner power: adds Dan as an owner of WAR
+      25901  Ben takes Dan off again
+    4548269  Cat, the page's way (five deploys): WORLD
+    1727442  Cat, the page's way (five deploys): World.Genesis() builds VITUS
+    3948811  Cat, the page's way (five deploys): WAR
+    1808666  Cat, the page's way (five deploys): WAR.Genesis() builds H2O
+    5618538  Cat, the page's way (five deploys): GWAT
+    1904166  WorldHub started from Cat's page-built World
+     208103  Ben: connectWorld(his launched World)
+   16706392  Dan: launch()
+
+31/31 checks passed, 7/7 refused as they should be

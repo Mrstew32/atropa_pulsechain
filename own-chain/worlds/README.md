@@ -76,6 +76,7 @@ Build the two new pages with `node build_world_pages.js <world build dir> <World
 | Action | Gas | PLS at 855,696 gwei |
 |---|---:|---:|
 | Launch a World (5 transactions) | 17,651,726 | about 15,100 |
+| Launch a World with WorldLauncher (1 transaction) | 16,723,492 | about 14,300 |
 | Start a hub | 1,904,106 | about 1,630 |
 | Connect a World | 208,103 | about 180 |
 | Claim in 2 Worlds at once | about 4.8M | about 4,100 |
@@ -95,6 +96,29 @@ send that estimate plus a quarter. If the chain moves before the claim lands and
 claim reverts with "not enough gas": only the fee is lost, never the claim, and the player sends it again. Tested
 both ways: too little gas reverts with "not enough gas", and a call at exactly the estimate goes through with the
 same results as one with 30 million gas.
+
+## The World launcher contract: a whole World in one transaction
+
+`../contracts/WorldLauncher.sol` (ours) does in one call what `world-launch.html` does in five: it builds WORLD, runs
+its Genesis (VITUS), builds WAR, runs its Genesis (H2O), and builds GWAT, from the same bytes as the page. The
+wallet that calls `launch()` ends up owning WORLD, WAR and GWAT, exactly as after the page: the launcher adds the
+caller as an owner of each, then takes itself off. VITUS stays owned by WORLD and H2O by WAR, as in Maria's code.
+The origin mints go to the calling wallet. The launcher has no owner and no switches, holds no tokens and owns
+nothing it built. It does not connect the World to a hub: the owner does that from their own wallet, as today.
+
+The template is too big to sit inside one contract, so the launcher keeps it in four code stores it makes itself
+(WORLD, WAR, GWAT in two halves). Each part is loaded once with `put(part, code)`. Anyone can load a part, and the
+launcher takes only the template's exact bytes: each part is checked against its keccak256 in the contract.
+
+| Step | Gas (mainnet copy) | PLS at 855,696 gwei |
+|---|---:|---:|
+| Deploy the launcher (once) | 1,007,684 | about 860 |
+| Load the four parts (once) | 4,593,304 + 4,054,845 + 2,899,942 + 2,904,966 | about 12,400 |
+| `launch()`, per World | 16,723,492 (block limit 45M) | about 14,300 |
+
+Tested in `rehearse_launcher.js`: the code is refused if one byte differs or the part is wrong, and a loaded part
+cannot be replaced. Two launches by two wallets: each wallet owns its own World and the launcher owns nothing.
+All five code fingerprints match a World built the page's way, and WorldHub connects it from its owner.
 
 ## Targets: goals with prizes in a builder's World
 
@@ -203,11 +227,13 @@ because the roll moved before it landed costs its gas.
 | `probe_reach.js` (Yuan, reach over many rolls, a builder's room, a GWAT withdraw) | 19 of 19 |
 | `rehearse_targets.js` (RoomToken, room, RoomWatch, Targets, wins, flags, closing) | 17 of 17 checks, 16 of 16 refusals |
 | `test_targets_page.js` (targets page: setup, builder, players, rooms, the end) | 36 of 36 |
+| `rehearse_launcher.js` (WorldLauncher: loading the code, two one-transaction launches, ownership, fingerprints, hub) | 31 of 31 checks, 7 of 7 refusals |
 
 Run them on a fresh local copy: `rehearse_worlds.js WORLD_BUILD HUB_JSON SOLC MODIFIED_WORLD_JSON OUT_JSON`, then
 `test_world_pages.js OUT_JSON HUB_JSON SOLC RPC`, then `test_play_hub.js OUT_JSON RPC` (the last needs Dan's World
 from the second). Targets: `rehearse_targets.js WORLD_BUILD REACH_JSON OUT_JSON`, then
-`test_targets_page.js OUT_JSON RPC` on the same copy. The probe: `probe_reach.js WORLD_BUILD ROOMTOKEN_JSON [ROLLS]`.
+`test_targets_page.js OUT_JSON RPC` on the same copy. The probe: `probe_reach.js WORLD_BUILD ROOMTOKEN_JSON [ROLLS]`. The launcher:
+`rehearse_launcher.js WORLD_BUILD LAUNCHER_JSON` (WorldLauncher.sol and WorldHub.sol compiled together).
 
 ## Limits
 
