@@ -193,11 +193,16 @@ node own-chain/world-fixes/test_land_extras.js /tmp/land.json GATE_AND_LANDDEEDS
 
 | Step (land) | Gas | PLS |
 |---|---:|---:|
-| Deploy LandDeeds | 747,711 | ~510 |
-| Put the square on a duel | ~122,000 | ~83 |
-| Winner claims (deed + World claim) | 2.62 to 2.84 million | ~1,790 to 1,940 |
+| Deploy LandDeeds | 1,073,633 | ~730 |
+| Put the square on a duel | ~144,000 | ~98 |
+| Winner claims (deed + World claim) | 2.42 to 2.83 million | ~1,650 to 1,930 |
 | Claim that came back void | 63,164 | ~43 |
 | Take VITUS or H2O out of the YUE | ~107,000 to 112,000 | ~73 to 77 |
+
+LandDeeds' claim reverts with "not enough gas for the World claim" when it is sent with too little gas for
+`World.Code`, so a low wallet estimate can no longer use up the winner's one World claim (see
+[`../worlds/README.md`](../worlds/README.md#a-fix-made-on-the-way-a-claim-can-no-longer-lose-a-world-claim-to-low-gas)).
+The play page sends the estimate plus a quarter.
 
 ## Land rent (LandRent, ours)
 

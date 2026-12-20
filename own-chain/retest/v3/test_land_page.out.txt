@@ -1,48 +1,47 @@
-local copy at block 28349632; the deed is held by Ben after the rehearsal
+local copy at block 28352915; the deed is held by Cat after the rehearsal
 
 == A. what the land card shows ==
 [PASS] the land card comes from the LandDeeds registered on the gate (the link carries only the gate) -> "Land: 0x16Cd38AC6b23a18924d2FfC899B47084ACd471E8. Re"
 [PASS] a land= left in an old link is ignored: the page still uses the gate's LandDeeds
-[PASS] Ben's card: deed held by Ben, matching the contract -> "Deed: held by you. Decided by 3 duels so far."
-[PASS] Ben's card: Bun 812190, Ben's Buzz 33336020476674048 (World says 33336020476674048)
-[PASS] Ben's card: VITUS 0 in the YUE, 42 in the wallet; H2O 0 in the YUE (as on chain)
+[PASS] Ben's card: deed held by Cat, matching the contract -> "Deed: held by 0x90F79bf6EB2c4f870365E785982E1f101E93b906 (CatLand). Decided by 2 duels so far."
+[PASS] Ben's card: Bun 108292, Ben's Buzz 0 (World says 0)
+[PASS] Ben's card: VITUS 0 in the YUE, 0 in the wallet; H2O 0 in the YUE (as on chain)
 [PASS] Ben's buttons: claim on World and try for H2O are on; each 'take out' button is on only when his YUE holds some
-       host lends Cat 50.0 more AFF for the stakes below
-       holder Ben; Cat and Ann do not hold it
+       holder Cat; Ben and Ann do not hold it
 
 == B. the challenge rule on the page ==
-[PASS] Cat ticks the land box against Ann (neither holds the square): refused before any stake moves -> "Stake was not done: The square's deed is held by 0x3C44CdDdB6a900fa2b585dd299e03d12FA4293BC. Only its holder can put it "
-[PASS] duel 7 (Cat vs Ann, no land): no 'put the square on' button, and the duel says why
+[PASS] Ben ticks the land box against Ann (neither holds the square): refused before any stake moves -> "Stake was not done: The square's deed is held by 0x90F79bf6EB2c4f870365E785982E1f101E93b906. Only its holder can put it "
+[PASS] duel 7 (Ben vs Ann, no land): no 'put the square on' button, and the duel says why
 
 == C. a land duel through the pages ==
-[PASS] Ann ticks the land box against the holder Ben: refused before any stake moves, because only the holder puts a held square on -> "Stake was not done: Your opponent holds the square's deed, so only they can put it on the duel: they do that when they m"
-       Ann: Duel 8 started: 100 Ⓐ staked. Tell your opponent to open this page and match it. Tx 0x44313a64acd489721c7f67c6bf162d03cad1857e61163dbe357c204c34b378c2.
-[PASS] Ann starts duel 8 against the holder Ben; Ann's page says only Ben can put the square on
-[PASS] Ben's page offers 'Put my square on this duel, then match'
-[PASS] Ben puts the square on duel 8
-[PASS] Ann's page shows the square on duel 8 before Ben matches
-       moves: Ann 4226034429448714969, Ben 4244110625317981957 -> Ben wins
-[PASS] after the result: Ben's page offers 'Claim the land', Ann's page does not
-       Ben: The deed is yours. You defended it. The square is also claimed on World in your name. Tx 0x7d25cf140c726ac7190f2fa9bba0eb566600e45bd58e0bba00adbf18637abf5b
-[PASS] Ben claims through the page: deed is Ben's, decided 3 -> 4, VITUS in Ben's YUE 0 -> 14; the World claim went through and the page says so
-[PASS] Ben's duel now reads 'Land: settled. You hold the deed.' and the claim button is gone
-[PASS] Cat's land card shows the new holder (Ben)
+[PASS] Ann ticks the land box against the holder Cat: refused before any stake moves, because only the holder puts a held square on -> "Stake was not done: Your opponent holds the square's deed, so only they can put it on the duel: they do that when they m"
+       Ann: Duel 8 started: 100 Ⓐ staked. Tell your opponent to open this page and match it. Tx 0xc718619a063e7f40f054a8b50956437d3b2cb7431110cd482c6e4eca3425e343.
+[PASS] Ann starts duel 8 against the holder Cat; Ann's page says only Cat can put the square on
+[PASS] Cat's page offers 'Put my square on this duel, then match'
+[PASS] Cat puts the square on duel 8
+[PASS] Ann's page shows the square on duel 8 before Cat matches
+       moves: Ann 963742415172904893, Cat 3503688138712627681 -> Cat wins
+[PASS] after the result: Cat's page offers 'Claim the land', Ann's page does not
+       Cat: The deed is yours. You defended it. The square is also claimed on World in your name. Tx 0xe669e61ab729ba365b47a946566a6c22ccf80b72d601df1b5ef00581902ea861
+[PASS] Cat claims through the page: deed is Cat's, decided 2 -> 3, VITUS in Cat's YUE 0 -> 14; the World claim went through and the page says so
+[PASS] Cat's duel now reads 'Land: settled. You hold the deed.' and the claim button is gone
+[PASS] Ben's land card shows the new holder (Cat)
 
 == D. the holder puts the square on from the duel itself, and a page that read the duel before that ==
-[PASS] duel 9 (Ben vs Cat): Cat's page shows no land on it, and Cat, who does not hold the square, gets no 'put it on' button
-[PASS] Ben's page offers to put the square on duel 9
-[PASS] Ben puts the square on duel 9 from the duel's own button
-[PASS] Cat presses 'Match the stake' on the old view: the page re-reads the duel, sees the land changed and sends nothing -> "Match the stake was not done: The land on this duel changed since this page read it. Look at the duel again be"
-[PASS] after a refresh Cat's page shows the square on duel 9 and can match it knowingly
+[PASS] duel 9 (Cat vs Ben): Ben's page shows no land on it, and Ben, who does not hold the square, gets no 'put it on' button
+[PASS] Cat's page offers to put the square on duel 9
+[PASS] Cat puts the square on duel 9 from the duel's own button
+[PASS] Ben presses 'Match the stake' on the old view: the page re-reads the duel, sees the land changed and sends nothing -> "Match the stake was not done: The land on this duel changed since this page read it. Look at the duel again be"
+[PASS] after a refresh Ben's page shows the square on duel 9 and can match it knowingly
 
 == E. claiming on World directly, H2O, and taking items out of the YUE ==
-       Cat: Claimed on World: 0.000000000000000014 VITUS went into your YUE. Tx 0x768d3dad52ea4d6ff8412f230bc93b43991a81cc6a09353995aa6db2f70f39aa
-[PASS] Cat claims on World without a duel: VITUS 0 -> 14, Buzz up, the deed stays with Ben
-       Cat: No H2O this time: this block's draw did not beat the best one recorded for position 1. Tx 0xf3f60e1b4975d7ac585c8ffd360994029ea94344bf53c705a864cd14695b00e6
-[PASS] Cat tries for H2O on position 1: the page's message matches the chain (YUE H2O 0 -> 0)
+       Ben: Claimed on World: 0.000000000000000014 VITUS went into your YUE. Tx 0xee5848b01fa93c65b95b7bdbbbe65dd20b442609f3cae06b208d70d9a4c0e5b4
+[PASS] Ben claims on World without a duel: VITUS 0 -> 14, Buzz up, the deed stays with Cat
+       Ben: 0.196152496337890625 H2O went into your YUE. Tx 0xaaaaa91b2d29b9a94a9e5ce0c195d5c386f4bce935c4e0324b6e9e2764da7037
+[PASS] Ben tries for H2O on position 1: the page's message matches the chain (YUE H2O 0 -> 196152496337890625)
 [PASS] a position past the last claim is refused by the page
-[PASS] Cat takes VITUS out: YUE 14 -> 0, wallet 0 -> 14; the button turns off
-       (Cat's YUE holds no H2O, so there is none to take out)
+[PASS] Ben takes VITUS out: YUE 14 -> 0, wallet 0 -> 14; the button turns off
+[PASS] Ben takes H2O out: 196152496337890625 moved to the wallet
 
 page errors: none
-RESULT: 26 passed, 0 failed
+RESULT: 27 passed, 0 failed

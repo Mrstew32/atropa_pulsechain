@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The Worlds - PulseChain</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="arena.css">
+<style>
+  #list td, #list th { padding:8px 6px; vertical-align:middle; } #list th { text-align:left; color:var(--dim); font-weight:600; font-size:13px; }
+  #list input[type=checkbox] { width:22px; min-height:22px; margin:0; }
+  #list code { font-size:12px; word-break:break-all; } #list .num { text-align:right; font-variant-numeric:tabular-nums; }
+  .res-2 { color:#9fe3b8; } .res-1 { color:#e9cf8c; } .res-0 { color:#f19aa6; }
+  .wrap { overflow-x:auto; }
+</style>
+</head>
+<body>
+<header class="hero">
+  <div class="scene" data-scene="keep"></div>
+  <div class="in">
+    <span class="eyebrow">Players &middot; every connected World</span>
+    <h1>The Worlds</h1>
+    <p class="intro">Every World on this hub is the same template, launched by a different person. Your square is the same spot in each of them. Claim it in all the Worlds you pick, in one transaction.</p>
+    <p class="keyline">Each claim is your own move, run by Maria's World.Code from your own wallet. This page never sees your key.</p>
+  </div>
+</header>
+<main>
+  <div id="hud" class="hud" hidden></div>
+
+  <section class="panel">
+    <h2>The hub</h2>
+    <label for="hub">Hub address</label><input id="hub" placeholder="0x..." autocomplete="off" spellcheck="false">
+    <label for="room">Room (a QING on Maria's map). Your square is this room's spot on the World map.</label><input id="room" placeholder="0x..." autocomplete="off" spellcheck="false">
+    <div class="connect"><button id="connect">Connect wallet</button><span id="who"></span></div>
+    <div id="pre" class="st"></div>
+  </section>
+
+  <section class="panel" id="worldsPanel" hidden>
+    <h2>Connected Worlds</h2>
+    <div id="facts" class="st dim"></div>
+    <div class="wrap"><table id="list"></table></div>
+    <p class="dim" style="margin-top:10px">Height is the square's Bun in that World: a claim takes when your Charge is at least the height, and then adds your Hypobar to it. Your Buzz is what you hold on the square in that World; the World's owner pays landholders up to their Buzz when they distribute.</p>
+  </section>
+
+  <section class="panel" id="claimPanel" hidden>
+    <h2>Claim your square</h2>
+    <ul class="facts dim">
+      <li>You need to be in the game already: a LAU and a YUE (the play page sets these up).</li>
+      <li>Each World runs CHEON.Su for the room, the same move you play in a duel, so it costs gas and moves your Charge. About 2.5 million gas per World.</li>
+      <li>Pick up to 8 Worlds at a time. A World that refuses your claim is skipped; the others still claim.</li>
+      <li>Your Charge changes with every move anyone makes, so the free check can differ from the real claim a block later.</li>
+    </ul>
+    <div class="acts" style="margin-top:12px"><button id="btn-check" class="ghost" disabled>Check first (free)</button> <button id="btn-claim" class="fight" disabled>Claim in every checked World</button> <span id="claimGas" class="dim"></span></div>
+    <div id="st-claim" class="st"></div>
+  </section>
+</main>
+
+<script src="ethers.umd.min.js"></script>
+<script src="arena.js"></script>
+<script>
+"use strict";
+const LIVE = { CHEON: "0x3d23084cA3F40465553797b5138CFC456E61FB5D", META: "0xE77Bdae31b2219e032178d88504Cc0170a5b9B97", MAP: "0xD3a7A95012Edd46Ea115c693B74c5e524b3DdA75",
+  ZURICH: "0xb0Ba7D36B7F0505879179ecE7401F24eB653c6E1", CHO: "0xB6be11F0A788014C1F68C92F8D6CcC1AbF78F2aB" };
+const TEMPLATE = __TEMPLATE_CODES__;   // keccak256 of the runtime code of WORLD, VITUS, WAR, H2O and GWAT, as world-launch.html launches them
+const HUB_ABI = ["function count() view returns (uint256)", "function realm(uint256) view returns (address world, address war, address gwat, address by, uint64 joined, string name)",
+  "function bunAll(int256 lat, int256 lon, address room) view returns (uint256[])", "function claimEverywhere(int256 lat, int256 lon, address room, uint256[] ids) returns (uint8[])",
+  "function WorldCode() view returns (bytes32)", "function VitusCode() view returns (bytes32)", "function WarCode() view returns (bytes32)", "function WaterCode() view returns (bytes32)", "function GwatCode() view returns (bytes32)",
+  "function Cheon() view returns (address)", "function Meta() view returns (address)", "function Map() view returns (address)", "function MAX_CLAIMS() view returns (uint256)",
+  "event ClaimedEverywhere(address indexed player, int256 lat, int256 lon, address room, uint256[] ids, uint8[] results)"];
+const WORLD_ABI = ["function Buzz(int256, address, address) view returns (uint256)", "function Vitus() view returns (address)"];
+const RESULT = ["refused: out of reach, or your move failed", "no gain: your Charge was below the square's height", "claimed: the square grew and VITUS went to your YUE"];
+const GAS_PER_WORLD = 2750000n;   // from the rehearsal: one World 2,748,133 gas, two Worlds 5,018,187
+const Q = new URLSearchParams(location.search);
+const ALLOWED = Q.get("rehearsal") === "1" ? [369n, 31337n] : [369n];
+
+const $ = (id) => document.getElementById(id);
+let provider, signer, wallet, chainId, gasPrice = 0n, H = null, P = null, last = {};   // H: the hub; P: the player; last: the latest result per World id
+const short = (e) => (e && (e.reason || (e.info && e.info.error && e.info.error.message) || e.shortMessage || e.message) || String(e)).slice(0, 300);
+const eq = (a, b) => String(a).toLowerCase() === String(b).toLowerCase();
+const ZERO = ethers.ZeroAddress;
+const hasCode = async (a) => ethers.isAddress(a) && (await provider.getCode(a)) !== "0x";
+const get = (a, f) => new ethers.Contract(a, ["function " + f + "() view returns (address)"], provider)[f]();
+
+const picked = () => [...document.querySelectorAll("#list input[type=checkbox]:checked")].map(x => Number(x.value));
+const shortAddr = (a) => a.slice(0, 6) + "..." + a.slice(-4);
+
+async function readHub(addr, room) {
+  if (!(await hasCode(addr))) throw new Error("The hub address is not a contract on this chain.");
+  const c = new ethers.Contract(addr, HUB_ABI, provider); const h = { addr: ethers.getAddress(addr), c, w: c.connect(signer) };
+  try { h.count = Number(await c.count()); h.codes = { WORLD: await c.WorldCode(), VITUS: await c.VitusCode(), WAR: await c.WarCode(), H2O: await c.WaterCode(), GWAT: await c.GwatCode() }; h.max = Number(await c.MAX_CLAIMS()); h.map = await c.Map(); }
+  catch (e) { throw new Error("That address is not a World hub."); }
+  h.template = Object.keys(TEMPLATE).every(k => h.codes[k] === TEMPLATE[k]);
+  h.game = eq(await c.Cheon(), LIVE.CHEON) && eq(await c.Meta(), LIVE.META) && eq(h.map, LIVE.MAP);
+  if (!(await hasCode(room))) throw new Error("The room address is not a contract on this chain.");
+  let waat; try { waat = await new ethers.Contract(room, ["function Waat() view returns (uint256)"], provider).Waat(); } catch (e) { throw new Error("That room is not a QING."); }
+  if (!eq(await new ethers.Contract(h.map, ["function GetQing(uint256) view returns (address)"], provider).GetQing(waat), room)) throw new Error("That room is not on Maria's map, so it has no square.");
+  h.room = ethers.getAddress(room); try { h.roomName = await new ethers.Contract(room, ["function name() view returns (string)"], provider).name(); } catch (e) { h.roomName = ""; }
+  const merid = await new ethers.Contract(h.map, ["function Map() view returns (address)"], provider).Map();
+  [h.lat, h.lon] = await new ethers.Contract(merid, ["function Compliment(uint256) view returns (int256, int256)"], provider).Compliment(waat);
+  h.realms = []; for (let i = 0; i < h.count; i++) { const r = await c.realm(i); h.realms.push({ id: i, world: r.world, by: r.by, joined: Number(r.joined), name: r.name }); }
+  return h;
+}
+async function readNumbers() {   // the square's height in every World, and the player's Buzz in each
+  const buns = await H.c.bunAll(H.lat, H.lon, H.room);
+  for (const r of H.realms) { r.bun = buns[r.id]; r.buzz = P.yue !== ZERO ? await new ethers.Contract(r.world, WORLD_ABI, provider).Buzz(H.lat, P.yue, H.room) : 0n; }
+}
+async function readPlayer() {
+  const p = { lau: await new ethers.Contract(LIVE.CHO, ["function GetUserTokenAddress(address) view returns (address)"], provider).GetUserTokenAddress(wallet) };
+  const chan = await get(await get(LIVE.CHEON, "Sei"), "Chan"); p.yue = await new ethers.Contract(chan, ["function Yan(address) view returns (address)"], provider).Yan(wallet);
+  p.username = ""; if (p.lau !== ZERO) { try { p.username = await new ethers.Contract(p.lau, ["function Username() view returns (string)"], provider).Username(); } catch (e) {} }
+  p.ready = p.lau !== ZERO && p.yue !== ZERO; return p;
+}
+
+function drawHud() {
+  const U = $("hud"); U.textContent = ""; U.hidden = !signer || !P; if (U.hidden) return;
+  U.appendChild(crest(wallet, 60)); const who = document.createElement("div"); const n = document.createElement("div"); n.className = "hudname"; n.textContent = P.username || "Player";
+  const sm = document.createElement("div"); sm.className = "small"; sm.textContent = P.ready ? "In the game" : "Not in the game yet: no " + (P.lau === ZERO ? "LAU" : "YUE"); who.appendChild(n); who.appendChild(sm); U.appendChild(who);
+  if (H && H.realms[0] && H.realms[0].bun !== undefined) { const mine = H.realms.filter(r => r.buzz > 0n).length; const bag = document.createElement("div"); bag.className = "bag";
+    bag.appendChild(hslot("land", mine + "/" + H.count, "Worlds", "Worlds where you hold Buzz on this square", mine ? "" : "off")); U.appendChild(bag); }
+}
+function render() {
+  drawHud(); const on = !!(signer && H); $("worldsPanel").hidden = !on; $("claimPanel").hidden = !on; if (!on) return;
+  const f = []; f.push("Hub " + H.addr + ", " + H.count + " World" + (H.count === 1 ? "" : "s") + ".");
+  f.push(H.template ? "Every World on it is the agreed template (its code fingerprints match this page's)." : "WARNING: this hub was started from different code than the agreed template. Its Worlds may not behave like the template.");
+  if (!H.game) f.push("WARNING: this hub plays in a different game (another CHEON, META or MAP).");
+  f.push("Your square: room " + (H.roomName ? H.roomName + " " : "") + H.room + ", latitude " + H.lat + ", longitude " + H.lon + ".");
+  $("facts").textContent = f.join(" "); $("facts").className = "st " + (H.template && H.game ? "dim" : "bad");
+  const keep = new Set(picked()); const t = $("list"); t.textContent = "";
+  const hd = t.createTHead().insertRow(); for (const x of ["", "#", "World", "Launched by", "Height", "Your Buzz", "Last result"]) { const th = document.createElement("th"); th.textContent = x; hd.appendChild(th); }
+  const tb = t.createTBody();
+  for (const r of H.realms) {
+    const tr = tb.insertRow(); const cb = document.createElement("input"); cb.type = "checkbox"; cb.value = r.id; cb.id = "w" + r.id; cb.checked = keep.has(r.id) || (keep.size === 0 && r.id < H.max && !t.dataset.drawn); cb.onchange = buttons; cb.setAttribute("aria-label", "Claim in " + r.name);
+    tr.insertCell().appendChild(cb); tr.insertCell().textContent = r.id;
+    const c2 = tr.insertCell(); const b = document.createElement("strong"); b.textContent = r.name; c2.appendChild(b); c2.appendChild(document.createElement("br")); const cw = document.createElement("code"); cw.textContent = r.world; c2.appendChild(cw);
+    const c3 = tr.insertCell(); const cb3 = document.createElement("code"); cb3.textContent = eq(r.by, wallet) ? "you" : shortAddr(r.by); cb3.title = r.by; c3.appendChild(cb3); c3.appendChild(document.createElement("br")); const sm = document.createElement("span"); sm.className = "small dim"; sm.textContent = "block " + r.joined; c3.appendChild(sm);
+    const c4 = tr.insertCell(); c4.className = "num"; c4.textContent = r.bun === undefined ? "" : r.bun.toLocaleString("en-US");
+    const c5 = tr.insertCell(); c5.className = "num"; c5.textContent = r.buzz === undefined ? "" : r.buzz.toLocaleString("en-US");
+    const c6 = tr.insertCell(); if (last[r.id] !== undefined) { c6.className = "res-" + last[r.id].res; c6.textContent = (last[r.id].check ? "check: " : "") + RESULT[last[r.id].res]; }
+  }
+  t.dataset.drawn = "1"; buttons();
+}
+function buttons() {
+  const n = picked().length, ok = signer && H && P && P.ready && n > 0 && n <= H.max;
+  $("btn-check").disabled = !ok; $("btn-claim").disabled = !ok;
+  const g = GAS_PER_WORLD * BigInt(n), x = Number(ethers.formatEther(g * gasPrice));
+  $("claimGas").textContent = n ? n + " World" + (n === 1 ? "" : "s") + " picked: about " + (Number(g) / 1e6).toFixed(1) + " million gas" + (x >= 1 ? " (about " + x.toFixed(0) + " PLS today)" : "") + "." + (n > H.max ? " Pick at most " + H.max + "." : "") : "Pick at least one World.";
+  if (P && !P.ready) { const st = $("st-claim"); if (!st.textContent) { st.className = "st bad"; st.textContent = "You are not in the game yet: you need a LAU and a YUE. Enter on the play page first."; } }
+}
+
+$("connect").onclick = async () => {
+  const pre = $("pre"); pre.className = "st dim"; pre.textContent = "Connecting..."; signer = null; H = null; P = null; last = {};
+  try {
+    if (!window.ethereum) throw new Error("No browser wallet found. Open this page in a browser that has your wallet extension.");
+    provider = new ethers.BrowserProvider(window.ethereum); await provider.send("eth_requestAccounts", []); const s = await provider.getSigner(); wallet = await s.getAddress(); chainId = (await provider.getNetwork()).chainId;
+    $("who").textContent = wallet + " on chain " + chainId;
+    if (!ALLOWED.includes(chainId)) throw new Error("Switch your wallet to PulseChain (chain id 369) and connect again.");
+    signer = s; try { gasPrice = (await provider.getFeeData()).gasPrice || 0n; } catch (e) { gasPrice = 0n; }
+    H = await readHub($("hub").value.trim(), $("room").value.trim() || LIVE.ZURICH); P = await readPlayer(); await readNumbers();
+    pre.className = "st ok"; pre.textContent = "Read " + H.count + " World" + (H.count === 1 ? "" : "s") + " from the hub." + (chainId === 31337n ? " REHEARSAL CHAIN - not mainnet." : "");
+  } catch (e) { signer = null; H = null; pre.className = "st bad"; pre.textContent = short(e); }
+  render();
+};
+async function claim(checkOnly) {
+  const st = $("st-claim"), ids = picked(); $("btn-check").disabled = $("btn-claim").disabled = true; st.className = "st dim";
+  try {
+    let res;
+    if (checkOnly) { st.textContent = "Checking..."; res = await H.w.claimEverywhere.staticCall(H.lat, H.lon, H.room, ids); }
+    else { st.textContent = "Waiting for your wallet, then for the transaction to be mined...";
+      const est = await H.w.claimEverywhere.estimateGas(H.lat, H.lon, H.room, ids);   // the hub reverts a claim that runs out of gas in a World, so this estimate covers every World
+      const rc = await (await H.w.claimEverywhere(H.lat, H.lon, H.room, ids, { gasLimit: est * 5n / 4n })).wait();   // a quarter more: the next block's moves can cost a little more
+      const ev = rc.logs.map(l => { try { return eq(l.address, H.addr) ? H.c.interface.parseLog(l) : null; } catch (e) { return null; } }).find(x => x && x.name === "ClaimedEverywhere");
+      if (!ev) throw new Error("The claim went through but the hub logged no result. Tx " + rc.hash); res = ev.args.results; st.dataset.tx = rc.hash; }
+    ids.forEach((id, i) => { last[id] = { res: Number(res[i]), check: checkOnly }; });
+    await readNumbers(); const won = ids.filter(id => last[id].res === 2).length;
+    render(); st.className = "st " + (won ? "ok" : "bad");
+    st.textContent = (checkOnly ? "Check: a claim now would take in " : "Claimed in ") + won + " of " + ids.length + " World" + (ids.length === 1 ? "" : "s") + "." + (checkOnly ? " Nothing was sent." : " Tx " + st.dataset.tx);
+  } catch (e) { render(); st.className = "st bad"; st.textContent = (checkOnly ? "Check failed: " : "Not done: ") + short(e); }
+}
+$("btn-check").onclick = () => claim(true); $("btn-claim").onclick = () => claim(false);
+(() => { $("hub").value = Q.get("hub") || ""; $("room").value = Q.get("room") || LIVE.ZURICH; render(); })();
+</script>
+</body>
+</html>

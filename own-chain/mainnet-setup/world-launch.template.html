@@ -1,0 +1,345 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Launch a World - PulseChain</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="arena.css">
+<style>
+  label.agree { display:flex; gap:10px; align-items:flex-start; color:inherit; font-size:15px; margin-top:14px; }
+  label.agree input { width:22px; min-height:22px; margin:2px 0 0; flex:none; }
+  .codes td:first-child { width:90px; } .codes code { word-break:break-all; font-size:12px; }
+  .facts { margin:10px 0 0; padding-left:18px; } .facts li { margin:4px 0; }
+</style>
+</head>
+<body>
+<header class="hero">
+  <div class="scene" data-scene="keep"></div>
+  <div class="in">
+    <span class="eyebrow">Anyone &middot; raise your own World</span>
+    <h1>Launch a World</h1>
+    <p class="intro">Every World launched here is the same template: Maria's World, WAR and GWAT with our seven fixes, byte for byte. Launch yours, and if you want, connect it to a hub with everyone else's.</p>
+    <p class="keyline">Every step is a transaction you confirm in your own wallet. This page never sees your key.</p>
+  </div>
+</header>
+<main>
+  <div id="hud" class="hud" hidden></div>
+
+  <section class="panel warn with-icon">
+    <svg viewBox="0 0 48 48" aria-hidden="true"><path d="M24 3 L45 41 H3 Z" fill="#1b2925" stroke="#e9cf8c" stroke-width="2.4" stroke-linejoin="round"/><path d="M24 17 V29" stroke="#e9cf8c" stroke-width="3.4" stroke-linecap="round"/><circle cx="24" cy="35" r="2.2" fill="#e9cf8c"/></svg>
+    <div>
+    <h2>Before you start</h2>
+    <ul>
+      <li>These are real transactions that cost PLS. Launching a World used about 17.7 million gas in rehearsal. Connecting it to a hub is about 0.2 million more.</li>
+      <li>The template is the same code for everyone. Its five code fingerprints are listed at the bottom of this page. A hub only takes Worlds whose code matches the World it was started from, and this page only starts a hub from a World that matches these fingerprints.</li>
+      <li>You own your World. Connecting does not change that, and the hub gets no power over it.</li>
+      <li>Connecting is optional, and it is for good: a hub has no way to leave. What you get: a player can claim their square in every connected World in one transaction, so a World on a hub gets played. The risk: a duel market that uses the hub's land lets its players put squares of any connected World on their duels.</li>
+      <li>World, WAR, GWAT, VITUS and H2O are Maria's contracts with seven small fixes (see <code>own-chain/world-fixes/README.md</code>). WorldHub and HubDeeds are ours. None of them has been audited. VITUS and H2O are game items, not investments.</li>
+    </ul>
+    </div>
+  </section>
+
+  <section class="panel">
+    <h2>Your wallet</h2>
+    <label for="hub">Hub to connect to (optional; leave empty to start a new hub later)</label><input id="hub" placeholder="0x..." autocomplete="off" spellcheck="false">
+    <div class="connect"><button id="connect">Connect wallet</button><span id="who"></span></div>
+    <div id="pre" class="st"></div>
+  </section>
+
+  <section class="panel">
+    <h2>1. Launch your World</h2>
+    <div class="progress" id="progress"></div>
+    <ol class="steps" id="steps"></ol>
+    <details id="reuse" class="panel-ish">
+      <summary>Already launched a World from this template? Use it instead</summary>
+      <div class="row">
+        <div><label for="rWorld">WORLD address</label><input id="rWorld" placeholder="0x..." autocomplete="off" spellcheck="false"></div>
+        <div><label for="rWar">WAR address</label><input id="rWar" placeholder="0x..." autocomplete="off" spellcheck="false"></div>
+      </div>
+      <label for="rGwat">GWAT address</label><input id="rGwat" placeholder="0x..." autocomplete="off" spellcheck="false">
+      <p style="margin-top:10px"><button id="useWorld" class="ghost" disabled>Check and use this World</button></p>
+      <div id="st-reuse" class="st"></div>
+    </details>
+  </section>
+
+  <section class="panel" id="hubStep">
+    <h2>2. Connect to a hub (optional)</h2>
+    <div id="hubFacts" class="st dim">Launch your World first.</div>
+    <label for="wname">Your World's name on the hub (1 to 40 bytes; everyone sees it)</label><input id="wname" maxlength="40" placeholder="e.g. Atropa" autocomplete="off">
+    <label class="agree"><input type="checkbox" id="agree"> <span>I understand that connecting is for good: there is no way to leave. I keep owning my World. Players in any duel market that uses this hub's land can put squares of my World on their duels, and the winner takes the square's deed in that market.</span></label>
+    <p style="margin-top:12px"><button id="btn-hub" class="fight" disabled>Connect</button> <span id="hubGas" class="dim"></span></p>
+    <div id="st-hub" class="st"></div>
+    <div id="share" hidden><p style="margin-top:12px">Send this to friends who want to connect their World (add it to the address where you host this page):</p><p><code id="shareLink"></code></p></div>
+  </section>
+
+  <section class="panel" id="deedsStep">
+    <h2>3. Duel land across the hub (optional, for duel market hosts)</h2>
+    <p class="dim">HubDeeds (ours) lets the players of your duel market put a square from any World on the hub on a duel. The winner takes the deed and a claim on that square in its World. It is registered on your gate as the market's land, once and for good, so a gate that already has land (LandDeeds) cannot take it. Land rent does not work with it yet.</p>
+    <label for="gate">Your market's gate address (from the market setup page's addresses.json)</label><input id="gate" placeholder="0x..." autocomplete="off" spellcheck="false">
+    <p style="margin-top:12px"><button id="btn-deeds" class="fight" disabled>Deploy HubDeeds for this market</button> <span id="deedsGas" class="dim"></span></p>
+    <div id="st-deeds" class="st"></div>
+  </section>
+
+  <section class="panel" id="done" hidden>
+    <div class="trophy"><svg viewBox="0 0 40 40" aria-hidden="true"><path d="M12 6 h16 v8 a8 8 0 0 1 -16 0 z" fill="#e9cf8c" stroke="#fff1bf" stroke-width="1.2"/><path d="M12 9 h-4 a4 4 0 0 0 4 7 M28 9 h4 a4 4 0 0 1 -4 7" fill="none" stroke="#e9cf8c" stroke-width="2"/><path d="M18 22 h4 v6 h-4 z" fill="#c9a24c"/><path d="M12 30 h16 v4 h-16 z" fill="#8a6d2e"/></svg><h2 style="margin:0">Your World stands</h2></div>
+    <table id="summary"></table>
+    <p id="links" style="margin-top:12px"></p>
+    <p style="margin-top:12px"><button id="download" class="gold">Download world.json</button></p>
+  </section>
+
+  <section class="panel">
+    <details>
+      <summary>The template's code fingerprints (keccak256 of each contract's code on chain)</summary>
+      <p class="dim" style="margin-top:8px">Every World launched from this page has exactly this code. Anyone can check a contract with <code>cast keccak $(cast code ADDRESS)</code>, or read a hub's <code>WorldCode()</code>, <code>VitusCode()</code>, <code>WarCode()</code>, <code>WaterCode()</code> and <code>GwatCode()</code>.</p>
+      <table class="codes" id="codes"></table>
+    </details>
+  </section>
+
+  <p class="dim"><button class="link" id="reset">Forget saved progress for this wallet on this browser</button></p>
+</main>
+
+<script src="ethers.umd.min.js"></script>
+<script src="arena.js"></script>
+<script>
+"use strict";
+// Addresses already live on PulseChain mainnet (Maria's contracts).
+const LIVE = { CHEON: "0x3d23084cA3F40465553797b5138CFC456E61FB5D", META: "0xE77Bdae31b2219e032178d88504Cc0170a5b9B97", MAP: "0xD3a7A95012Edd46Ea115c693B74c5e524b3DdA75" };
+// Compiled with Maria's settings (solc 0.8.21, optimizer 200 runs, shanghai) from own-chain/world-fixes (hers plus fixes 1-7)
+// and own-chain/contracts/WorldHub.sol and HubDeeds.sol (ours).
+const WORLD_BIN = "__WORLD_BIN__";
+const WAR_BIN = "__WAR_BIN__";
+const GWAT_BIN = "__GWAT_BIN__";
+const HUB_BIN = "__HUB_BIN__";
+const HUBDEEDS_BIN = "__HUBDEEDS_BIN__";
+const TEMPLATE = __TEMPLATE_CODES__;   // keccak256 of the runtime code of WORLD, VITUS, WAR, H2O and GWAT
+const WORLD_ABI = ["constructor(address CheonAddress, address MetaAddress, address MapAddress)", "function Type() view returns (string)", "function Genesis()", "function Vitus() view returns (address)",
+  "function Cheon() view returns (address)", "function Meta() view returns (address)", "function Map() view returns (address)", "function owner(address) view returns (bool)"];
+const WAR_ABI = ["constructor(address WorldAddress)", "function Type() view returns (string)", "function Genesis()", "function World() view returns (address)", "function Water() view returns (address)"];
+const GWAT_ABI = ["constructor(address WarAddress)", "function Type() view returns (string)", "function War() view returns (address)"];
+const HUB_ABI = ["constructor(address world, address war, address gwat, string name)", "function count() view returns (uint256)", "function worldAt(uint256) view returns (address)",
+  "function realm(uint256) view returns (address world, address war, address gwat, address by, uint64 joined, string name)", "function idPlusOne(address) view returns (uint256)",
+  "function whyNot(address world, address war, address gwat, address who) view returns (string)", "function connectWorld(address world, address war, address gwat, string name) returns (uint256)",
+  "function WorldCode() view returns (bytes32)", "function VitusCode() view returns (bytes32)", "function WarCode() view returns (bytes32)", "function WaterCode() view returns (bytes32)", "function GwatCode() view returns (bytes32)",
+  "function Cheon() view returns (address)", "function Meta() view returns (address)", "function Map() view returns (address)", "event WorldConnected(uint256 indexed id, address indexed world, address indexed by, string name)"];
+const HUBDEEDS_ABI = ["constructor(address gate, address hub)", "function Gate() view returns (address)", "function Hub() view returns (address)", "function Room() view returns (address)"];
+const GATE_ABI = ["function DUEL_BASE() view returns (uint256)", "function Mailbox() view returns (address)", "function Room() view returns (address)", "function addon(uint8) view returns (address)", "function setAddon(uint8 kind, address a)"];
+const TT_ABI = ["function Creator() view returns (address)", "function name() view returns (string)"];
+const LAND = 2;   // the gate's add-on kind for land
+const Q = new URLSearchParams(location.search);
+const REHEARSAL = Q.get("rehearsal") === "1";
+const ALLOWED = REHEARSAL ? [369n, 31337n] : [369n];
+const GAS = { world: 4548269n, genesis: 1727442n, war: 3948811n, warGenesis: 1808666n, gwat: 5618538n, hub: 1904106n, connect: 208103n, deeds: 1330661n, reg: 70000n };   // from the rehearsal
+
+const $ = (id) => document.getElementById(id);
+let provider, signer, wallet, chainId, key, gasPrice = 0n, S = {}, H = null;   // H: the hub named above, once read
+const save = () => localStorage.setItem(key, JSON.stringify(S));
+const short = (e) => (e && (e.reason || (e.info && e.info.error && e.info.error.message) || e.shortMessage || e.message) || String(e)).slice(0, 300);
+const eq = (a, b) => String(a).toLowerCase() === String(b).toLowerCase();
+const hasCode = async (a) => ethers.isAddress(a) && (await provider.getCode(a)) !== "0x";
+const print = async (a) => ethers.keccak256(await provider.getCode(a));
+const pls = (g) => { const x = Number(ethers.formatEther(g * gasPrice)); return x >= 1 ? " (about " + x.toFixed(0) + " PLS at today's gas price)" : ""; };
+const gasText = (g) => "About " + (Number(g) / 1e6).toFixed(2) + " million gas" + pls(g) + ".";
+const nameBytes = () => new TextEncoder().encode($("wname").value.trim()).length;
+async function deployed(abi, bin, args, what) {
+  const c = await new ethers.ContractFactory(abi, bin, signer).deploy(...args); const rc = await c.deploymentTransaction().wait(); const a = await c.getAddress();
+  if (!(await hasCode(a))) throw new Error("No " + what + " was created. Tx " + rc.hash); return { c: new ethers.Contract(a, abi, signer), a, rc };
+}
+
+// A World that is the template, untouched: every piece wired to the one before it, both Genesis calls run, and all five codes are the template's.
+async function checkWorld(w, r, g) {
+  for (const [n, a] of [["WORLD", w], ["WAR", r], ["GWAT", g]]) if (!(await hasCode(a))) throw new Error("The " + n + " address is not a contract on this chain.");
+  const W = new ethers.Contract(w, WORLD_ABI, provider), R = new ethers.Contract(r, WAR_ABI, provider), G = new ethers.Contract(g, GWAT_ABI, provider);
+  try { if ((await W.Type()) !== "WORLD" || (await R.Type()) !== "WAR" || (await G.Type()) !== "GWAT") throw 0; } catch (e) { throw new Error("Those are not a WORLD, a WAR and a GWAT."); }
+  if (!eq(await R.World(), w)) throw new Error("That WAR belongs to another World (" + (await R.World()) + ").");
+  if (!eq(await G.War(), r)) throw new Error("That GWAT belongs to another WAR (" + (await G.War()) + ").");
+  if (!eq(await W.Cheon(), LIVE.CHEON) || !eq(await W.Meta(), LIVE.META) || !eq(await W.Map(), LIVE.MAP)) throw new Error("That World is not built on Maria's live CHEON, META and MAP.");
+  const v = await W.Vitus(), h = await R.Water();
+  if (v === ethers.ZeroAddress) throw new Error("That World has no VITUS yet: World.Genesis() was never run.");
+  if (h === ethers.ZeroAddress) throw new Error("That WAR has no H2O yet: WAR.Genesis() was never run.");
+  for (const [n, a] of [["WORLD", w], ["VITUS", v], ["WAR", r], ["H2O", h], ["GWAT", g]]) if ((await print(a)) !== TEMPLATE[n]) throw new Error("That " + n + " is not the template's code, so no hub of this template will take it.");
+  if (!(await W.owner(wallet))) throw new Error("Your wallet does not own that World. Connect the wallet that launched it.");
+  return { vitus: v, h2o: h };
+}
+
+const STEPS = [
+  { id: "world", title: "Deploy WORLD (Maria's World, fixes 1 and 2)", gas: GAS.world, run: async () => {
+      const d = await deployed(WORLD_ABI, WORLD_BIN, [LIVE.CHEON, LIVE.META, LIVE.MAP], "World"); if ((await d.c.Type()) !== "WORLD") throw new Error("Unexpected contract at " + d.a);
+      S.world = d.a; return "WORLD " + d.a + ". Tx " + d.rc.hash; } },
+  { id: "genesis", title: "World.Genesis(): make VITUS", gas: GAS.genesis, run: async () => {
+      const W = new ethers.Contract(S.world, WORLD_ABI, signer); const rc = await (await W.Genesis()).wait(); const v = await W.Vitus(); if (v === ethers.ZeroAddress) throw new Error("VITUS was not made. Tx " + rc.hash);
+      S.vitus = v; S.genesis = true; return "VITUS " + v + ". Tx " + rc.hash; } },
+  { id: "war", title: "Deploy WAR (fixes 3 and 5)", gas: GAS.war, run: async () => {
+      const d = await deployed(WAR_ABI, WAR_BIN, [S.world], "WAR"); if (!eq(await d.c.World(), S.world)) throw new Error("WAR at " + d.a + " is not tied to your World.");
+      S.war = d.a; return "WAR " + d.a + ". Tx " + d.rc.hash; } },
+  { id: "warGenesis", title: "WAR.Genesis(): make H2O", gas: GAS.warGenesis, run: async () => {
+      const R = new ethers.Contract(S.war, WAR_ABI, signer); const rc = await (await R.Genesis()).wait(); const h = await R.Water(); if (h === ethers.ZeroAddress) throw new Error("H2O was not made. Tx " + rc.hash);
+      S.h2o = h; S.warGenesis = true; return "H2O " + h + ". Tx " + rc.hash; } },
+  { id: "gwat", title: "Deploy GWAT (fix 6): lets players found rooms inside rooms", gas: GAS.gwat, run: async () => {
+      const d = await deployed(GWAT_ABI, GWAT_BIN, [S.war], "GWAT"); if (!eq(await d.c.War(), S.war)) throw new Error("GWAT at " + d.a + " is not tied to your WAR.");
+      await checkWorld(S.world, S.war, d.a);   // the finished World must be the template, byte for byte
+      S.gwat = d.a; return "GWAT " + d.a + ". Your World matches the template. Tx " + d.rc.hash; } },
+];
+const launched = () => STEPS.every(s => S[s.id]);
+
+// The hub named in the box above: is it a hub of this template, in Maria's game? Then why (not) can this wallet's World join it?
+async function readHub() {
+  H = null; const a = $("hub").value.trim(); if (!a) return;
+  if (!(await hasCode(a))) throw new Error("The hub address is not a contract on this chain.");
+  const c = new ethers.Contract(a, HUB_ABI, provider); const h = { addr: ethers.getAddress(a), c };
+  try { h.count = Number(await c.count()); h.codes = { WORLD: await c.WorldCode(), VITUS: await c.VitusCode(), WAR: await c.WarCode(), H2O: await c.WaterCode(), GWAT: await c.GwatCode() }; h.cheon = await c.Cheon(); h.meta = await c.Meta(); h.map = await c.Map(); }
+  catch (e) { throw new Error("That address is not a World hub."); }
+  h.template = Object.keys(TEMPLATE).every(k => h.codes[k] === TEMPLATE[k]); h.game = eq(h.cheon, LIVE.CHEON) && eq(h.meta, LIVE.META) && eq(h.map, LIVE.MAP);
+  h.names = []; for (let i = 0; i < Math.min(h.count, 12); i++) h.names.push((await c.realm(i)).name);
+  H = h;
+}
+async function hubStatus() {   // fills S.hub / S.worldId if this wallet's World is already on the named hub, and says what the button will do
+  if (!H || !launched()) return { why: "" };
+  const id = Number(await H.c.idPlusOne(S.world)); if (id) { S.hub = H.addr; S.worldId = id - 1; S.msg_hub = S.msg_hub || ("Your World is World " + (id - 1) + " on this hub."); save(); return { why: "" }; }
+  if (!H.template) return { why: "This hub was started from different code than this page's template, so this page will not connect to it." };
+  if (!H.game) return { why: "This hub plays in a different game (another CHEON, META or MAP)." };
+  return { why: await H.c.whyNot(S.world, S.war, S.gwat, wallet) };
+}
+
+function drawHud() {   // the launcher's bar: crest, role and how much is done
+  const U = $("hud"); U.textContent = ""; U.hidden = !signer; const pr = $("progress"); pr.textContent = ""; const nd = STEPS.filter(s => S[s.id]).length;
+  const txt = nd + " of " + STEPS.length + " launch steps done"; const pt = document.createElement("span"); pt.className = "small"; pt.textContent = txt; pr.appendChild(meter(BigInt(nd), BigInt(STEPS.length), "gold")); pr.appendChild(pt);
+  if (!signer) return; U.appendChild(crest(wallet, 60)); const who = document.createElement("div"); const n = document.createElement("div"); n.className = "hudname"; n.textContent = "World launcher";
+  const sm = document.createElement("div"); sm.className = "small"; sm.textContent = txt + (nd === STEPS.length ? (S.hub ? ". Connected as World " + S.worldId + "." : ". Not connected to a hub.") : "."); who.appendChild(n); who.appendChild(sm); who.appendChild(meter(BigInt(nd), BigInt(STEPS.length), "gold")); U.appendChild(who);
+  const bag = document.createElement("div"); bag.className = "bag"; bag.appendChild(hslot("tower", nd + "/" + STEPS.length, "Built", txt, nd ? "" : "off")); bag.appendChild(hslot("land", S.hub ? "#" + S.worldId : "-", "Hub", S.hub ? "World " + S.worldId + " on hub " + S.hub : "Not on a hub", S.hub ? "" : "off")); U.appendChild(bag);
+}
+let HS = { why: "" };   // the hub check, read on connect and after each step
+function render() {
+  const ol = $("steps"); ol.innerHTML = ""; let open = !!signer;
+  STEPS.forEach((s, i) => {
+    const li = document.createElement("li"); const done = !!S[s.id]; li.className = done ? "done" : open ? "next" : "";
+    const t = document.createElement("div"); const b0 = document.createElement("strong"); b0.textContent = (i + 1) + ". " + s.title; t.appendChild(b0);
+    const g = document.createElement("div"); g.className = "dim"; g.style.fontSize = ".85rem"; g.textContent = gasText(s.gas); t.appendChild(g); li.appendChild(t);
+    const b = document.createElement("button"); b.textContent = done ? "Done" : "Send"; b.className = done ? "ghost" : open ? "fight" : ""; b.disabled = !signer || done || !open; b.id = "btn-" + s.id;
+    const st = document.createElement("div"); st.className = "st " + (done ? "ok" : "dim"); st.id = "st-" + s.id; st.textContent = done ? (S["msg_" + s.id] || "Done") : (open && signer ? "Ready." : "");
+    b.onclick = async () => { document.querySelectorAll("button").forEach(x => x.disabled = true); st.className = "st dim"; st.textContent = "Waiting for your wallet, then for the transaction to be mined...";
+      try { const msg = await s.run(); S["msg_" + s.id] = msg; save(); if (launched()) HS = await hubStatus(); } catch (e) { S["err_" + s.id] = "Not done: " + short(e); }
+      render(); if (S["err_" + s.id]) { const x = $("st-" + s.id); x.className = "st bad"; x.textContent = S["err_" + s.id]; delete S["err_" + s.id]; } };
+    li.appendChild(b); li.appendChild(st); ol.appendChild(li); if (!done) open = false;
+  });
+  $("useWorld").disabled = !signer || !!S.world;
+  drawHud();
+  // 2. the hub
+  const all = launched(), hf = $("hubFacts"), bh = $("btn-hub"), sh = $("st-hub");
+  const facts = []; if (H) { facts.push("Hub " + H.addr + ": " + H.count + " World" + (H.count === 1 ? "" : "s") + " connected" + (H.names.length ? " (" + H.names.join(", ") + (H.count > H.names.length ? ", ..." : "") + ")" : "") + ".");
+    facts.push(H.template ? "It takes the same template as this page." : "It was started from different code than this page's template."); }
+  if (!signer) hf.textContent = "Connect your wallet first."; else if (!all) hf.textContent = "Launch your World first." + (facts.length ? " " + facts.join(" ") : "");
+  else if (S.hub) hf.textContent = (facts.length && eq(S.hub, H && H.addr) ? facts.join(" ") + " " : "") + (S.msg_hub || "Your World is on hub " + S.hub + ".");
+  else if (!H) hf.textContent = "No hub named above. You can start a new hub with your World as World 0, then send others the link it gives you so they can connect theirs. Or paste a hub's address above and connect your wallet again.";
+  else hf.textContent = facts.join(" ") + " " + (HS.why ? "Your World can't connect: " + HS.why + "." : "Your World can connect.");
+  hf.className = "st " + (S.hub ? "ok" : all && H && HS.why ? "bad" : "dim");
+  const g = H ? GAS.connect : GAS.hub; bh.textContent = S.hub ? "Connected" : H ? "Connect my World to this hub" : "Start a new hub with my World";
+  bh.className = S.hub ? "ghost" : "fight"; bh.disabled = !signer || !all || !!S.hub || (H && !!HS.why) || !$("agree").checked || nameBytes() < 1 || nameBytes() > 40;
+  $("hubGas").textContent = S.hub ? "" : gasText(g); $("wname").disabled = !!S.hub; $("agree").disabled = !!S.hub; if (S.hub) $("agree").checked = true;
+  $("share").hidden = !S.hub; $("shareLink").textContent = S.hub ? "world-launch.html?hub=" + S.hub : "";
+  // 3. HubDeeds for a market
+  const hub = S.hub || (H && H.addr), gk = ($("gate").value.trim() || "").toLowerCase(), mk = (S.mk || {})[gk] || {}, bd = $("btn-deeds"), sd = $("st-deeds");
+  bd.disabled = !signer || !hub || !ethers.isAddress(gk) || !!mk.reg; bd.textContent = mk.reg ? "Done" : mk.deeds ? "Register HubDeeds on your gate (once, for good)" : "Deploy HubDeeds for this market"; bd.className = mk.reg ? "ghost" : "fight";
+  $("deedsGas").textContent = mk.reg ? "" : gasText(mk.deeds ? GAS.reg : GAS.deeds);
+  if (!sd.classList.contains("bad")) { sd.className = "st " + (mk.deeds ? "ok" : "dim"); sd.textContent = mk.msg || (!hub ? "Name a hub above, or start one, first." : ""); }
+  // done
+  $("done").hidden = !all;
+  if (all) {
+    const rows = [["WORLD", S.world], ["VITUS", S.vitus], ["WAR", S.war], ["H2O", S.h2o], ["GWAT", S.gwat], ["Owner", wallet]];
+    if (S.hub) rows.push(["Hub", S.hub], ["Your World on the hub", "World " + S.worldId + (S.name ? ", " + S.name : "")]);
+    for (const [g2, m] of Object.entries(S.mk || {})) if (m.reg) rows.push(["HubDeeds for gate " + g2, m.deeds]);
+    rows.push(["Chain id", String(chainId)]);
+    const tb = $("summary"); tb.textContent = ""; for (const [k, v] of rows) { const tr = tb.insertRow(); tr.insertCell().textContent = k; const c = document.createElement("code"); c.textContent = v; tr.insertCell().appendChild(c); }
+    const ln = $("links"); ln.textContent = ""; if (S.hub) { ln.append("Players claim in every connected World on "); const c = document.createElement("code"); c.textContent = "worlds.html?hub=" + S.hub; ln.appendChild(c); ln.append("."); }
+    for (const [g2, m] of Object.entries(S.mk || {})) if (m.reg) { ln.append(" Duels with land from every World: "); const c = document.createElement("code"); c.textContent = "play.html?gate=" + g2; ln.appendChild(c); ln.append("."); }
+  }
+}
+
+$("connect").onclick = async () => {
+  const pre = $("pre"); pre.className = "st dim"; pre.textContent = "Connecting..."; signer = null; S = {}; H = null; HS = { why: "" };
+  try {
+    if (!window.ethereum) throw new Error("No browser wallet found. Open this page in a browser that has your wallet extension.");
+    provider = new ethers.BrowserProvider(window.ethereum); await provider.send("eth_requestAccounts", []); const s = await provider.getSigner(); wallet = await s.getAddress(); chainId = (await provider.getNetwork()).chainId;
+    $("who").textContent = wallet + " on chain " + chainId;
+    if (!ALLOWED.includes(chainId)) throw new Error("Switch your wallet to PulseChain (chain id 369) and connect again.");
+    for (const a of [LIVE.CHEON, LIVE.META, LIVE.MAP]) if (!(await hasCode(a))) throw new Error("Maria's contracts are not on this chain.");
+    try { gasPrice = (await provider.getFeeData()).gasPrice || 0n; } catch (e) { gasPrice = 0n; }
+    signer = s; key = "world-launch:" + chainId + ":" + wallet.toLowerCase(); S = JSON.parse(localStorage.getItem(key) || "{}");
+    for (const k of ["world", "war", "gwat", "hub"]) if (S[k] && !(await hasCode(S[k]))) { S = {}; save(); break; }   // saved progress belongs to another chain state
+    for (const [g, m] of Object.entries(S.mk || {})) if (m.deeds && !(await hasCode(m.deeds))) delete S.mk[g];
+    if (!$("hub").value.trim() && S.hub) $("hub").value = S.hub;
+    await readHub(); if (S.hub && (!H || !eq(H.addr, S.hub))) { delete S.hub; delete S.worldId; delete S.msg_hub; }   // the box names another hub now
+    HS = await hubStatus(); save();
+    let left = 0n; for (const st of STEPS) if (!S[st.id]) left += st.gas;
+    pre.className = "st ok"; pre.textContent = "Balance " + Number(ethers.formatEther(await provider.getBalance(wallet))).toFixed(0) + " PLS." + (left ? " Launch steps left: about " + (Number(left) / 1e6).toFixed(1) + " million gas" + pls(left) + "." : " Your World is launched.") + (chainId === 31337n ? " REHEARSAL CHAIN - not mainnet." : "");
+  } catch (e) { signer = null; pre.className = "st bad"; pre.textContent = short(e); }
+  render();
+};
+$("useWorld").onclick = async () => {
+  const st = $("st-reuse"); st.className = "st dim"; st.textContent = "Checking...";
+  try { const w = $("rWorld").value.trim(), r = $("rWar").value.trim(), g = $("rGwat").value.trim(); const x = await checkWorld(w, r, g);
+    Object.assign(S, { world: ethers.getAddress(w), war: ethers.getAddress(r), gwat: ethers.getAddress(g), vitus: x.vitus, h2o: x.h2o, genesis: true, warGenesis: true });
+    for (const k of ["world", "genesis", "war", "warGenesis", "gwat"]) S["msg_" + k] = "Using the World you already have. It matches the template.";
+    save(); HS = await hubStatus(); st.className = "st ok"; st.textContent = "World checked: it is the template, you own it, and its WAR, GWAT, VITUS and H2O are its own."; render();
+  } catch (e) { st.className = "st bad"; st.textContent = short(e); }
+};
+$("btn-hub").onclick = async () => {
+  const st = $("st-hub"); document.querySelectorAll("button").forEach(x => x.disabled = true); st.className = "st dim"; st.textContent = "Waiting for your wallet, then for the transaction to be mined..."; const name = $("wname").value.trim();
+  try {
+    await checkWorld(S.world, S.war, S.gwat);
+    if (!H) {   // a new hub, started from this World: the hub keeps this World's code fingerprints as its template
+      const d = await deployed(HUB_ABI, HUB_BIN, [S.world, S.war, S.gwat, name], "hub");
+      if (Number(await d.c.idPlusOne(S.world)) !== 1 || (await d.c.WorldCode()) !== TEMPLATE.WORLD) throw new Error("The hub at " + d.a + " did not take your World as World 0.");
+      S.hub = d.a; S.worldId = 0; S.name = name; S.msg_hub = "You started hub " + d.a + ". Your World is World 0. Tx " + d.rc.hash; $("hub").value = d.a;
+    } else {
+      const why = await H.c.whyNot(S.world, S.war, S.gwat, wallet); if (why) throw new Error(why);
+      const rc = await (await H.c.connect(signer).connectWorld(S.world, S.war, S.gwat, name)).wait();
+      const id = Number(await H.c.idPlusOne(S.world)); if (!id) throw new Error("The hub did not take your World. Tx " + rc.hash);
+      S.hub = H.addr; S.worldId = id - 1; S.name = name; S.msg_hub = "Your World is World " + (id - 1) + " on hub " + H.addr + ". Tx " + rc.hash;
+    }
+    save(); await readHub(); HS = await hubStatus();
+  } catch (e) { render(); st.className = "st bad"; st.textContent = "Not done: " + short(e); return; }
+  render(); st.className = "st ok"; st.textContent = S.msg_hub;
+};
+// HubDeeds: the market host's own gate, room on Maria's map, and no land on the gate yet (or this hub's HubDeeds already).
+$("btn-deeds").onclick = async () => {
+  const st = $("st-deeds"); document.querySelectorAll("button").forEach(x => x.disabled = true); st.className = "st dim"; st.textContent = "Checking your market..."; const hub = S.hub || (H && H.addr);
+  const gate = $("gate").value.trim(); S.mk = S.mk || {};
+  try {
+    if (!(await hasCode(gate))) throw new Error("The gate address is missing or is not a contract on this chain.");
+    const G = new ethers.Contract(gate, GATE_ABI, provider); let base, room; try { base = await G.DUEL_BASE(); room = await G.Room(); } catch (e) {} if (base !== 1n << 128n || !room) throw new Error("That address is not a duel gate of this version.");
+    const creator = await new ethers.Contract(await G.Mailbox(), TT_ABI, provider).Creator(); if (!eq(creator, wallet)) throw new Error("This market was created by " + creator + ". Connect that wallet to add land to it.");
+    let onMap = false; try { const waat = await new ethers.Contract(room, ["function Waat() view returns (uint256)"], provider).Waat(); onMap = eq(await new ethers.Contract(LIVE.MAP, ["function GetQing(uint256) view returns (address)"], provider).GetQing(waat), room); } catch (e) {}
+    if (!onMap) throw new Error("Your gate's room is not on Maria's map, so land cannot be claimed in it.");
+    const gk = ethers.getAddress(gate).toLowerCase(), m = S.mk[gk] = S.mk[gk] || {}; const now = await G.addon(LAND);
+    if (now !== ethers.ZeroAddress) {
+      let same = false; try { same = eq(await new ethers.Contract(now, HUBDEEDS_ABI, provider).Hub(), hub) && eq(await new ethers.Contract(now, HUBDEEDS_ABI, provider).Gate(), gate); } catch (e) {}
+      if (!same) throw new Error("Your gate already has land registered: " + now + ". A gate takes one, for good.");
+      m.deeds = now; m.reg = true; m.msg = "HubDeeds " + now + " is already on your gate. Your players can put land from every World on the hub on their duels.";
+    } else if (!m.deeds) {
+      st.textContent = "Waiting for your wallet, then for the transaction to be mined...";
+      const d = await deployed(HUBDEEDS_ABI, HUBDEEDS_BIN, [gate, hub], "HubDeeds");
+      if (!eq(await d.c.Gate(), gate) || !eq(await d.c.Hub(), hub) || !eq(await d.c.Room(), room)) throw new Error("HubDeeds at " + d.a + " is not tied to your gate and this hub.");
+      m.deeds = d.a; m.msg = "HubDeeds " + d.a + " is deployed (tx " + d.rc.hash + "). Now register it on your gate, the button above.";
+    } else {
+      st.textContent = "Waiting for your wallet, then for the transaction to be mined...";
+      const rc = await (await new ethers.Contract(gate, GATE_ABI, signer).setAddon(LAND, m.deeds)).wait();
+      if (!eq(await G.addon(LAND), m.deeds)) throw new Error("The gate did not take it. Tx " + rc.hash);
+      m.reg = true; m.msg = "HubDeeds " + m.deeds + " is your market's land. Players' pages find it through the gate. Tx " + rc.hash;
+    }
+    save();
+  } catch (e) { render(); st.className = "st bad"; st.textContent = "Not done: " + short(e); return; }
+  render();
+};
+$("agree").onchange = render; $("wname").oninput = render; $("gate").oninput = () => { $("st-deeds").className = "st"; render(); };
+$("reset").onclick = () => { if (key && confirm("Forget the saved addresses for this wallet on this browser? Contracts already deployed stay on chain.")) { localStorage.removeItem(key); S = {}; render(); } };
+$("download").onclick = () => { const out = { chainId: String(chainId), owner: wallet, world: S.world, vitus: S.vitus, war: S.war, h2o: S.h2o, gwat: S.gwat, hub: S.hub || null, worldId: S.hub ? S.worldId : null, name: S.name || null,
+    hubDeeds: Object.fromEntries(Object.entries(S.mk || {}).filter(([, m]) => m.reg).map(([g, m]) => [g, m.deeds])), template: TEMPLATE, live: LIVE };
+  const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([JSON.stringify(out, null, 2)], { type: "application/json" })); a.download = "world.json"; a.click(); };
+(() => { $("hub").value = Q.get("hub") || ""; $("gate").value = Q.get("gate") || "";
+  const tb = $("codes"); for (const [k, v] of Object.entries(TEMPLATE)) { const tr = tb.insertRow(); tr.insertCell().textContent = k; const c = document.createElement("code"); c.textContent = v; tr.insertCell().appendChild(c); }
+  render(); })();
+</script>
+</body>
+</html>

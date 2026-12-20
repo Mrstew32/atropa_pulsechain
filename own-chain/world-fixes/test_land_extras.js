@@ -95,7 +95,8 @@ function artifact(name) { const j = JSON.parse(fs.readFileSync(GATE_LAND, "utf8"
   console.log("       host puts 0.5 MrStu tokens in Ann's and Ben's LAU (local copy only)");
   const PQ2 = "?rehearsal=1&rpc=" + encodeURIComponent(RPC) + "&gate=" + G2.gate.target; const PA = await open("play.html", W.Ann, PQ2, true); await connect(PA);
   { const c0 = (await tails(MRSTU)).length, t = await text(PA, "#gwat");
-    check(c0 > 0 ? (await has(PA, "#b-gwat")) : (t.includes("possible once someone claims") && !(await PA.locator("#b-gwat").count())), `MrStu, ${c0} claim(s) so far: "${t}"`); }
+    if (t === null) console.log("       (no GWAT line; the land card says: " + String(await text(PA, "#land-info")).slice(0, 300) + " | load: " + await text(PA, "#load") + ")");
+    check(t !== null && c0 > 0 ? (await has(PA, "#b-gwat")) : (String(t).includes("possible once someone claims") && !(await PA.locator("#b-gwat").count())), `MrStu, ${c0} claim(s) so far: "${t}"`); }
   { let t = ""; for (let i = 0; i < 6; i++) { await press(PA, "#b-code"); t = await text(PA, "#st-land"); console.log("       Ann: " + t.slice(0, 140)); if (!t.includes("cannot take a claim right now")) break;
       await rpc("anvil_impersonateAccount", [W.Ben]); await (await new ethers.Contract(CHEON, ["function Su(address)"], new ethers.JsonRpcSigner(p, W.Ben)).Su(MRSTU, { gasLimit: 10000000n })).wait(); console.log("       Ben makes a move in MrStu, then Ann tries again"); await refresh(PA); }
     check(t.includes("VITUS went into your YUE") && (await tails(MRSTU)).length > 0, `Ann claims MrStu's square on World: Tail(MrStu, 1) = ${await world.Tail(MRSTU, 1)}`); }

@@ -165,6 +165,17 @@ have not used it within the cooldown, and their Charge is multiplied by one plus
 spent or sold: PowerLog only logs what was used. The host lists the tokens and their values and sets a cap, a
 cooldown and a reveal window. See "Power-ups" in `world-fixes/README.md`.
 
+## Worlds: one template, and a hub that joins them (`worlds/`)
+
+Anyone launches their own World from one agreed template (Maria's World, WAR and GWAT with the seven fixes, the same
+code for everyone; its five code fingerprints are in `worlds/README.md`) with `mainnet-setup/world-launch.html`, and
+can connect it to a hub (`contracts/WorldHub.sol`, ours, not audited): optional, owner only, template only, for good.
+On `mainnet-setup/worlds.html` a player claims their square in every World they pick in one transaction. A duel market
+can register `contracts/HubDeeds.sol` as its land so each side of a duel carries a square from any connected World;
+the play page then gets a World picker. The page test also found that a wallet's gas estimate could make a `try`
+around `World.Code` run out of gas and lose the winner's World claim; WorldHub, HubDeeds and LandDeeds now revert in
+that case. See `worlds/README.md`.
+
 ## Duel safety: the escrow's own doors (`duel-safety/`)
 
 The escrow is Maria's code and two of its functions are open to anyone: `evaluateAndSettle` and, once a stake's

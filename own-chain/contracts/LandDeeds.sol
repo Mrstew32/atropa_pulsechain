@@ -90,8 +90,12 @@ contract LandDeeds {
         require(!worldClaimed[duelId], "already claimed");
         require(holder[s.lat][s.lon] == d.winner, "the square has changed hands since");
         worldClaimed[duelId] = true;
-        bool ok;
-        try World.Code(s.lat, s.lon, Room) { ok = true; } catch { ok = false; }   // out of the room's reach this block: the deed still moves
+        bool ok; uint256 g = gasleft();
+        try World.Code(s.lat, s.lon, Room) { ok = true; }
+        catch { require(gasleft() > g / 32, "not enough gas for the World claim: send more gas"); ok = false; }   // refused this block: the deed still moves
+        // The check above: a claim that ran out of gas leaves at most 1/64 of the gas behind (EIP-150). That one reverts the whole
+        // call, so a wallet's gas estimate (the least gas that does not revert) always covers the World claim, and a low gas limit
+        // can never spend the winner's one World claim.
         emit WorldClaimed(duelId, d.winner, ok);
     }
 

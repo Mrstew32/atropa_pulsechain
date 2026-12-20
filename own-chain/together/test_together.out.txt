@@ -1,4 +1,4 @@
-local copy at block 28351291; one gate 0x65a08A838Bbc7ab916D24bCCdDEAE23EbCf33333 with LandDeeds 0x16Cd38AC6b23a18924d2FfC899B47084ACd471E8, LandRent 0x547e27DB858E16894905eC95e5Af10c3D89b4E0A and PowerLog 0xbf5640fD7C2D5aaC079309b90A1de79a4D22B7DC
+local copy at block 28354492; one gate 0x65a08A838Bbc7ab916D24bCCdDEAE23EbCf33333 with LandDeeds 0x16Cd38AC6b23a18924d2FfC899B47084ACd471E8, LandRent 0x547e27DB858E16894905eC95e5Af10c3D89b4E0A and PowerLog 0xbf5640fD7C2D5aaC079309b90A1de79a4D22B7DC
 
 == A. the host adds a prize hall to the same gate, stocks the rent, and the players get what they need ==
        PrizeHall for the same gate at 0xe25D56aFDbD32B5941437dFc88D3D33C886BCAd5: a day is 600 blocks here, points in AFF
@@ -32,29 +32,29 @@ local copy at block 28351291; one gate 0x65a08A838Bbc7ab916D24bCCdDEAE23EbCf3333
        Cat buys today's hall pass for 1.0 Eris (gas 89666)
 
 == D. one duel with everything: land at stake, power-ups sealed, decided by the relay ==
-       Ben holds the square; Ann challenges for it
-[PASS] Ann starts duel 13 against the holder; Ben's page offers to put the square on it
-[PASS] Ben puts the square on duel 13 (LandDeeds: waiting, holder then Ben)
-[PASS] both sealed: Ann 5.0 Fornax, Ben 3.0 Tethys (only fingerprints on chain)
+       Cat holds the square; Ann challenges for it
+[PASS] Ann starts duel 13 against the holder; Cat's page offers to put the square on it
+[PASS] Cat puts the square on duel 13 (LandDeeds: waiting, holder then Cat)
+[PASS] both sealed: Ann 5.0 Fornax, Cat 3.0 Tethys (only fingerprints on chain)
 [PASS] both moved: the desk waits for the seals to be opened
 [PASS] once opened, Ann's 5.0 Fornax are cooling down on chain, and Ann's card says so
-       Charge from the chain: Ann 1675741265125091209 (+2.5%), Ben 1549061897587295289 (+3%); expected Ann
+       Charge from the chain: Ann 1525779137932355853 (+2.5%), Cat 1675741265125091209 (+3%); expected Cat
 [PASS] the desk decides "win" with both boosts applied (250 and 300 basis points)
-[PASS] posted and paid: the gate's winner is Ann, as Charge times (1 + boost) says
-[PASS] AFF: Ann +80 (180 back for a 100 stake), Ben -100, the host +20; nothing created or lost (0.0), the gate holds none
-[PASS] Ann's page offers 'Claim the land'
-[PASS] Ann claims: LandDeeds now names Ann as the holder, and the duel says so
+[PASS] posted and paid: the gate's winner is Cat, as Charge times (1 + boost) says
+[PASS] AFF: Cat +80 (180 back for a 100 stake), Ann -100, the host +20; nothing created or lost (0.0), the gate holds none
+[PASS] Cat's page offers 'Claim the land'
+[PASS] Cat claims: LandDeeds now names Cat as the holder, and the duel says so
 
 == E. the next rent day: the deed holder collects ==
-       (block 28351736: rent day 10) Ann: You can collect it: your land win in duel 13 keeps this square paying you through day 11 (until block 28352135). Win another land duel on it to keep earning after that.
-[PASS] Ann collects day 10's rent on the play page: +5.0 Fomalhaute, the new rate
-[PASS] Ben is told only the deed holder collects
+       (block 28354937: rent day 10) Cat: You can collect it: your land win in duel 13 keeps this square paying you through day 11 (until block 28355336). Win another land duel on it to keep earning after that.
+[PASS] Cat collects day 10's rent on the play page: +5.0 Fomalhaute, the new rate
+[PASS] Ann is told only the deed holder collects
 [PASS] LandRent: 5 Fomalhaute paid out, the rest (32.0) is free stock or set aside
 
 == F. the next hall day: the desk records the duel for the prize hall ==
-       Duel 13 (AnnLand vs BenLand): settled, to record.
+       Duel 13 (AnnLand vs CatLand): settled, to record.
 [PASS] day 1: the desk lists duel 13 to record
-[PASS] the duel counts for day 0's prize: Ann 100.0 points, Ben 100.0 (both held a pass)
+[PASS] the duel counts for day 0's prize: Ann 100.0 points, Cat 100.0 (both held a pass)
 [PASS] the hall holds the 60 Fomalhaute prize stock and the 3.0 Eris paid for passes; nothing left it yet
 
 == G. what the power-ups left behind ==

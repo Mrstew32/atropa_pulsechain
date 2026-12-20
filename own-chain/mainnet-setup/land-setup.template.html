@@ -105,7 +105,7 @@ const TT_ABI = ["function Creator() view returns (address)", "function _hu(addre
 const Q = new URLSearchParams(location.search);
 const REHEARSAL = Q.get("rehearsal") === "1";
 const ALLOWED = REHEARSAL ? [369n, 31337n] : [369n];
-const GAS = { world: 4548269n, genesis: 1727442n, war: 3948811n, warGenesis: 1808666n, gwat: 5618538n, deeds: 747711n, reg: 70000n, rent: 1995657n };   // from the rehearsal
+const GAS = { world: 4548269n, genesis: 1727442n, war: 3948811n, warGenesis: 1808666n, gwat: 5618538n, deeds: 1073633n, reg: 70000n, rent: 1995657n };   // from the rehearsal
 
 const $ = (id) => document.getElementById(id);
 let provider, signer, wallet, chainId, key, gasPrice = 0n, S = {}, M = null;   // M: the market this page is set up for

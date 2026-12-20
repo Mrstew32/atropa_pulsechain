@@ -16,6 +16,8 @@ below. Nothing here has been sent to mainnet or testnet; every test ran on local
 | LandRent | ours | add-on | you stock tokens; the deed holder collects a daily rent for a few days after each land win |
 | PowerLog | ours | add-on | a sealed power-up per duel: it only logs, no token moves; the boost multiplies the Charge |
 | PrizeHall (with Calm the Machine) | ours + your game | add-on | daily arcade: a pass bought with tokens, runs on chain seeds, prizes from stock you set aside |
+| WorldHub | ours | optional, anyone starts one | joins Worlds launched from the one template; a player claims a square in many Worlds in one transaction. No owner, no leaving |
+| HubDeeds | ours | add-on, instead of LandDeeds | a market's land across a hub: each side of a duel can carry a square from a different World |
 
 | Page | Who opens it | Link |
 |---|---|---|
@@ -24,6 +26,8 @@ below. Nothing here has been sent to mainnet or testnet; every test ran on local
 | `play.html` | players | `play.html?gate=<gate>` |
 | `land-setup.html`, `hall-setup.html` | you, once each | served from your computer |
 | `calm.html` | players | `calm.html?gate=<gate>` |
+| `world-launch.html` | anyone with a World, once | `world-launch.html?hub=<hub>` to connect to a hub |
+| `worlds.html` | players | `worlds.html?hub=<hub>` |
 
 Every page reads the market from the gate: its rules, its stake tokens and every add-on. Links carry only the gate
 address. A `market.json` next to the pages makes your site refuse a link to any other gate.
@@ -53,6 +57,7 @@ desk records the duel for the arcade's points (PrizeHall).
 | Stakes | player → gate → escrow → 90% to the winner, 10% to the relay → you | only the relay's post, checked by the gate; or each player's own refund after the refund window |
 | Your cut | 10% of the pot, in the stake token | fixed in the gate: the promise must equal 90% of the pot or the relay cannot accept |
 | Land | no money; the deed changes hands | the duel's winner claims it |
+| Land across a hub | no money; each side's deed goes to the winner | the duel's winner claims both |
 | Rent | your stock in LandRent → the deed holder | the holder collects; you can take back only stock not set aside |
 | Power-ups | nothing moves | PowerLog only logs; tokens stay in the player's wallet and LAU |
 | Arcade passes | player → PrizeHall; you withdraw the fees | you |
@@ -72,9 +77,10 @@ desk records the duel for the arcade's points (PrizeHall).
 ## What has been tested
 
 Every suite on fresh local copies of mainnet with gate v3: `retest/README.md`. In short: the gate alone 63 checks;
-escrow paths 16; setup page 8 of 8 steps; relay desk 49; play page 42; land 26 + 23 + 18; rent 12 + 34; power-ups
+escrow paths 16; setup page 8 of 8 steps; relay desk 49; play page 42; land 27 + 23 + 18; rent 12 + 34; power-ups
 16 + 44; prize hall 32 checks and 36 refusals; arcade pages 58; one market with every add-on
-28. Not tested: a real wallet extension, and real mainnet.
+28; Worlds and the hub 15 checks and 25 refusals, their pages 36, the play page in hub mode 16 (`worlds/README.md`).
+Not tested: a real wallet extension, and real mainnet.
 
 ## Still open (decide before real stakes)
 
@@ -87,6 +93,7 @@ From `review/README.md`:
 5. The relay can choose not to post (players then refund).
 6. An optional extra check on World fix 7 was not added.
 7. Not audited.
+8. Land rent does not work with land across a hub (HubDeeds) yet.
 
 ## Launch checklist
 
@@ -114,6 +121,8 @@ In order. Nothing goes to mainnet until you decide to send it from your own wall
       and stake token carefully: they are fixed for good. Keep `addresses.json`.
 - [ ] Optional, each once, for good: land (`land-setup.html`, 18,744,362 gas, about 11,700 PLS), land rent, power-ups
       (relay desk), arcade (`hall-setup.html`).
+- [ ] Optional, instead of one-World land: launch a World from the template (`world-launch.html`, 17,651,726 gas),
+      start a hub or join one (connecting is for good), and register HubDeeds as your market's land (1,383,401 gas).
 - [ ] Put `play.html`, `duel-common.js`, `arena.js`, `ethers.umd.min.js` and `market.json` online (plus `calm.html`,
       `arena.css` and `calm-arena/` for the arcade).
 

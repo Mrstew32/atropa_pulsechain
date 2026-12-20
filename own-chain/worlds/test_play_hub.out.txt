@@ -1,0 +1,29 @@
+local copy at block 28352871; 3 Worlds on the hub: 0 Atropa, 1 Ben's World, 2 Dan's World; deeds held by Ben, Cat, nobody
+
+== A. the Territory card spans every World on the hub ==
+[PASS] the market's land is the HubDeeds on the gate, across 3 Worlds: "Land: 0x4986429b5104aa26eCBF304D2c099373e88bC302 (across 3 Worlds on hub 0x70946eaB0B097d0176AFa68572E723aD9af7055D). Re"
+[PASS] the World picker lists every World: World 0: Atropa | World 1: Ben's World | World 2: Dan's World
+[PASS] World 0 picked: the card shows its own deed (Ben) and height (1407796), as on chain
+[PASS] World 1 picked: the card shows its own deed (Cat) and height (812190), as on chain
+[PASS] World 2 picked: the card shows its own deed (nobody) and height (0), as on chain
+[PASS] after a reload the page remembers the picked World, and the start card's land box names it
+
+== B. a duel with a square from a different World on each side ==
+[PASS] Ann cannot put World 0's square (held by Ben) on a duel against Cat: "Stake was not done: The square's deed is held by 0x3C44CdDdB6a900fa2b585dd299e03d12FA4293BC. Only its holder c"
+       Ann: Duel 4 started: 100 Ⓐ staked. Tell your opponent to open this page and match it. Tx 0x80e14ffe7ada8f040a9ee88c1161760b0bcbcaf17cde309dc64740a0aef3f469. The room's square 
+[PASS] Ann starts duel 4 against Ben with the square in World 2 on her side (on chain: side 0 = World 2, waiting)
+[PASS] Ben's duel card shows Ann's square in World 2, and offers to put his own square in World 0 on, then match
+[PASS] Ben puts his square in World 0 on his side (on chain: side 1 = World 0, waiting)
+       duel 4 settled (state 4): Ben wins
+[PASS] Ben's page offers 'Claim the land (2 Worlds)'; Ann's page says the winner can claim the deeds
+       Ben: The deed of your opponent's square in World 2 (Dan's World) is yours. It is claimed on World 2 (Dan's World) in your name too. The deed of your square in World 0 (Atropa) is yours: you defended it. The claim on World 0 (Atropa) did not go through this time (Wo
+[PASS] Ben holds both deeds now: World 2 and World 0; each square decided one more time
+[PASS] the page tells the winner what happened in each World
+[PASS] the claim went out with the wallet's estimate plus a quarter (limit 3789555, used 3727976)
+[PASS] both land lines on Ben's duel read settled, and the claim button is gone
+
+== C. land rent stays off in hub mode ==
+[PASS] no rent line: this market registered no LandRent, and the page would refuse one in hub mode
+
+page errors: none
+RESULT: 16 passed, 0 failed

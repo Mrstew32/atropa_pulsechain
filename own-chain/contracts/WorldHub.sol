@@ -114,8 +114,11 @@ contract WorldHub {
             for (uint256 j = 0; j < i; j++) require(ids[j] != ids[i], "a World is listed twice");
             IHubTemplateWorld w = IHubTemplateWorld(_worlds[ids[i]].world);
             uint256 before = w.Bun(lat, lon, room);
+            uint256 g = gasleft();
             try w.Code(lat, lon, room) { results[i] = w.Bun(lat, lon, room) > before ? CLAIMED : NO_GAIN; }
-            catch { results[i] = REFUSED; }
+            catch { require(gasleft() > g / 32, "not enough gas for every World: send more gas"); results[i] = REFUSED; }
+            // Out of gas leaves at most 1/64 behind (EIP-150), and reverts the whole claim: a wallet's gas estimate (the least gas
+            // that does not revert) then always covers every World, instead of skipping the last ones.
         }
         emit ClaimedEverywhere(msg.sender, lat, lon, room, ids, results);
     }

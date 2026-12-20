@@ -1,3 +1,31 @@
+# Rerun after the World claim gas fix (2026-12-20)
+
+LandDeeds, and the new WorldHub and HubDeeds, now revert with "not enough gas" when a `World.Code` call inside
+their `try` runs out of gas, so a low wallet estimate can no longer use up a World claim
+(`../worlds/README.md`). play.html also gained the hub mode. Every suite that touches LandDeeds or play.html was
+run again on fresh local copies of PulseChain mainnet (anvil fork, chain 31337, blocks 28,352,164 to 28,352,238).
+DuelGate, LandRent, PowerLog and PrizeHall compile to the same bytes as before, so their suites were not rerun.
+Nothing was sent to mainnet or testnet.
+
+| Suite | Result |
+|---|---|
+| `../world-fixes/rehearse_land_duel.js` | 20 of 20 wrong moves refused, new: a claim with too little gas reverts, a claim at the wallet's estimate goes through |
+| `../world-fixes/test_land_page.js` | 27 passed, 0 failed |
+| `../world-fixes/test_land_setup_page.js` | 23 passed, 0 failed (18,778,099 gas; a second market on the same World 1,126,373) |
+| `../world-fixes/test_land_extras.js` | 18 passed, 0 failed |
+| `../world-fixes/rehearse_land_rent.js` (after the land rehearsal, 20 of 20 refused) | 12 passed, 0 failed; 15 of 15 wrong moves refused |
+| `../world-fixes/test_land_rent_pages.js` | 34 passed, 0 failed |
+| `../mainnet-rehearsal/test_setup_page.js` | 8 of 8 steps, 8,311,298 gas |
+| `../mainnet-rehearsal/test_relay_page.js` | 49 passed, 0 failed |
+| `../mainnet-rehearsal/test_play_page.js` | 42 passed, 0 failed |
+| `../together/test_together.js` (after land, rent and power rehearsals on the same copy: 20/20, 15/15 and 12/12 refused) | 28 passed, 0 failed |
+| `../worlds/rehearse_worlds.js` | 15 of 15 checks, 25 of 25 wrong moves refused |
+| `../worlds/test_world_pages.js` | 36 passed, 0 failed |
+| `../worlds/test_play_hub.js` | 16 passed, 0 failed |
+
+One run of `test_land_extras.js` failed once at the GWAT card (a read from the forked RPC came back empty) and
+passed on a fresh copy; the test now prints the card when that happens. No page showed a script error.
+
 # Retest after the review: gate v3 (2026-12-19)
 
 Everything was reviewed before anything more is added: `../review/README.md` lists each finding and what changed.

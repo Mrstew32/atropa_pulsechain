@@ -103,6 +103,10 @@ async function launchWorld(who, label, worldBin = tpl("world.sol", "WORLD"), met
   await refused("claim in no World", () => hub.connect(ann).claimEverywhere.staticCall(LAT, LON, LIVE.ROOM, []), "pick 1 to 8");
   await refused("claim with a World listed twice", () => hub.connect(ann).claimEverywhere.staticCall(LAT, LON, LIVE.ROOM, [0, 0]), "listed twice");
   await refused("claim in a World the hub does not have", () => hub.connect(ann).claimEverywhere.staticCall(LAT, LON, LIVE.ROOM, [0, 7]), "no such World");
+  await refused("claim with too little gas for both Worlds (the whole claim reverts instead of skipping a World)", () => hub.connect(ann).claimEverywhere.staticCall(LAT, LON, LIVE.ROOM, [0, 1], { gasLimit: 1500000n }), "not enough gas");
+  { const est = await hub.connect(ann).claimEverywhere.estimateGas(LAT, LON, LIVE.ROOM, [0, 1]);
+    const atEst = (await hub.connect(ann).claimEverywhere.staticCall(LAT, LON, LIVE.ROOM, [0, 1], { gasLimit: est })).map(Number), atMax = (await hub.connect(ann).claimEverywhere.staticCall(LAT, LON, LIVE.ROOM, [0, 1], { gasLimit: 30000000n })).map(Number);
+    check("a wallet's gas estimate covers every World: the same results as with 30 million gas", atEst.join() === atMax.join(), `estimate ${est} gas; results ${atEst.join(", ")}`); }
   const bun0 = await hub.bunAll(LAT, LON, LIVE.ROOM);
   const buzz0 = [await A.world.Buzz(LAT, P.Ann.yue, LIVE.ROOM), await B.world.Buzz(LAT, P.Ann.yue, LIVE.ROOM)], vit0 = [await A.vitus.balanceOf(P.Ann.yue), await B.vitus.balanceOf(P.Ann.yue)];
   let res = null;
@@ -158,6 +162,9 @@ async function launchWorld(who, label, worldBin = tpl("world.sol", "WORLD"), met
   await refused(`${r1.Lz.name} (the loser) claims`, () => deeds.connect(r1.Lz.s).claim.staticCall(d1), "only the winner");
   await refused("the relay claims", () => deeds.connect(relay).claim.staticCall(d1), "only the winner");
   const wb0 = [await A.world.Buzz(LAT, r1.W.yue, LIVE.ROOM), await B.world.Buzz(LAT, r1.W.yue, LIVE.ROOM)];
+  await refused(`${r1.W.name} claims with too little gas for the World claims (the whole claim reverts, so no World claim is spent)`, () => deeds.connect(r1.W.s).claim.staticCall(d1, { gasLimit: 1200000n }), "not enough gas");
+  { const est = await deeds.connect(r1.W.s).claim.estimateGas(d1); let ok = true; try { await deeds.connect(r1.W.s).claim.staticCall(d1, { gasLimit: est }); } catch (e) { ok = false; }
+    check("a wallet's gas estimate covers both World claims: at that limit the claim goes through, and running out inside a World would revert it", ok, `estimate ${est} gas`); }
   const rc = await send(`duel 1: ${r1.W.name} claims both squares`, () => deeds.connect(r1.W.s).claim(d1, { gasLimit: 30000000n }));
   const evs = rc.logs.map(l => { try { return deeds.interface.parseLog(l); } catch (e) { return null; } }).filter(Boolean);
   for (const e of evs) console.log(`       event ${e.name}(${e.args.map(a => typeof a === "string" ? nameOf(a).slice(0, 14) : String(a).length > 20 ? String(a).slice(0, 12) + "…" : String(a)).join(", ")})`);

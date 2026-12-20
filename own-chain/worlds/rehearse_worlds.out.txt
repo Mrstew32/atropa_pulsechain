@@ -1,4 +1,4 @@
-local copy of PulseChain mainnet, block 28352011
+local copy of PulseChain mainnet, block 28352148
 
 == 1. three Worlds launched from the template, by three different people ==
 [ok]   World A (the host's): WORLD at 0x0c37633cf1f90fDabe9B410aa11db189999D78a8  gas 4548269
@@ -21,7 +21,7 @@ local copy of PulseChain mainnet, block 28352011
 
 == 2. the WorldHub, started from the host's World (World 0) ==
 [refused, as it should be] Ann starts a hub from the host's World (she does not own it) -> only the World's owner can connect it
-[ok]   WorldHub (ours), World 0 = the host's at 0x70946eaB0B097d0176AFa68572E723aD9af7055D  gas 1872281
+[ok]   WorldHub (ours), World 0 = the host's at 0x70946eaB0B097d0176AFa68572E723aD9af7055D  gas 1904106
 [pass] World 0 is the host's, named Atropa
 [pass] the hub took its fingerprints from the template
 
@@ -57,15 +57,15 @@ local copy of PulseChain mainnet, block 28352011
 [ok]   relay gets level 5  gas 46892
 [ok]   gate gets level 5  gas 46892
 [ok]   host gives up control of the escrow: it stays tied to the gate  gas 23974
-[ok]   Ann: LAU  gas 10924586
+[ok]   Ann: LAU  gas 10924638
 [ok]   Ann: username  gas 160435
 [ok]   Ann: SEI.Start  gas 2856328
 [ok]   Ann: registers on the market (ha)  gas 43477
-[ok]   Ben: LAU  gas 10924543
+[ok]   Ben: LAU  gas 10924450
 [ok]   Ben: username  gas 160435
 [ok]   Ben: SEI.Start  gas 2856328
 [ok]   Ben: registers on the market (ha)  gas 43477
-[ok]   Cat: LAU  gas 10924536
+[ok]   Cat: LAU  gas 10924528
 [ok]   Cat: username  gas 160435
 [ok]   Cat: SEI.Start  gas 2856328
 [ok]   Cat: registers on the market (ha)  gas 43477
@@ -75,15 +75,23 @@ local copy of PulseChain mainnet, block 28352011
 [refused, as it should be] claim in no World -> pick 1 to 8 Worlds
 [refused, as it should be] claim with a World listed twice -> a World is listed twice
 [refused, as it should be] claim in a World the hub does not have -> no such World on the hub
-[ok]   Ann: hub.claimEverywhere(Zurich square, Worlds 0 and 1)  gas 5018187
+[refused, as it should be] claim with too little gas for both Worlds (the whole claim reverts instead of skipping a World) -> not enough gas for every World: send more gas
+[pass] a wallet's gas estimate covers every World: the same results as with 30 million gas  estimate 2901584 gas; results 2, 0
+[ok]   Ann: hub.claimEverywhere(Zurich square, Worlds 0 and 1)  gas 4783581
+       results per World: World 0: claimed | World 1: refused on this block
+[ok]   Ann plays one move in the room (World refuses some blocks; the next move changes that)  gas 623940
+[ok]   Ann: hub.claimEverywhere(Zurich square, Worlds 0 and 1) (try 2)  gas 4571857
+       results per World: World 0: claimed | World 1: refused on this block
+[ok]   Ann plays one move in the room (World refuses some blocks; the next move changes that)  gas 623940
+[ok]   Ann: hub.claimEverywhere(Zurich square, Worlds 0 and 1) (try 3)  gas 4806423
        results per World: World 0: claimed | World 1: claimed
-       square height (Bun) per World: 0, 0 -> 54146, 162438
-       Ann's Buzz per World: 0, 0 -> 11112006825558016, 11112006825558016 | her VITUS from each World's own VITUS: 0, 0 -> 14, 14
+       square height (Bun) per World: 0, 0 -> 649752, 487314
+       Ann's Buzz per World: 0, 0 -> 33336020476674048, 11112006825558016 | her VITUS from each World's own VITUS: 0, 0 -> 42, 14
 [pass] one transaction claimed the square in both connected Worlds
 [pass] World C (not connected) was not touched
 
 == 6. the market's land add-on: HubDeeds, registered on the gate ==
-[ok]   HubDeeds (ours) for this market at 0x4986429b5104aa26eCBF304D2c099373e88bC302  gas 1296249
+[ok]   HubDeeds (ours) for this market at 0x4986429b5104aa26eCBF304D2c099373e88bC302  gas 1330661
 [refused, as it should be] Ann registers land on the host's gate -> only the market creator
 [ok]   host registers HubDeeds on the gate (add-on 2, once, for good)  gas 52740
 [refused, as it should be] the host registers a second land add-on -> that add-on is set already
@@ -102,10 +110,12 @@ local copy of PulseChain mainnet, block 28352011
 [ok]   duel 1: relay accepts  gas 150762
 [ok]   duel 1: Ann moves  gas 683175
 [ok]   duel 1: Ben moves  gas 719509
-[ok]   duel 1: relay posts Ben as winner (1395044102926127529 vs 1249958860479274357); escrow pays 180  gas 244398
+[ok]   duel 1: relay posts Ben as winner (2433112556667446169 vs 130988231174974837); escrow pays 180  gas 244388
 [refused, as it should be] Ann (the loser) claims -> only the winner, from their own wallet
 [refused, as it should be] the relay claims -> only the winner, from their own wallet
-[ok]   duel 1: Ben claims both squares  gas 4992310
+[refused, as it should be] Ben claims with too little gas for the World claims (the whole claim reverts, so no World claim is spent) -> not enough gas for the World claim: send more gas
+[pass] a wallet's gas estimate covers both World claims: at that limit the claim goes through, and running out inside a World would revert it  estimate 3438260 gas
+[ok]   duel 1: Ben claims both squares  gas 4992457
        event DeedDecided(340282366920…, 0, 0, 289749667149…, 297133789743…, nobody, Ben)
        event WorldClaimed(340282366920…, 0, 0, Ben, true)
        event DeedDecided(340282366920…, 1, 1, 289749667149…, 297133789743…, nobody, Ben)
@@ -125,8 +135,8 @@ local copy of PulseChain mainnet, block 28352011
 [ok]   duel 2: relay accepts  gas 150774
 [ok]   duel 2: Cat moves  gas 717375
 [ok]   duel 2: Ben moves  gas 685309
-[ok]   duel 2: relay posts Cat as winner (3859743629924143533 vs 667116206180882649); escrow pays 180  gas 216901
-[ok]   duel 2: Cat claims  gas 2748133
+[ok]   duel 2: relay posts Cat as winner (4099344358516894357 vs 243907114594178093); escrow pays 180  gas 216901
+[ok]   duel 2: Cat claims  gas 2748090
        deeds: World 0: Ben, World 1: Cat
 [pass] the World 1 deed went to duel 2's winner; World 0's did not move
 
@@ -145,7 +155,7 @@ local copy of PulseChain mainnet, block 28352011
   relay (the cut) 40.0 | escrow 0.0 | WorldHub 0.0 | HubDeeds 0.0 | total 1200.0
 [pass] the hub and the deeds hold no money; the total is what was lent
 
-checks: 13/13 passed | refusals: 23/23 refused
+checks: 15/15 passed | refusals: 25/25 refused
 
 == gas ==
      4548269  World A (the host's): WORLD
@@ -163,7 +173,7 @@ checks: 13/13 passed | refusals: 23/23 refused
      3948811  World C (Cat's, stays on its own): WAR
      1808666  World C (Cat's, stays on its own): WAR.Genesis() builds H2O
      5618538  World C (Cat's, stays on its own): GWAT
-     1872281  WorldHub (ours), World 0 = the host's
+     1904106  WorldHub (ours), World 0 = the host's
       208103  Ben connects World B (World 1)
      4515709  World M (modified: same source, other compiler settings): WORLD
      1717139  World M (modified: same source, other compiler settings): World.Genesis() builds VITUS
@@ -183,20 +193,24 @@ checks: 13/13 passed | refusals: 23/23 refused
        46892  relay gets level 5
        46892  gate gets level 5
        23974  host gives up control of the escrow: it stays tied to the gate
-    10924586  Ann: LAU
+    10924638  Ann: LAU
       160435  Ann: username
      2856328  Ann: SEI.Start
        43477  Ann: registers on the market (ha)
-    10924543  Ben: LAU
+    10924450  Ben: LAU
       160435  Ben: username
      2856328  Ben: SEI.Start
        43477  Ben: registers on the market (ha)
-    10924536  Cat: LAU
+    10924528  Cat: LAU
       160435  Cat: username
      2856328  Cat: SEI.Start
        43477  Cat: registers on the market (ha)
-     5018187  Ann: hub.claimEverywhere(Zurich square, Worlds 0 and 1)
-     1296249  HubDeeds (ours) for this market
+     4783581  Ann: hub.claimEverywhere(Zurich square, Worlds 0 and 1)
+      623940  Ann plays one move in the room (World refuses some blocks; the next move changes that)
+     4571857  Ann: hub.claimEverywhere(Zurich square, Worlds 0 and 1) (try 2)
+      623940  Ann plays one move in the room (World refuses some blocks; the next move changes that)
+     4806423  Ann: hub.claimEverywhere(Zurich square, Worlds 0 and 1) (try 3)
+     1330661  HubDeeds (ours) for this market
        52740  host registers HubDeeds on the gate (add-on 2, once, for good)
       524599  duel 1: Ann stakes 100 AFF and names Ben
       157792  duel 1: Ann puts the Zurich square in World 0 on her side
@@ -206,8 +220,8 @@ checks: 13/13 passed | refusals: 23/23 refused
       150762  duel 1: relay accepts
       683175  duel 1: Ann moves
       719509  duel 1: Ben moves
-      244398  duel 1: relay posts Ben as winner (1395044102926127529 vs 1249958860479274357); escrow pays 180
-     4992310  duel 1: Ben claims both squares
+      244388  duel 1: relay posts Ben as winner (2433112556667446169 vs 130988231174974837); escrow pays 180
+     4992457  duel 1: Ben claims both squares
       507499  duel 2: Cat stakes 100 AFF and names Ben
       177793  duel 2: Ben puts the World 1 square on their side of Cat's challenge
       346151  duel 2: Ben matches the stake
@@ -215,8 +229,8 @@ checks: 13/13 passed | refusals: 23/23 refused
       150774  duel 2: relay accepts
       717375  duel 2: Cat moves
       685309  duel 2: Ben moves
-      216901  duel 2: relay posts Cat as winner (3859743629924143533 vs 667116206180882649); escrow pays 180
-     2748133  duel 2: Cat claims
+      216901  duel 2: relay posts Cat as winner (4099344358516894357 vs 243907114594178093); escrow pays 180
+     2748090  duel 2: Cat claims
       507499  duel 3: Ann stakes 100 AFF and names Ben
       177781  duel 3: Ben puts their World 0 square on Ann's challenge, then never matches
       134873  duel 3: refund

@@ -113,6 +113,11 @@ async function deploy(signer, label, c, args) { const ct = await new ethers.Cont
   const r1 = await finishDuel(d1, P.Ann, P.Ben);
   await refused(`${r1.Lz.name} (the loser) claims the land`, () => deeds.connect(r1.Lz.s).claim.staticCall(d1));
   await refused("the relay claims the land for itself", () => deeds.connect(relay).claim.staticCall(d1));
+  { let why = ""; tried++; try { await deeds.connect(r1.W.s).claim.staticCall(d1, { gasLimit: 900000n }); } catch (e) { why = err(e) || e.shortMessage || e.message; }
+    if (String(why).includes("not enough gas")) { blocked++; console.log(`[refused, as it should be] ${r1.W.name} claims with too little gas for the World claim (the whole claim reverts, so the one World claim is not spent) -> ${why}`); }
+    else console.log(`[!! NOT REFUSED AS EXPECTED] ${r1.W.name} claims with too little gas -> ${why}`); }
+  { const est = await deeds.connect(r1.W.s).claim.estimateGas(d1); tried++; try { await deeds.connect(r1.W.s).claim.staticCall(d1, { gasLimit: est }); blocked++; console.log(`[ok]   a wallet's gas estimate (${est}) covers the World claim: at that limit the claim goes through`); }
+    catch (e) { console.log(`[!! FAILED] the claim at the wallet's gas estimate (${est}) reverted: ${err(e)}`); } }
   await claimLand(d1, r1.W);
   await refused(`${r1.W.name} claims duel 1's land again`, () => deeds.connect(r1.W.s).claim.staticCall(d1));
   const H = r1.W, notH = r1.Lz;
@@ -174,4 +179,5 @@ async function deploy(signer, label, c, args) { const ct = await new ethers.Cont
   for (const [k, v] of gas) console.log(`  ${String(v).padStart(10)}  ${k}`);
   if (OUT_JSON) fs.writeFileSync(OUT_JSON, JSON.stringify({ HOST, MRPK, GATE: gate.target, CABS: cabs.target, ZMACHINE: MK.zmachine, WINDOW, TIMEOUT, ROOM: LIVE.ROOM, WORLD: world.target, WAR: war.target, GWAT: gwat.target, LANDDEEDS: deeds.target, VITUS: vitus.target, H2O: h2o.target, RELAY: relay.address,
     players: Object.fromEntries(Object.values(P).map(x => [x.name, { wallet: x.s.address, lau: x.lau, yue: x.yue }])), duels: n }, null, 2));
+  if (blocked !== tried) process.exit(1);
 })().catch(e => { console.error("STOPPED:", e.shortMessage || e.message); process.exit(1); });
