@@ -6,8 +6,9 @@ Nothing here was sent to mainnet or testnet.
 
 ## 1. The idea
 
-- **The host is the treasury.** It collects the 10% from every duel and spends all of it back into the game: land
-  rent, prizes and market depth. It works like a government that taxes and spends, with a budget that must balance.
+- **The Treasury contract holds the 10%.** The relay pays in the cut of every duel, and the contract spends it back
+  into the game by fixed shares: land rent, prizes and market depth. It works like a government that taxes and
+  spends, with a budget that must balance, and anyone can read its books (`contracts/Treasury.sol`, tested on a fork).
 - **Maria's minters are the economy's institutions**, and each one has a real-world twin: a central bank, a currency
   board, a mint whose price rises, a passport office, a credit bureau.
 - **Players are the citizens.** They duel, hold land, climb ranks and trade.
@@ -31,7 +32,8 @@ Nothing here was sent to mainnet or testnet.
 
 1. A player turns AFF into World money at 1:1.
 2. Players stake World money on duels.
-3. The winner gets 90%. The host's 10% goes to the treasury, which pays the host's and relay's gas first.
+3. The winner gets 90%. The escrow pays the 10% to the relay wallet, and the relay pays it into the Treasury duel by
+   duel. The Treasury pays the relay's gas first.
 4. The rest goes back out: rent to land holders, prizes to target and arcade winners.
 5. When a winner sells and the price drops below 1 AFF, anyone can buy on PulseX and cash out 1:1 for a profit. That
    pulls the price back up. When it trades above 1 AFF, anyone can mint and sell, which pulls it back down.
@@ -69,28 +71,28 @@ Maria's other money pieces fit the same way:
 | Piece | Number | What it means |
 |---|---:|---|
 | A duel | pot 1,000 AFF; 900 to the winner; 100 to the treasury | the fixed spec |
-| Host and relay gas per duel | 11.7 AFF | paid first from the 100 |
+| Host and relay gas per duel | 14.3 AFF | promise, accept, post, and paying the cut into the Treasury; paid first from the 100 |
 | A player's gas per duel | 29 AFF, 5.8% of the stake | stake or match, then move |
 | Win rate to break even, before anything comes back | 58.8% | |
-| Treasury per day | 2,000 in, 233 gas; 707 rent, 353 targets, 353 arcade, 353 LP; 0 kept | |
-| Rent per square per day, 8 squares | 88 AFF | a holder needs at least 22.7 AFF a day to cover claim and collect gas |
-| One land win, over 5 days, after gas | +328 AFF | the reason to fight for land |
-| Arcade, 30 players, pass 10 AFF | 653 AFF of prizes, 21.8 each on average | an average player ends about −4 AFF a day, which is gas |
-| Target prizes, 4 a day | 88 AFF each, against 74 AFF of gas to hit one | too thin: use 2 a day at 177 AFF |
-| A duelist's cost per duel, after rent and targets come back | 52 AFF, 10.5%, of which 5.8% is gas | |
+| Treasury per day | 2,000 in, 286 gas; 686 rent, 343 targets, 343 arcade, 343 LP; 0 kept | |
+| Rent per square per day, 8 squares | 86 AFF | a holder needs at least 22.7 AFF a day to cover claim and collect gas |
+| One land win, over 5 days, after gas | +315 AFF | the reason to fight for land |
+| Arcade, 30 players, pass 10 AFF | 643 AFF of prizes, 21.4 each on average | an average player ends about −4.5 AFF a day, which is gas |
+| Target prizes, 4 a day | 86 AFF each, against 74 AFF of gas to hit one | too thin: use 2 a day at 171 AFF |
+| A duelist's cost per duel, after rent and targets come back | 53 AFF, 10.6%, of which 5.8% is gas | |
 | The week | 16,100 in, 16,100 out | balanced |
 | One-time cost to join (LAU, name, SEI, market) | 351 AFF | |
 
 **The stake decides everything.** Gas costs the same whatever the stake, so below about 600 AFF a side gas is the
 biggest cost, not the 10%.
 
-| Stake a side | Gas share | Cost per duel after what comes back | One land win, over 5 days |
-|---:|---:|---:|---:|
-| 100 AFF | 28.9% | 36.4% | −72 AFF (land loses money) |
-| 250 AFF | 11.6% | 17.0% | +78 AFF |
-| 500 AFF | 5.8% | 10.5% | +328 AFF |
-| 1,000 AFF | 2.9% | 7.2% | +828 AFF |
-| 2,000 AFF | 1.4% | 5.6% | +1,828 AFF |
+| Stake a side | Gas share | Cost per duel after what comes back | One land win, over 5 days | Treasury GAS share |
+|---:|---:|---:|---:|---:|
+| 100 AFF | 28.9% | 37.2% | −85 AFF (land loses money) | 7,151 (72% of the cut) |
+| 250 AFF | 11.6% | 17.3% | +65 AFF | 2,861 |
+| 500 AFF | 5.8% | 10.6% | +315 AFF | 1,431 |
+| 1,000 AFF | 2.9% | 7.3% | +815 AFF | 716 |
+| 2,000 AFF | 1.4% | 5.7% | +1,815 AFF | 358 |
 
 **Arbitrage** (World money):
 - **The example:** someone sells 1,000 into a pool of 20,000 / 20,000. The price drops to 0.907.
@@ -107,7 +109,9 @@ biggest cost, not the 10%.
 
 1. **Minimum stake:** 20 × a player's gas, about 580 AFF at today's gas price. Pages show the gas share live.
 2. **The treasury's split:** gas first, then 40% rent, 20% targets, 20% arcade and 20% liquidity, with 0% kept.
-   You said you pay yourself other ways.
+   You said you pay yourself other ways. In the Treasury contract these are fixed shares in basis points, set once
+   when it is made. At 500 AFF a side: gas 1,450, host 0, rent 3,420, arcade 1,710, targets 1,710, liquidity 1,710.
+   The gas share depends on the stake (see the table in section 4); the rehearsal used 1,200.
 3. **Rent:** a square earns at least (claim gas + days × collect gas) ÷ days a day, about 23 AFF. List no more
    squares than the rent budget ÷ that figure.
 4. **Arcade:** pass fees all go back as prizes. The duel share covers players' gas, so an average player ends
@@ -148,9 +152,10 @@ You hold a lot of power tokens. Three things make them worth more here:
 - ranks lock them for good;
 - prizes paid in them are capped by their market depth, so prizes never dump them.
 
-Your 10% goes back into the game in full, and you are paid through your holdings and LP fees. Tell players this
-plainly, in the same way the 10% is disclosed: the host holds power tokens and gains when they are in demand and
-when ranks are minted.
+Your 10% goes back into the game in full through the Treasury (host share 0), and you are paid through your
+holdings. The Treasury's pool tokens are locked, so nobody collects their fees; only liquidity you add yourself
+earns you fees. Tell players this plainly, in the same way the 10% is disclosed: the host holds power tokens and
+gains when they are in demand, when ranks are minted, and when the Treasury's locked liquidity deepens their markets.
 
 ## 8. Risks found
 
@@ -165,20 +170,107 @@ when ranks are minted.
 5. **Thin power-token markets.** One Fornax was about 834,000 PLS in the snapshot, and its pair holds 31 Fornax. So
    ranks are sold in small units and prizes are capped.
 6. **Not audited, and not legal advice.** Rent and LP fees look like yield; the legal question is still open.
+7. **The Treasury depends on the relay paying in.** No contract can receive the cut directly, because the escrow
+   pays it to the relay wallet (tx.origin). The Treasury's tally shows any settled duel whose cut was not paid, and
+   gifts never cover a missing cut.
+8. **The host can take back stock from the land and the hall.** LandRent and PrizeHall let the host withdraw stock
+   nobody has been promised, and that includes what the Treasury sent. The Treasury tops each up at most once a day
+   (land) or once a period (hall), so the most that can leak this way is one day's rent and one period's prize.
+   Every withdrawal shows on chain (tested).
 
 ## 9. What exists and what is new
 
 | | What |
 |---|---|
-| Ours, tested | DuelGate, LandDeeds, HubDeeds, LandRent, PowerLog, PrizeHall, Targets, RoomWatch, WorldHub, WorldLauncher |
+| Ours, tested | DuelGate, LandDeeds, HubDeeds, LandRent, PowerLog, PrizeHall, Targets, RoomWatch, WorldHub, WorldLauncher, **Treasury** |
 | Maria's, live | the six minters, World, WAR and GWAT, QING rooms, PKMinter |
 | New, no contract needed | World money: siblings from Maria's IndexMinter, added to the gate's token list. Rank: tokens from Maria's PersonalMinter |
-| New, to build | **Treasury**: receives the 10% and splits it on chain by fixed shares, so the recycling is visible. The host forwards the cut to it; we would check whether the escrow can pay it there directly. **High tables**: a duel needs rank ≥ k (gate v4). **World rating**. **Pages**: a par meter, rank badges and a treasury view |
+| New, to build | **High tables**: a duel needs rank ≥ k (gate v4). **World rating**. **Pages**: a par meter, rank badges and a treasury view |
 
-## 10. The files
+## 10. The Treasury (`contracts/Treasury.sol`, ours, tested on a fork)
+
+### How the cut moves
+
+```
+ duel settles ──90%──► winner
+      │
+      └──10%──► relay wallet ──payFor(the day's duels)──► TREASURY ──split at once by fixed shares──►
+                (Maria's escrow pays                        GAS      ──► the relay wallet, for its gas
+                 tx.origin, so no                           HOST     ──► the host wallet (0 if you take nothing)
+                 contract can get it                        RENT     ──► LandRent: up to one day's rent per square, once a day
+                 directly)                                  ARCADE   ──► PrizeHall: up to one period's prize, once a period
+                                                            TARGETS  ──► targets you post in your World; unwon prizes come back
+                                                            LP       ──► a PulseX pool with a partner token; pool tokens stay locked
+```
+
+### Who can do what
+
+| Call | Who | What it does |
+|---|---|---|
+| `count(duel)` | anyone | adds a settled duel's cut to `owed` (once) |
+| `payFor(duels)` | the relay (or anyone) | pays the cut of those duels, each once; a batch in one token is taken and split in one go |
+| `payIn(token, amount)` | anyone | pass fees or gifts, split the same way; they pay no duel's cut |
+| `sweep(token)` | anyone | counts tokens sent by plain transfer as received, and splits them |
+| `release(token, GAS / HOST / RENT / ARCADE)` | anyone | sends a bucket only where it is fixed to go, and RENT and ARCADE only up to what the land and the hall need |
+| `postTarget(post)` | the host | posts a target with a prize from the TARGETS bucket (the Treasury must be an owner of the World) |
+| `reclaim(target)` | anyone | brings an ended target's unwon prize back to the TARGETS bucket |
+| `addLiquidity(token, partner, …)` | the host | swaps half of the LP bucket for a partner token and pools both; refused for non-partners, and guarded by a minimum out |
+
+Fixed when it is made, with no owner and no way to change them: the gate, the relay wallet, Targets, the PulseX
+router, the six shares and the partner tokens (in the test: WPLS, Fomalhaute, Eris, Tethys and AFF). It has no
+transfer, withdraw or approve function, so nothing can move the pool tokens out.
+
+### The books anyone can read
+
+- `owed`: the cuts of the settled duels counted. `cutsPaid`: the cuts paid. `short`: the difference, and
+  `cutOf(duel)` shows each duel.
+- `received`: everything that came in. `held`: what the buckets hold. It always equals the balance.
+- `bucket(token)` and `sent(token)`: each bucket now, and what it has given out. `lpHeld(pool)`: the locked pool tokens.
+- `due(token, bucket)`: what a release would send now.
+
+### Setting it up
+
+1. Set land rent and the hall's prize in the cut token (AFF). The Treasury funds only the tokens they pay.
+2. Make the Treasury with the shares for your stake (section 4) and the partner tokens.
+3. Make it an owner of your World (`World.addOwner`) so it can post targets.
+4. The relay approves the Treasury and pays the day's duels in one `payFor` call.
+
+### What the fork test showed (34 of 34 checks, 36 of 36 refusals)
+
+- Seven real duels at 100 AFF a side: 180 to the winner and 20 to the relay each time.
+- The relay paid every cut, and the 60 AFF split exactly by the shares.
+- A refunded duel, a duel that was only staked, and a made-up duel could not be counted.
+- No duel could be paid twice.
+- A gift of 15 AFF did not cover a missing 20 AFF cut: the tally showed the duel as unpaid.
+- The land got exactly one day's rent, and the hall one period's prize.
+- When the hall asked for 50 AFF and the bucket held 8.44, it got 8.44 and no more.
+- The host can take back the land's free stock. After that, the Treasury topped it up only once that day, so at most
+  one day's rent can leak this way, and every step shows on chain.
+- A 6 AFF target was posted from the bucket. Ann won 2 AFF, and 4 came back.
+- Two PulseX pools (AFF/Fomalhaute and AFF/WPLS) were added. Their pool tokens could not be swept, paid in or
+  released.
+- At the end: received = held + everything given out, to the wei.
+
+### Gas (measured; AFF at 850,000 gwei)
+
+| Action | Gas | AFF |
+|---|---:|---:|
+| Make the Treasury (once) | 3,926,276 | 98.5 |
+| Pay two duels' cuts in one call | 231,213 | 5.8 (about 2.9 a duel) |
+| Count a duel | 84,159 | 2.1 |
+| Release GAS / RENT / ARCADE | 91,196 / 220,722 / 218,005 | 2.3 / 5.5 / 5.5 |
+| Post a target / reclaim it | 618,780 / 81,444 | 15.5 / 2.0 |
+| Add liquidity | 328,200–353,732 | 8.2–8.9 |
+
+Paying the cut in adds about 105,000 gas a duel to the relay's work. The model counts it, which is why the gas share
+is 1,431 at 500 AFF a side.
+
+## 11. The files
 
 - `model.js`: the calculator. `node model.js [overrides.json]`; its output is in `model.out.md`.
 - `minters_read.js`: reads the minters' live state (read-only); output in `minters_read.out.txt`.
 - `prices.js`: reads the PulseX snapshot (read-only); output in `prices.out.json`.
 - `fed_claim_fork.js`: on a local fork, shows that a Federal token's reserve pays out for a fresh family token.
 - `minters_fork.js`: on a local fork, checks World money and rank on the live Index and Personal minters (12 of 12).
+- `rehearse_treasury.js`: on a local fork, the Treasury with real duels, land, the hall, a target and two PulseX
+  pools; output in `rehearse_treasury.out.txt`. How it works is in section 10.

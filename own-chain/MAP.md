@@ -21,6 +21,7 @@ below. Nothing here has been sent to mainnet or testnet; every test ran on local
 | RoomToken | ours | optional, any builder | a plain token that names its builder, so Maria's `MAP.New` opens a room they own (a personal minter's token has no owner) |
 | Targets | ours | optional, one per hub | a World's owner posts goals with prizes in their World: a square, a Charge, a Yuan to enter. Players win with what is on their own LAU and YUE |
 | RoomWatch | ours | optional, with Targets | a public record of what each room holds; any drop is flagged for good |
+| Treasury (`contracts/Treasury.sol`) | ours | optional, one per market, not deployed | the relay pays each duel's cut into it; it splits the cut by fixed shares into gas, land rent, hall prizes, targets and locked PulseX liquidity, and shows the cut owed against the cut paid, duel by duel |
 
 | Page | Who opens it | Link |
 |---|---|---|
@@ -62,6 +63,7 @@ desk records the duel for the arcade's points (PrizeHall).
 | Your cut | 10% of the pot, in the stake token | fixed in the gate: the promise must equal 90% of the pot or the relay cannot accept |
 | Land | no money; the deed changes hands | the duel's winner claims it |
 | Land across a hub | no money; each side's deed goes to the winner | the duel's winner claims both |
+| The cut, with a Treasury | relay → Treasury (`payFor`) → GAS to the relay, RENT to LandRent, ARCADE to PrizeHall, TARGETS to targets, LP into PulseX pools | anyone releases gas, rent and arcade, only where they are fixed to go and only up to what is needed; you post targets and add liquidity; the pool tokens never leave |
 | Rent | your stock in LandRent → the deed holder | the holder collects; you can take back only stock not set aside |
 | Power-ups | nothing moves | PowerLog only logs; tokens stay in the player's wallet and LAU |
 | Arcade passes | player → PrizeHall; you withdraw the fees | you |
@@ -134,6 +136,9 @@ In order. Nothing goes to mainnet until you decide to send it from your own wall
       start a hub or join one (connecting is for good), and register HubDeeds as your market's land (1,383,401 gas).
 - [ ] Optional, once per hub: RoomWatch and Targets (`targets.html`, 2,585,153 gas). Builders then open their rooms
       and post targets from the same page.
+- [ ] Optional, once per market: the Treasury (3,926,276 gas; no page yet). Set rent and the hall's prize in the
+      stake token first, choose the shares for your stake (`economy/ECONOMY.md`, sections 4 and 10), and make it an
+      owner of your World if it is to post targets.
 - [ ] Put `play.html`, `duel-common.js`, `arena.js`, `ethers.umd.min.js` and `market.json` online (plus `calm.html`,
       `arena.css` and `calm-arena/` for the arcade).
 

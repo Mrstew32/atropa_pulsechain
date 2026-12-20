@@ -186,6 +186,12 @@ The economy (`economy/ECONOMY.md`, design, nothing deployed): how the duel cut, 
 one loop, what each of Maria's six minters does (read live, checked on local copies of mainnet) and its real-life
 twin, and the numbers for one World from `economy/model.js`.
 
+The Treasury (`contracts/Treasury.sol`, ours, not deployed): the relay pays each duel's 10% cut into it, and it splits
+the cut at once by shares fixed when it is made: gas to the relay, rent to LandRent, prizes to PrizeHall, targets in
+the host's World, and PulseX liquidity whose pool tokens stay locked. It keeps a public tally of the cut owed against
+the cut paid, duel by duel. Tested on a local copy of mainnet with real duels (`economy/rehearse_treasury.js`: 34 of
+34 checks, 36 of 36 refusals). See section 10 of `economy/ECONOMY.md`.
+
 ## Duel safety: the escrow's own doors (`duel-safety/`)
 
 The escrow is Maria's code and two of its functions are open to anyone: `evaluateAndSettle` and, once a stake's

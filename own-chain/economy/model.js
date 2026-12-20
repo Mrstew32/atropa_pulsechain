@@ -12,7 +12,7 @@ const IN = {
   depthPls: { AFF: 161056749, Fornax: 25727900, Fomalhaute: 12017675, Eris: 10704030, Tethys: 3663917 }, // PLS side of each WPLS pair
   // ---- gas per action, measured on local copies of mainnet ----
   gas: {
-    stake: 524599, match: 346151, move: 718442, promise: 69517, accept: 150762, post: 244776,
+    stake: 524599, match: 346151, move: 718442, promise: 69517, accept: 150762, post: 244776, payIn: 105000, // payIn: one duel's cut into the Treasury, in a batch
     landClaim: 2421787, rentCollect: 420000, pass: 89666, runStart: 72608, runHandIn: 66000, hallClaim: 128433,
     targetHit: 2950000, onboard: 13984819, // LAU + username + SEI.Start + joining the market
   },
@@ -43,14 +43,15 @@ const row = (a, b, c = "") => line(`| ${a} | ${b} |${c !== "" ? " " + c + " |" :
 
 // ---------- A duel ----------
 const pot = 2 * S, win = 0.9 * pot, cut = 0.1 * pot;
-const gasHost = IN.gas.promise + IN.gas.accept + IN.gas.post, gasA = IN.gas.stake + IN.gas.move, gasB = IN.gas.match + IN.gas.move;
+const gasHost = IN.gas.promise + IN.gas.accept + IN.gas.post + IN.gas.payIn, gasA = IN.gas.stake + IN.gas.move, gasB = IN.gas.match + IN.gas.move;
 const hostGas = g2s(gasHost), aGas = g2s(gasA), bGas = g2s(gasB), pGas = (aGas + bGas) / 2;
 const netCut = cut - hostGas;
 const minStake = (pGas / IN.maxGasShare);                            // in stake tokens, at this gas price
 line(`## A duel at ${n(S, 0)} ${T} a side (${n(S * sp, 0)} PLS), gas at ${n(IN.gasPriceGwei, 0)} gwei`); line();
 line("| | Amount |"); line("|---|---:|");
 row("Pot / to the winner / host's 10%", `${n(pot, 0)} / ${n(win, 0)} / ${n(cut, 0)} ${T}`);
-row("Host and relay gas (promise, accept, post)", `${n(hostGas)} ${T} (${n(g2pls(gasHost), 0)} PLS)`);
+row("Host and relay gas (promise, accept, post, pay the cut into the Treasury)", `${n(hostGas)} ${T} (${n(g2pls(gasHost), 0)} PLS)`);
+row("Treasury GAS share that covers it", `${Math.ceil(hostGas / cut * 10000).toLocaleString("en-US")} basis points (${pct(hostGas / cut)} of the cut)`);
 row("Each player's gas (stake or match, then move)", `${n(aGas)} / ${n(bGas)} ${T}, ${pct(pGas / S)} of the stake`);
 row("A player's expected cost, before anything comes back", `${n(0.1 * S + pGas)} ${T}: the 10% (${n(0.1 * S, 0)}) plus gas, ${pct((0.1 * S + pGas) / S)} of the stake`);
 row("Win rate a player needs to break even", pct((S + pGas) / win));
