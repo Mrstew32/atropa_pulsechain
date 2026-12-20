@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Duel arena: how it all connects</title>
+<style>
+body { margin:0; background:#060a09; }
+figure { margin:0; width:1600px; }
+.h1 { font: 600 26px "DejaVu Serif", Georgia, serif; fill:#e9cf8c; }
+.zone { font: 600 12.5px Inter, sans-serif; letter-spacing: 1.2px; fill:#9faba3; }
+.title { font: 600 16px Inter, sans-serif; fill:#eee7d4; }
+.code { font: 12px "JetBrains Mono", monospace; fill:#9faba3; }
+.line { font: 13.5px Inter, sans-serif; fill:#d4d9cf; }
+.formula { font: 600 20px "JetBrains Mono", monospace; fill:#e9cf8c; }
+.lab { font: 600 12.5px Inter, sans-serif; fill:#dfe6df; paint-order: stroke; stroke:#0c1311; stroke-width:5px; }
+.lab.money { fill:#e9cf8c; }
+.leg { font: 13px Inter, sans-serif; fill:#9faba3; }
+</style></head><body>
+<figure><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 1000" width="1600" height="1000" role="img" aria-label="How every piece of the duel arena connects">
+<defs>
+<marker id="aw" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#b9c4bd"/></marker>
+<marker id="ag" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#e9cf8c"/></marker>
+</defs>
+<rect width="1600" height="1000" fill="#0c1311"/>
+<text x="30" y="38" class="h1">How it all connects</text>
+<rect x="30" y="60" width="1540" height="200" rx="16" fill="#101916" stroke="#22322c" stroke-width="1.5"/>
+<text x="48" y="86" class="zone">MARIA'S LIVE GAME</text>
+<rect x="30" y="290" width="1540" height="270" rx="16" fill="#101916" stroke="#22322c" stroke-width="1.5"/>
+<text x="48" y="316" class="zone">THE DUEL</text>
+<rect x="30" y="620" width="1540" height="350" rx="16" fill="#101916" stroke="#22322c" stroke-width="1.5"/>
+<text x="48" y="646" class="zone">ADD-ONS · MARIA'S LAND</text>
+<rect x="60" y="100" width="300" height="140" rx="10" fill="#0f1c20" stroke="#7cc6e6" stroke-width="2.2"/>
+<text x="74" y="124" class="title">Your LAU</text>
+<text x="348" y="124" class="code" text-anchor="end">LAU</text>
+<text x="74" y="145" class="line"><tspan fill="#e9cf8c">Fomalhaute</tspan> → m, the ceiling</text>
+<text x="74" y="163" class="line"><tspan fill="#e9cf8c">room token (qZů)</tspan> → e, the power</text>
+<text x="74" y="181" class="line"><tspan fill="#e9cf8c">Fornax</tspan> → your Epibar</text>
+<text x="74" y="199" class="line"><tspan fill="#e9cf8c">Eris · Tethys</tspan> → power-ups, passes, rent</text>
+<rect x="470" y="100" width="360" height="140" rx="10" fill="#0f1c20" stroke="#7cc6e6" stroke-width="2.2"/>
+<text x="484" y="124" class="title">The move</text>
+<text x="818" y="124" class="code" text-anchor="end">CHEON.Su</text>
+<text x="484" y="145" class="line"><tspan class="formula">Charge = b<tspan dy="-7" font-size="13">e</tspan><tspan dy="7"> mod m</tspan></tspan></text>
+<text x="484" y="163" class="line"></text>
+<text x="484" y="181" class="line">the higher Charge wins the duel</text>
+<text x="484" y="199" class="line">Entropy mixes in (anyone can stir it)</text>
+<rect x="940" y="100" width="260" height="140" rx="10" fill="#0f1c20" stroke="#7cc6e6" stroke-width="2.2"/>
+<text x="954" y="124" class="title">The room: Zurich</text>
+<text x="1188" y="124" class="code" text-anchor="end">QING qZů</text>
+<text x="954" y="145" class="line">Maria's RING calls it Phobos</text>
+<text x="954" y="163" class="line"><tspan fill="#e9cf8c">Eris it holds</tspan> → b, the base</text>
+<text x="954" y="181" class="line">Fornax it holds → Hypobar</text>
+<text x="954" y="199" class="line">RING.Eta is played here too</text>
+<rect x="1300" y="100" width="250" height="140" rx="10" fill="#0f1c20" stroke="#7cc6e6" stroke-width="2.2"/>
+<text x="1314" y="124" class="title">Your YUE</text>
+<text x="1538" y="124" class="code" text-anchor="end">YUE</text>
+<text x="1314" y="145" class="line">your game box</text>
+<text x="1314" y="163" class="line">each move: ≤1 CHEON + bars</text>
+<text x="1314" y="181" class="line">1 YUE token to your wallet</text>
+<text x="1314" y="199" class="line">VITUS and H2O land here</text>
+<polyline points="360,170 470,170" fill="none" stroke="#b9c4bd" stroke-width="1.8" marker-end="url(#aw)"/>
+<text x="415" y="163" class="lab" text-anchor="middle">m, e</text>
+<polyline points="940,170 830,170" fill="none" stroke="#b9c4bd" stroke-width="1.8" marker-end="url(#aw)"/>
+<text x="885" y="163" class="lab" text-anchor="middle">b</text>
+<polyline points="770,100 770,82 1425,82 1425,100" fill="none" stroke="#b9c4bd" stroke-width="1.8" marker-end="url(#aw)"/>
+<text x="1070" y="78" class="lab" text-anchor="middle">rewards + bars</text>
+<rect x="60" y="330" width="300" height="110" rx="10" fill="#1d1a10" stroke="#e9cf8c" stroke-width="2.2"/>
+<text x="74" y="354" class="title">Players A and B</text>
+<text x="74" y="375" class="line">own wallets, own LAU and YUE</text>
+<text x="74" y="393" class="line">stake · join · move</text>
+<text x="74" y="411" class="line">seal a power-up (optional)</text>
+<rect x="470" y="325" width="360" height="200" rx="10" fill="#0f1d17" stroke="#62d6a2" stroke-width="2.2"/>
+<text x="484" y="349" class="title">Duel gate</text>
+<text x="818" y="349" class="code" text-anchor="end">DuelGate</text>
+<text x="484" y="370" class="line">takes both stakes into the escrow</text>
+<text x="484" y="388" class="line">runs each move once and records</text>
+<text x="484" y="406" class="line">   the Charge</text>
+<text x="484" y="424" class="line">pays only on the relay's post</text>
+<text x="484" y="442" class="line">refunds each side if no result</text>
+<text x="484" y="460" class="line"><tspan fill="#e9cf8c">next (v4): locks each LAU at accept</tspan></text>
+<rect x="940" y="325" width="260" height="100" rx="10" fill="#0f1c20" stroke="#7cc6e6" stroke-width="2.2"/>
+<text x="954" y="349" class="title">Maria's escrow</text>
+<text x="1188" y="349" class="code" text-anchor="end">CABS</text>
+<text x="954" y="370" class="line">holds 100 + 100</text>
+<text x="954" y="388" class="line">takes her 10% (diyat)</text>
+<text x="954" y="406" class="line">asks the judge before paying</text>
+<rect x="940" y="455" width="260" height="70" rx="10" fill="#0f1c20" stroke="#7cc6e6" stroke-width="2.2"/>
+<text x="954" y="479" class="title">Z-Machine</text>
+<text x="954" y="500" class="line">the escrow's judge → the gate</text>
+<rect x="1300" y="325" width="250" height="100" rx="10" fill="#1d1a10" stroke="#e9cf8c" stroke-width="2.2"/>
+<text x="1314" y="349" class="title">You: host + relay</text>
+<text x="1314" y="370" class="line">promise · accept · post result</text>
+<text x="1314" y="388" class="line">keep the 10% cut</text>
+<text x="1314" y="406" class="line">no stake, no move</text>
+<rect x="1300" y="455" width="250" height="70" rx="10" fill="#0f1c20" stroke="#7cc6e6" stroke-width="2.2"/>
+<text x="1314" y="479" class="title">Market token</text>
+<text x="1538" y="479" class="code" text-anchor="end">PKMinter</text>
+<text x="1314" y="500" class="line">register · promise · result log</text>
+<polyline points="360,365 470,365" fill="none" stroke="#e9cf8c" stroke-width="2.4" marker-end="url(#ag)"/>
+<text x="415" y="358" class="lab money" text-anchor="middle">100 each</text>
+<polyline points="470,420 360,420" fill="none" stroke="#e9cf8c" stroke-width="2.4" marker-end="url(#ag)"/>
+<text x="415" y="413" class="lab money" text-anchor="middle">180 to winner</text>
+<polyline points="210,330 210,240" fill="none" stroke="#b9c4bd" stroke-width="1.8" marker-end="url(#aw)"/>
+<text x="220" y="284" class="lab" text-anchor="start">their LAU</text>
+<polyline points="580,325 580,240" fill="none" stroke="#b9c4bd" stroke-width="1.8" marker-end="url(#aw)"/>
+<text x="570" y="284" class="lab" text-anchor="end">each move</text>
+<polyline points="720,240 720,325" fill="none" stroke="#b9c4bd" stroke-width="1.8" marker-end="url(#aw)"/>
+<text x="730" y="284" class="lab" text-anchor="start">Charge</text>
+<polyline points="830,360 940,360" fill="none" stroke="#e9cf8c" stroke-width="2.4" marker-end="url(#ag)"/>
+<text x="885" y="353" class="lab money" text-anchor="middle">stakes</text>
+<polyline points="940,405 830,405" fill="none" stroke="#e9cf8c" stroke-width="2.4" marker-end="url(#ag)"/>
+<text x="885" y="398" class="lab money" text-anchor="middle">180</text>
+<polyline points="940,490 830,490" fill="none" stroke="#b9c4bd" stroke-width="1.8" marker-end="url(#aw)"/>
+<text x="885" y="483" class="lab" text-anchor="middle">release?</text>
+<polyline points="1200,375 1300,375" fill="none" stroke="#e9cf8c" stroke-width="2.4" marker-end="url(#ag)"/>
+<text x="1250" y="368" class="lab money" text-anchor="middle">20 (10%)</text>
+<polyline points="1360,325 1360,305 790,305 790,325" fill="none" stroke="#b9c4bd" stroke-width="1.8" marker-end="url(#aw)"/>
+<text x="1070" y="300" class="lab" text-anchor="middle">accept · post the result</text>
+<polyline points="1425,425 1425,455" fill="none" stroke="#b9c4bd" stroke-width="1.8" marker-end="url(#aw)"/>
+<text x="1435" y="445" class="lab" text-anchor="start">promise 180</text>
+<polyline points="770,525 770,543 1425,543 1425,525" fill="none" stroke="#b9c4bd" stroke-width="1.8" marker-end="url(#aw)"/>
+<text x="1070" y="539" class="lab" text-anchor="middle">checks the promise · logs the result</text>
+<rect x="60" y="660" width="300" height="100" rx="10" fill="#0f1d17" stroke="#62d6a2" stroke-width="2.2"/>
+<text x="74" y="684" class="title">Power-ups</text>
+<text x="348" y="684" class="code" text-anchor="end">PowerLog</text>
+<text x="74" y="705" class="line">seal before accept, open after</text>
+<text x="74" y="723" class="line">up to +50% Charge</text>
+<text x="74" y="741" class="line">nothing deposited or sold</text>
+<rect x="470" y="660" width="360" height="100" rx="10" fill="#0f1d17" stroke="#62d6a2" stroke-width="2.2"/>
+<text x="484" y="684" class="title">Land on the line</text>
+<text x="818" y="684" class="code" text-anchor="end">LandDeeds</text>
+<text x="484" y="705" class="line">the room's square rides on the duel</text>
+<text x="484" y="723" class="line">the winner takes the deed</text>
+<text x="484" y="741" class="line">the money side is unchanged</text>
+<rect x="940" y="660" width="260" height="100" rx="10" fill="#0f1d17" stroke="#62d6a2" stroke-width="2.2"/>
+<text x="954" y="684" class="title">Land rent</text>
+<text x="1188" y="684" class="code" text-anchor="end">LandRent</text>
+<text x="954" y="705" class="line">daily rent to the deed holder</text>
+<text x="954" y="723" class="line">from tokens you stock</text>
+<text x="954" y="741" class="line">stops if they dodge duels</text>
+<rect x="1300" y="660" width="250" height="100" rx="10" fill="#0f1d17" stroke="#62d6a2" stroke-width="2.2"/>
+<text x="1314" y="684" class="title">Prize hall</text>
+<text x="1538" y="684" class="code" text-anchor="end">PrizeHall</text>
+<text x="1314" y="705" class="line">day pass · Calm the Machine</text>
+<text x="1314" y="723" class="line">duels + runs earn points</text>
+<text x="1314" y="741" class="line">you stock prizes, keep passes</text>
+<polyline points="650,525 650,595" fill="none" stroke="#b9c4bd" stroke-width="1.8"/>
+<polyline points="330,595 1425,595" fill="none" stroke="#b9c4bd" stroke-width="1.8"/>
+<polyline points="330,595 330,660" fill="none" stroke="#b9c4bd" stroke-width="1.8" marker-end="url(#aw)"/>
+<polyline points="650,595 650,660" fill="none" stroke="#b9c4bd" stroke-width="1.8" marker-end="url(#aw)"/>
+<polyline points="1070,595 1070,660" fill="none" stroke="#b9c4bd" stroke-width="1.8" marker-end="url(#aw)"/>
+<polyline points="1425,595 1425,660" fill="none" stroke="#b9c4bd" stroke-width="1.8" marker-end="url(#aw)"/>
+<text x="660" y="589" class="lab" text-anchor="start">each reads the duel's result from the gate</text>
+<polyline points="270,440 270,660" fill="none" stroke="#b9c4bd" stroke-width="1.8" marker-end="url(#aw)"/>
+<text x="262" y="500" class="lab" text-anchor="end">seal · open</text>
+<rect x="60" y="850" width="300" height="100" rx="10" fill="#0f1c20" stroke="#7cc6e6" stroke-width="2.2"/>
+<text x="74" y="874" class="title">Sell back</text>
+<text x="74" y="895" class="line">take VITUS / H2O out of the YUE</text>
+<text x="74" y="913" class="line">VITUS → WM, H2O → Call, 1:1</text>
+<rect x="470" y="850" width="360" height="100" rx="10" fill="#0f1c20" stroke="#7cc6e6" stroke-width="2.2"/>
+<text x="484" y="874" class="title">World: claim the square</text>
+<text x="818" y="874" class="code" text-anchor="end">World.Code</text>
+<text x="484" y="895" class="line">runs your move + RING.Eta</text>
+<text x="484" y="913" class="line">Buzz + VITUS into your YUE</text>
+<rect x="940" y="850" width="260" height="100" rx="10" fill="#0f1c20" stroke="#7cc6e6" stroke-width="2.2"/>
+<text x="954" y="874" class="title">WAR: draw for H2O</text>
+<text x="1188" y="874" class="code" text-anchor="end">WAR.Faa</text>
+<text x="954" y="895" class="line">plays RING.Eta on a claim</text>
+<text x="954" y="913" class="line">H2O into your YUE</text>
+<rect x="1300" y="850" width="250" height="100" rx="10" fill="#0f1c20" stroke="#7cc6e6" stroke-width="2.2"/>
+<text x="1314" y="874" class="title">GWAT: found a room</text>
+<text x="1538" y="874" class="code" text-anchor="end">GWAT</text>
+<text x="1314" y="895" class="line">uses a WAR draw</text>
+<text x="1314" y="913" class="line">you own the new room</text>
+<polyline points="650,760 650,850" fill="none" stroke="#b9c4bd" stroke-width="1.8" marker-end="url(#aw)"/>
+<text x="660" y="818" class="lab" text-anchor="start">winner claims</text>
+<polyline points="770,760 770,790 1070,790 1070,760" fill="none" stroke="#b9c4bd" stroke-width="1.8" marker-end="url(#aw)"/>
+<text x="960" y="806" class="lab" text-anchor="middle">reads the deed holder</text>
+<polyline points="830,900 940,900" fill="none" stroke="#b9c4bd" stroke-width="1.8" marker-end="url(#aw)"/>
+<text x="885" y="893" class="lab" text-anchor="middle">a claim</text>
+<polyline points="1200,900 1300,900" fill="none" stroke="#b9c4bd" stroke-width="1.8" marker-end="url(#aw)"/>
+<text x="1250" y="893" class="lab" text-anchor="middle">a draw</text>
+<polyline points="470,900 360,900" fill="none" stroke="#e9cf8c" stroke-width="2.4" marker-end="url(#ag)"/>
+<text x="415" y="893" class="lab money" text-anchor="middle">VITUS, H2O</text>
+<rect x="930" y="24" width="20" height="13" rx="3" fill="none" stroke="#7cc6e6" stroke-width="2.2"/>
+<text x="957" y="35" class="leg">Maria's live code</text>
+<rect x="1104.8" y="24" width="20" height="13" rx="3" fill="none" stroke="#62d6a2" stroke-width="2.2"/>
+<text x="1131.8" y="35" class="leg">ours</text>
+<rect x="1183.3999999999999" y="24" width="20" height="13" rx="3" fill="none" stroke="#e9cf8c" stroke-width="2.2"/>
+<text x="1210.3999999999999" y="35" class="leg">you / the players</text>
+<line x1="1358.1999999999998" y1="31" x2="1384.1999999999998" y2="31" stroke="#e9cf8c" stroke-width="2.4" marker-end="url(#ag)"/>
+<text x="1392.1999999999998" y="35" class="leg">money / items move</text>
+</svg></figure>
+</body></html>
