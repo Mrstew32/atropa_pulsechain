@@ -66,6 +66,7 @@ another game (another CHEON, META or MAP); connecting twice; an empty name or on
 |---|---|---|
 | `world-launch.html` | anyone | 1. launch a World (5 transactions), or bring one you launched before, checked against the template. 2. start a new hub with it, or connect it to the hub in the link (`?hub=`), after naming it and ticking that connecting is for good. 3. for a duel market host: deploy HubDeeds for your gate and register it as the market's land |
 | `worlds.html` | players | the hub's Worlds, each square's height and your Buzz per World; tick Worlds and claim in all of them at once, with a free check first |
+| `targets.html` | players and builders | targets on the hub, with a free check and a try; rooms with their record and withdrawals; builders open a room and post targets (see Targets below) |
 | `play.html` | players | unchanged for a one-World market. In hub mode a World picker on the Territory card chooses the World to see and play, and each duel shows both sides' squares |
 
 Build the two new pages with `node build_world_pages.js <world build dir> <WorldHub+HubDeeds combined json>`.
@@ -95,6 +96,102 @@ claim reverts with "not enough gas": only the fee is lost, never the claim, and 
 both ways: too little gas reverts with "not enough gas", and a call at exactly the estimate goes through with the
 same results as one with 30 million gas.
 
+## Targets: goals with prizes in a builder's World
+
+A World gets played when there is something to win in it. A World's owner posts a **target**: a square near one of
+the rooms on Maria's map, sometimes with a Charge to reach or a Yuan to enter, and a prize they stock. Players win it
+with what they hold on their own LAU and YUE, so the power tokens decide who can win. Nobody deposits anything to play,
+and nothing is sold.
+
+### What Maria's live code does (checked on a mainnet copy)
+
+| Finding | What it means for a target |
+|---|---|
+| Yuan of a token = wallet + 10 x LAU + 40 x YUE (`CHOA.Yuan`, every read matched) | Tokens on your YUE count most. They stay there for good: a YUE has no withdraw |
+| Reach: her live META computes Yeo = Iota / Chao. Her source divides the other way; 21 of 21 traced calls match the live way | Iota grows with your Yuan of the room's token; Chao is your Charge in the Zurich room (Phobos), below your Fomalhaute. The room's token widens your reach, and Fomalhaute narrows it |
+| Every World claim needs Fornax on your LAU, Tethys, and the Zurich room's token in your Yuan | Her range is worked out in Phobos from all three. With none of any one of them it is 0, and the claim divides by zero (found by this rehearsal: the probe's players all held Fornax) |
+| Charge = b^e mod m, with m = the Fomalhaute on your LAU | A Charge of N needs more than N Fomalhaute on your LAU. Charge and reach pull opposite ways |
+| A GWAT room refuses Withdraw, but no move can be played in one (Su fails) | A builder's playable room is a map room: `MAP.New(token)` |
+| `MAP.New` makes the token's `owner()` the room's owner. A personal minter's token has no `owner()` | We launch a plain RoomToken that names its builder |
+| A room's owners can withdraw its tokens if they are in the game (a LAU). Each withdrawal is logged on the room (`Withdrawal`) | Withdrawals can't be stopped, only shown. That is RoomWatch's job |
+
+Sources: `probe_reach.js` / `probe_reach.out.txt` (19 of 19) and `rehearse_targets.js` / `rehearse_targets.out.txt`.
+
+### The pieces (`../contracts/`, ours)
+
+| Contract | What it does |
+|---|---|
+| `RoomToken.sol` | a plain token with `owner()` = its builder. Fixed supply, all to the builder; no mint, no fees |
+| `Targets.sol` | one per hub. A World's owner posts targets in their World; the prize is held here until the end; a player wins in one transaction from their own wallet (their move in the room if a Charge is asked, then a claim on the target square). Each wallet wins a target once. After the end the builder takes back what was not won. No owner, no fee |
+| `RoomWatch.sol` | a public record of what a room holds (Eris, Fornax, Tethys). Anyone can record a room, and every win records it. Any drop since the last record is flagged for good and restarts the room's "steady since" clock. Holds nothing, no owner |
+
+### How it runs
+
+```
+Builder ── RoomToken ── MAP.New ──► their room on Maria's map ◄── list a rate, stock Eris (the base), Fornax, Tethys
+   │                                   ▲  players buy the room's token at the rate, onto their LAU or YUE
+   └── approve prize + post ──► Targets (one per hub): World, room, square, Charge?, Yuan?, winners, 1 hour to a year
+                                   ▲
+Player ── free check, then try ────┘  one tx: Su in the room (if a Charge) + World.Code on the square
+                                      ──► prize to the player's wallet, and RoomWatch records the room
+After the end: the builder closes the target and takes back what was not won
+```
+
+| To win | You need |
+|---|---|
+| any target | Fornax on your LAU, Tethys, and the Zurich room's token in your Yuan |
+| a square N away | a reach of at least N this roll: the room's token in your Yuan (your YUE counts 40 x), little Fomalhaute |
+| a Charge of N | more than N Fomalhaute on your LAU, and a lucky roll |
+| a Yuan to enter | that much of the named token, counted wallet + 10 x LAU + 40 x YUE |
+
+### What RoomWatch flags, and what it does not
+
+- Flagged for good: any drop in a room's Eris, Fornax or Tethys between two records. That covers owners' withdrawals
+  and players selling the room's token back.
+- Not flagged: tokens taken out and put back between two records. Maria's room still logs each owner's withdrawal,
+  and `targets.html` lists the last 7 days of them.
+- Additions are never flagged.
+
+### The page: `../mainnet-setup/targets.html?hub=<hub>&targets=<targets>`
+
+- Players: your Fomalhaute, Fornax and Yuans, with a warning if a claim can't work. Then the hub's targets, each with
+  a free check and a try. The check explains a "no" in plain words: out of reach this roll, Charge too low (or never
+  reachable with what is on your LAU), Yuan too low, or a missing Fornax, Tethys or Zurich token. The rooms panel
+  shows what each room holds, its rates, its RoomWatch record, Maria's withdrawal log and your reach there this block.
+  It also has a button to record the room and a form to buy its token onto your wallet, LAU or YUE.
+- Builders: launch a RoomToken, open its room, list a rate, put tokens on it, post targets, and close ended ones.
+- Anyone, once per hub: deploy RoomWatch and Targets, then share the link.
+- There is no re-roll button. `CHO.React` is public, so every move anyone makes changes the roll; the page says to
+  check again.
+
+Build it with `node build_targets_page.js <combined json>` (solc 0.8.21 over Targets, RoomWatch and RoomToken).
+
+### Gas (rehearsal, mainnet copy; PLS at 855,696 gwei)
+
+| Action | Gas | PLS |
+|---|---:|---:|
+| RoomWatch + Targets for a hub (once) | 725,898 + 1,859,255 | about 2,210 |
+| RoomToken | 511,896 | about 440 |
+| Open the room (`MAP.New`) | 3,013,550 | about 2,580 |
+| List a rate / put tokens on the room | 51,846 / 51,514 | about 45 each |
+| Post a target (plus an approval) | 476,287 to 510,377 | about 410 to 440 |
+| A try that wins | 2,780,476 to 3,116,580 | about 2,380 to 2,670 |
+| Buy the room's token (Maria's `Purchase`) | 76,550 to 98,450 | about 66 to 84 |
+| Record a room | 65,894 to 146,650 | about 56 to 125 |
+| Close a target | 35,155 to 48,280 | about 30 to 41 |
+| An owner's withdrawal (Maria's `Withdraw`) | 223,292 to 245,192 | about 191 to 210 |
+
+A free check costs nothing. A try that would fail is stopped by the page before anything is sent; one that fails
+because the roll moved before it landed costs its gas.
+
+### Limits of targets
+
+- A builder can pull Eris out of their own room to make a Charge target harder, then take back the prize at the end.
+  RoomWatch flags the pull and the page shows it, but nothing stops it. Players should check a room's record first.
+- Anyone can re-roll, so a target goes to whoever holds the right mix and tries first.
+- Prize tokens that take a fee on transfer are refused.
+- The page lists withdrawals for the last 7 days only (a public node limits how far back a log read goes).
+
 ## Tests
 
 | Run | Result |
@@ -103,10 +200,14 @@ same results as one with 30 million gas.
 | `test_world_pages.js` (launch page, Worlds page) | 36 of 36 |
 | `test_play_hub.js` (play page in hub mode, relay desk) | 16 of 16 |
 | Land, rent and every-feature suites rerun with the fixed LandDeeds | all pass (`../retest/v3/`, `../together/`) |
+| `probe_reach.js` (Yuan, reach over many rolls, a builder's room, a GWAT withdraw) | 19 of 19 |
+| `rehearse_targets.js` (RoomToken, room, RoomWatch, Targets, wins, flags, closing) | 17 of 17 checks, 16 of 16 refusals |
+| `test_targets_page.js` (targets page: setup, builder, players, rooms, the end) | 36 of 36 |
 
 Run them on a fresh local copy: `rehearse_worlds.js WORLD_BUILD HUB_JSON SOLC MODIFIED_WORLD_JSON OUT_JSON`, then
 `test_world_pages.js OUT_JSON HUB_JSON SOLC RPC`, then `test_play_hub.js OUT_JSON RPC` (the last needs Dan's World
-from the second).
+from the second). Targets: `rehearse_targets.js WORLD_BUILD REACH_JSON OUT_JSON`, then
+`test_targets_page.js OUT_JSON RPC` on the same copy. The probe: `probe_reach.js WORLD_BUILD ROOMTOKEN_JSON [ROLLS]`.
 
 ## Limits
 

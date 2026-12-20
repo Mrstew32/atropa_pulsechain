@@ -1,0 +1,463 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Targets - PulseChain</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="arena.css">
+<style>
+  table.grid td, table.grid th { padding:8px 6px; vertical-align:top; } table.grid th { text-align:left; color:var(--dim); font-weight:600; font-size:13px; }
+  table.grid code { font-size:12px; word-break:break-all; } .num { text-align:right; font-variant-numeric:tabular-nums; }
+  .wrap { overflow-x:auto; } .facts { margin:10px 0 0; padding-left:18px; } .facts li { margin:4px 0; }
+  .tline { margin-top:6px; } .row3 { display:grid; grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); gap:10px; }
+  h3 { margin:18px 0 6px; font-size:1.05rem; } .roombox { margin-top:12px; background:#0b1210; border:1px solid var(--line); border-radius:12px; padding:8px 12px 12px; }
+</style>
+</head>
+<body>
+<header class="hero">
+  <div class="scene" data-scene="keep"></div>
+  <div class="in">
+    <span class="eyebrow">Players and builders &middot; goals with prizes</span>
+    <h1>Targets</h1>
+    <p class="intro">A World's builder posts a goal in a room and stocks the prize. To win, land a claim on the target's square in their World, sometimes with a Charge to reach as well. Reach and Charge pull opposite ways, so what you hold decides what you can win.</p>
+    <p class="keyline">Every try is your own move from your own wallet. A try that falls short reverts and costs only gas. This page never sees your key.</p>
+  </div>
+</header>
+<main>
+  <div id="hud" class="hud" hidden></div>
+
+  <section class="panel">
+    <h2>The hub</h2>
+    <label for="hub">Hub address</label><input id="hub" placeholder="0x..." autocomplete="off" spellcheck="false">
+    <label for="tgAddr">Targets contract for this hub (leave empty to set one up below)</label><input id="tgAddr" placeholder="0x..." autocomplete="off" spellcheck="false">
+    <div class="connect"><button id="connect">Connect wallet</button><span id="who"></span></div>
+    <div id="pre" class="st"></div>
+  </section>
+
+  <section class="panel" id="youPanel" hidden>
+    <h2>Your reach and power</h2>
+    <ul class="facts dim">
+      <li><strong>Charge</strong> is Maria's b<sup>e</sup> mod m. Here m is the Fomalhaute on your LAU, so your Charge always stays below that amount. A Charge target needs more Fomalhaute on your LAU than it asks.</li>
+      <li><strong>Reach</strong> is how far from a room's own square a claim may land. In Maria's live game it is a number below your Yuan of the room's token, divided by your Charge in the Phobos room (Zurich). The room's token widens it, and Fomalhaute narrows it.</li>
+      <li><strong>Yuan</strong> of a token = what you hold in your wallet + 10 &times; on your LAU + 40 &times; on your YUE. Tokens on your YUE count most, and they stay there for good: a YUE has no withdraw.</li>
+      <li>Every World claim also needs three things: some Fornax on your LAU, some Tethys, and some of the Zurich room's token in your Yuan. Maria's range is worked out in the Zurich room (her Phobos) from all three. With none of any one of them it comes to 0, and the claim divides by zero.</li>
+    </ul>
+    <div id="you" class="st dim"></div>
+  </section>
+
+  <section class="panel" id="tgPanel" hidden>
+    <h2>Targets</h2>
+    <div id="tgFacts" class="st dim"></div>
+    <div class="wrap"><table id="tgList" class="grid"></table></div>
+    <div id="st-tg" class="st"></div>
+  </section>
+
+  <section class="panel" id="roomPanel" hidden>
+    <h2>The rooms</h2>
+    <p class="dim">A room's Eris sets the base of every Charge played in it, its Fornax the Hypobar and its Tethys its spin. Its owners can withdraw them, and anyone holding the room's token can sell it back to the room. Nobody is forced to keep tokens on a room. RoomWatch (ours) keeps a public record: any drop it sees is flagged for good and restarts the room's steady clock. Maria's room also logs every withdrawal by its owners, listed here.</p>
+    <div id="rooms"></div>
+    <div id="st-rooms" class="st"></div>
+  </section>
+
+  <section class="panel" id="buildPanel" hidden>
+    <h2>Builders: your room on Maria's map</h2>
+    <p class="dim">Maria's MAP opens a playable room for any token that has no room yet, and makes the token's owner the room's owner. A personal minter's token has no owner, so this page launches a plain RoomToken (ours) that names you: fixed supply, all to you, no mint and no fees. As the room's owner you list what the room's token sells for (rates can only go up), and you can put tokens on the room and take them back. Taking them back needs you to be in the game (a LAU), and everyone sees it.</p>
+    <ol class="steps" id="bsteps"></ol>
+    <div class="row3">
+      <div><label for="rtName">Room token name</label><input id="rtName" maxlength="40" placeholder="e.g. My Keep" autocomplete="off"></div>
+      <div><label for="rtSym">Symbol</label><input id="rtSym" maxlength="12" placeholder="e.g. KEEP" autocomplete="off"></div>
+      <div><label for="rtSupply">Supply (whole tokens)</label><input id="rtSupply" value="1000000" inputmode="numeric" autocomplete="off"></div>
+    </div>
+    <label for="rtExisting">Or use a token you already launched (its owner() must be your wallet)</label><input id="rtExisting" placeholder="0x..." autocomplete="off" spellcheck="false">
+    <h3>List a rate (what one of your room's tokens sells for)</h3>
+    <div class="row3">
+      <div><label for="rateTok">Paid in</label><select id="rateTok"></select></div>
+      <div><label for="rateAmt">Amount per room token</label><input id="rateAmt" value="0.01" inputmode="decimal" autocomplete="off"></div>
+      <div style="align-self:end"><button id="btn-rate" class="fight" disabled>List this rate</button></div>
+    </div>
+    <h3>Put tokens on your room</h3>
+    <div class="row3">
+      <div><label for="stockTok">Token</label><select id="stockTok"></select></div>
+      <div><label for="stockAmt">Amount</label><input id="stockAmt" value="0.5" inputmode="decimal" autocomplete="off"></div>
+      <div style="align-self:end"><button id="btn-stock" class="ghost" disabled>Put it on the room</button></div>
+    </div>
+    <div id="st-build" class="st"></div>
+  </section>
+
+  <section class="panel" id="postPanel" hidden>
+    <h2>Builders: post a target</h2>
+    <p class="dim">Only a World's owner posts targets in it. The prize is held by the Targets contract until the target ends. Nobody can take it early, and after the end you take back whatever was not won. Each wallet wins a target once.</p>
+    <div class="row3">
+      <div><label for="pWorld">Your World</label><select id="pWorld"></select></div>
+      <div><label for="pRoom">Room (any room on Maria's map)</label><input id="pRoom" placeholder="0x..." autocomplete="off" spellcheck="false"></div>
+    </div>
+    <div class="row3">
+      <div><label for="pLat">Squares north (+) or south (-) of the room's square</label><input id="pLat" value="0" inputmode="numeric" autocomplete="off"></div>
+      <div><label for="pLon">Squares east (+) or west (-)</label><input id="pLon" value="0" inputmode="numeric" autocomplete="off"></div>
+      <div><label for="pCharge">Charge to reach, in Fomalhaute (0: none)</label><input id="pCharge" value="0" inputmode="decimal" autocomplete="off"></div>
+    </div>
+    <div class="row3">
+      <div><label for="pPrize">Prize token</label><select id="pPrize"></select></div>
+      <div><label for="pPer">Prize per winner</label><input id="pPer" value="1" inputmode="decimal" autocomplete="off"></div>
+      <div><label for="pWin">Winners</label><input id="pWin" value="1" inputmode="numeric" autocomplete="off"></div>
+      <div><label for="pHours">Runs for (hours)</label><input id="pHours" value="24" inputmode="decimal" autocomplete="off"></div>
+    </div>
+    <div class="row3">
+      <div><label for="pYuanTok">Yuan to enter: token (optional)</label><select id="pYuanTok"></select></div>
+      <div><label for="pYuan">Yuan to enter: amount</label><input id="pYuan" value="0" inputmode="decimal" autocomplete="off"></div>
+    </div>
+    <p style="margin-top:12px"><button id="btn-post" class="fight" disabled>Approve the prize and post</button> <span id="postGas" class="dim"></span></p>
+    <div id="st-post" class="st"></div>
+  </section>
+
+  <section class="panel" id="setupPanel" hidden>
+    <h2>Set up targets for this hub (once)</h2>
+    <p class="dim">Anyone can do this once for a hub: it deploys RoomWatch and a Targets contract bound to the hub. Neither has an owner or switches, and Targets charges no fee. Then share the link so builders and players use the same one.</p>
+    <p><button id="btn-setup" class="fight" disabled>Deploy RoomWatch and Targets</button> <span id="setupGas" class="dim"></span></p>
+    <div id="st-setup" class="st"></div>
+  </section>
+
+  <section class="panel" id="sharePanel" hidden>
+    <h2>Share</h2>
+    <p>Players and builders on this hub use this link (add it to the address where you host this page):</p><p><code id="shareLink"></code></p>
+  </section>
+</main>
+
+<script src="ethers.umd.min.js"></script>
+<script src="arena.js"></script>
+<script>
+"use strict";
+// Maria's contracts, live on PulseChain mainnet.
+const LIVE = { CHEON: "0x3d23084cA3F40465553797b5138CFC456E61FB5D", META: "0xE77Bdae31b2219e032178d88504Cc0170a5b9B97", MAP: "0xD3a7A95012Edd46Ea115c693B74c5e524b3DdA75",
+  CHO: "0xB6be11F0A788014C1F68C92F8D6CcC1AbF78F2aB", ZURICH: "0xb0Ba7D36B7F0505879179ecE7401F24eB653c6E1",
+  FOMAL: "0x7aE73C498A308247BE73688c09c96B3fd06dDB84", ERIS: "0xE843765114992e18061498aeD708537cE9d924FA", FORNAX: "0xF6C50fFE7efbDeE63A92E52A4D5E9afF7fb4A4D7" };
+const KNOWN = [["Eris", LIVE.ERIS], ["Fornax", LIVE.FORNAX], ["Tethys", LIVE.CHO], ["Fomalhaute", LIVE.FOMAL], ["Zurich room token", LIVE.ZURICH]];
+// Compiled with solc 0.8.21, optimizer 200 runs, shanghai, from own-chain/contracts (ours).
+const TARGETS_BIN = "__TARGETS_BIN__";
+const WATCH_BIN = "__WATCH_BIN__";
+const ROOMTOKEN_BIN = "__ROOMTOKEN_BIN__";
+const TARGET_T = "tuple(address world, address room, address by, address prize, uint256 perWinner, uint256 minCharge, address yuanToken, uint256 minYuan, int256 lat, int256 lon, uint256 reach, uint32 winners, uint32 won, uint64 posted, uint64 endsAt, bool closed)";
+const TG_ABI = ["constructor(address hub, address watch)", "function Hub() view returns (address)", "function Watch() view returns (address)", "function count() view returns (uint256)",
+  "function getTarget(uint256) view returns (" + TARGET_T + ")", "function wonBy(uint256, address) view returns (bool)", "function hit(uint256) returns (uint256)", "function close(uint256) returns (uint256)",
+  "function post(tuple(uint256 worldId, address room, int256 dLat, int256 dLon, uint256 minCharge, address prize, uint256 perWinner, uint32 winners, uint256 blocks, address yuanToken, uint256 minYuan)) returns (uint256)",
+  "event Posted(uint256 indexed id, address indexed world, address indexed room, address by)", "event Hit(uint256 indexed id, address indexed winner, uint256 charge, uint32 won)", "event Closed(uint256 indexed id, uint256 returned)"];
+const WATCH_ABI = ["constructor(address map, address eris, address fornax, address tethys)", "function record(address) returns (uint256)", "function Map() view returns (address)",
+  "function status(address) view returns (uint64 first, uint64 since, uint64 last, uint32 drops, uint32 records, uint256[3] held)", "function holdings(address) view returns (uint256[3])",
+  "event Dropped(address indexed room, address indexed token, uint256 before, uint256 now_, uint64 lastRecord)"];
+const RT_ABI = ["constructor(string name_, string symbol_, uint256 supply)", "function owner() view returns (address)", "function name() view returns (string)", "function symbol() view returns (string)"];
+const QING_ABI = ["function Waat() view returns (uint256)", "function name() view returns (string)", "function symbol() view returns (string)", "function owner(address) view returns (bool)",
+  "function GetMarketRate(address) view returns (uint256)", "function AddMarketRate(address,uint256)", "function totalSupply() view returns (uint256)", "function balanceOf(address) view returns (uint256)",
+  "event Withdrawal(uint64 Soul, uint64 Aura, address Token, uint256 amount)"];
+const ERC = ["function balanceOf(address) view returns (uint256)", "function allowance(address,address) view returns (uint256)", "function approve(address,uint256) returns (bool)",
+  "function transfer(address,uint256) returns (bool)", "function symbol() view returns (string)", "function decimals() view returns (uint8)", "function totalSupply() view returns (uint256)"];
+const HUB_ABI = ["function count() view returns (uint256)", "function realm(uint256) view returns (address world, address war, address gwat, address by, uint64 joined, string name)",
+  "function Cheon() view returns (address)", "function Meta() view returns (address)", "function Map() view returns (address)"];
+const ERRS = new ethers.Interface(["error ChargeTooLow(uint256 charge, uint256 needed)", "error YuanTooLow(uint256 yuan, uint256 needed)", "error OutOfRange(int256 QingLatitude, int256 QingLongitude, uint256 Range)",
+  "error UserNotEntered(address)", "error MarketRateCanOnlyBeIncreased(address Contract, uint256 CurrentRate)", "error TokenMaximumRate(address Contract, uint256 MaximumRate)", "error QingAlreadyExists(address Token, address Qing)"]);
+const GAS = { watch: 760000n, targets: 1900000n, token: 560000n, room: 3100000n, rate: 60000n, stock: 60000n, approve: 50000n, post: 520000n, hit: 3200000n, record: 150000n, close: 60000n, buy: 210000n };   // from the rehearsal, rounded up
+const BLOCK_SECONDS = 10, DAY_BLOCKS = 8640;
+const Q = new URLSearchParams(location.search);
+const ALLOWED = Q.get("rehearsal") === "1" ? [369n, 31337n] : [369n];
+
+const $ = (id) => document.getElementById(id);
+let provider, signer, wallet, chainId, gasPrice = 0n, key, B = {}, T = null, P = null, head = 0;   // T: hub + targets; P: the player; B: this builder's saved progress
+const short = (e) => (e && (e.reason || (e.info && e.info.error && e.info.error.message) || e.shortMessage || e.message) || String(e)).slice(0, 300);
+const eq = (a, b) => String(a).toLowerCase() === String(b).toLowerCase();
+const ZERO = ethers.ZeroAddress;
+const hasCode = async (a) => ethers.isAddress(a) && (await provider.getCode(a)) !== "0x";
+const get = (a, f) => new ethers.Contract(a, ["function " + f + "() view returns (address)"], provider)[f]();
+const fmt = (v, d = 18) => { const s = ethers.formatUnits(v, d); const [i, f = ""] = s.split("."); const t = f.replace(/0+$/, "").slice(0, 4); return Number(i).toLocaleString("en-US") + (t ? "." + t : ""); };
+const pls = (g) => { const x = Number(ethers.formatEther(g * gasPrice)); return x >= 1 ? " (about " + x.toFixed(0) + " PLS today)" : ""; };
+const gasText = (g) => "About " + (g >= 1000000n ? (Number(g) / 1e6).toFixed(2) + " million" : Number(g).toLocaleString("en-US")) + " gas" + pls(g) + ".";
+const save = () => localStorage.setItem(key, JSON.stringify(B));
+const symCache = {};
+async function sym(a) { if (symCache[a]) return symCache[a]; let s = a.slice(0, 8); for (const [n, x] of KNOWN) if (eq(x, a)) s = n;
+  if (s === a.slice(0, 8)) { try { s = await new ethers.Contract(a, ERC, provider).symbol(); } catch (e) {} } return (symCache[a] = s); }
+function parse(e) { const d = e && (e.data || (e.info && e.info.error && e.info.error.data) || (e.error && e.error.data)); if (!d || d === "0x") return null;
+  try { return ERRS.parseError(d); } catch (z) {} if (String(d).startsWith("0x4e487b71")) return { name: "Panic", args: [BigInt("0x" + String(d).slice(10))] }; return null; }
+
+async function readHub(addr) {
+  if (!(await hasCode(addr))) throw new Error("The hub address is not a contract on this chain.");
+  const c = new ethers.Contract(addr, HUB_ABI, provider); const h = { addr: ethers.getAddress(addr), c };
+  try { h.count = Number(await c.count()); h.map = await c.Map(); h.meta = await c.Meta(); h.cheon = await c.Cheon(); } catch (e) { throw new Error("That address is not a World hub."); }
+  if (!eq(h.map, LIVE.MAP) || !eq(h.meta, LIVE.META) || !eq(h.cheon, LIVE.CHEON)) throw new Error("That hub plays in a different game (another CHEON, META or MAP).");
+  h.realms = []; for (let i = 0; i < h.count; i++) { const r = await c.realm(i); h.realms.push({ id: i, world: r.world, by: r.by, name: r.name, mine: await new ethers.Contract(r.world, ["function owner(address) view returns (bool)"], provider).owner(wallet) }); }
+  return h;
+}
+async function readTargets(h, addr) {
+  if (!addr) return null;
+  if (!(await hasCode(addr))) throw new Error("The Targets address is not a contract on this chain.");
+  const c = new ethers.Contract(addr, TG_ABI, provider); let hub, watch;
+  try { hub = await c.Hub(); watch = await c.Watch(); } catch (e) { throw new Error("That address is not a Targets contract."); }
+  if (!eq(hub, h.addr)) throw new Error("That Targets contract belongs to another hub (" + hub + ").");
+  const t = { addr: ethers.getAddress(addr), c, w: c.connect(signer), watch: watch === ZERO ? null : new ethers.Contract(watch, WATCH_ABI, signer), list: [] };
+  const n = Number(await c.count());
+  for (let i = 0; i < n; i++) { const x = await c.getTarget(i); const o = { id: i, ...x.toObject(), mine: await c.wonBy(i, wallet) };
+    o.realm = h.realms.find(r => eq(r.world, o.world)); o.prizeSym = await sym(o.prize); o.yuanSym = o.yuanToken === ZERO ? "" : await sym(o.yuanToken); t.list.push(o); }
+  return t;
+}
+async function readRoom(room) {   // what a room is, holds, lists, and what its record says
+  const q = new ethers.Contract(room, QING_ABI, provider); const r = { addr: ethers.getAddress(room), q };
+  try { r.name = await q.name(); } catch (e) { r.name = room; } r.waat = await q.Waat();
+  const merid = await new ethers.Contract(LIVE.MAP, ["function Map() view returns (address)"], provider).Map();
+  [r.lat, r.lon] = await new ethers.Contract(merid, ["function Compliment(uint256) view returns (int256, int256)"], provider).Compliment(r.waat);
+  r.owner = await q.owner(wallet); r.rates = []; for (const [n, a] of KNOWN) { const v = await q.GetMarketRate(a); if (v > 0n) r.rates.push([n, v]); }
+  r.held = await Promise.all([LIVE.ERIS, LIVE.FORNAX, LIVE.CHO].map(a => new ethers.Contract(a, ERC, provider).balanceOf(room)));
+  if (T && T.t && T.t.watch) r.status = await T.t.watch.status(room);
+  r.withdrawals = []; const topic = q.interface.getEvent("Withdrawal").topicHash;   // the last 7 days, a day per request (public nodes cap log ranges)
+  for (let d = 0, to = head; d < 7 && to > 0; d++, to -= DAY_BLOCKS) { const from = Math.max(0, to - DAY_BLOCKS + 1);
+    try { const logs = await provider.getLogs({ address: room, topics: [topic], fromBlock: from, toBlock: to }); r.withdrawals.unshift(...logs.map(l => ({ block: l.blockNumber, ...q.interface.parseLog(l).args.toObject() }))); }
+    catch (e) { r.withdrawals = null; break; } }
+  if (P && P.ready) { r.yuan = await yuan(room); try { r.reach = (await new ethers.Contract(LIVE.META, ["function Beat(uint256) returns (uint256 Dione, uint256 Charge, uint256 Deimos, uint256 Yeo)"], provider).Beat.staticCall(r.waat, { from: wallet })).Yeo; } catch (e) { r.reachErr = e; } }
+  return r;
+}
+let CHOA = null;
+async function yuan(tokenAddr) { if (!CHOA) CHOA = await get(await get(await get(await get(LIVE.META, "Ring"), "Pang"), "Zi"), "Choa");
+  return BigInt(await provider.call({ from: wallet, to: CHOA, data: new ethers.Interface(["function Yuan(address) view returns (uint256)"]).encodeFunctionData("Yuan", [tokenAddr]) })); }
+async function readPlayer() {
+  const p = { lau: await new ethers.Contract(LIVE.CHO, ["function GetUserTokenAddress(address) view returns (address)"], provider).GetUserTokenAddress(wallet) };
+  const chan = await get(await get(LIVE.CHEON, "Sei"), "Chan"); p.yue = await new ethers.Contract(chan, ["function Yan(address) view returns (address)"], provider).Yan(wallet);
+  p.username = ""; if (p.lau !== ZERO) { try { p.username = await new ethers.Contract(p.lau, ["function Username() view returns (string)"], provider).Username(); } catch (e) {} }
+  p.ready = p.lau !== ZERO && p.yue !== ZERO;
+  if (p.ready) { p.fomal = await new ethers.Contract(LIVE.FOMAL, ERC, provider).balanceOf(p.lau); p.fornax = await new ethers.Contract(LIVE.FORNAX, ERC, provider).balanceOf(p.lau); p.yTethys = await yuan(LIVE.CHO); p.yZurich = await yuan(LIVE.ZURICH); }
+  return p;
+}
+async function refresh() {
+  head = await provider.getBlockNumber(); const h = await readHub($("hub").value.trim()); T = { h, t: null }; P = await readPlayer();
+  T.t = await readTargets(h, $("tgAddr").value.trim());
+  const rooms = new Set(); if (T.t) T.t.list.forEach(x => rooms.add(x.room)); if (B.room) rooms.add(B.room);
+  T.rooms = {}; for (const r of rooms) T.rooms[r] = await readRoom(r);
+}
+
+function drawHud() {
+  const U = $("hud"); U.textContent = ""; U.hidden = !signer || !P; if (U.hidden) return;
+  U.appendChild(crest(wallet, 60)); const who = document.createElement("div"); const n = document.createElement("div"); n.className = "hudname"; n.textContent = P.username || "Player";
+  const sm = document.createElement("div"); sm.className = "small"; sm.textContent = P.ready ? "In the game" : "Not in the game yet: no " + (P.lau === ZERO ? "LAU" : "YUE"); who.appendChild(n); who.appendChild(sm); U.appendChild(who);
+  const bag = document.createElement("div"); bag.className = "bag";
+  const won = T && T.t ? T.t.list.filter(x => x.mine).length : 0; bag.appendChild(hslot("trophy", String(won), "Won", "Targets you won on this hub", won ? "" : "off"));
+  const mine = T ? T.h.realms.filter(r => r.mine).length : 0; bag.appendChild(hslot("land", String(mine), "Worlds", "Worlds on this hub you own", mine ? "" : "off")); U.appendChild(bag);
+}
+function squareText(x, room) { if (x.reach === 0n) return "the room's own square"; const r = T.rooms[x.room]; const dl = r ? x.lat - r.lat : 0n, dn = r ? x.lon - r.lon : 0n;
+  const part = []; if (dl) part.push((dl > 0n ? dl : -dl) + (dl > 0n ? " north" : " south")); if (dn) part.push((dn > 0n ? dn : -dn) + (dn > 0n ? " east" : " west")); return part.join(", ") + " of the room's square (reach " + x.reach + ")"; }
+function endsText(x) { if (x.closed) return "closed"; if (BigInt(head) > x.endsAt) return "ended at block " + x.endsAt; const left = Number(x.endsAt - BigInt(head));
+  return "block " + x.endsAt + " (in about " + (left * BLOCK_SECONDS / 3600 < 1 ? Math.round(left * BLOCK_SECONDS / 60) + " minutes" : (left * BLOCK_SECONDS / 3600).toFixed(1) + " hours") + ")"; }
+const claimable = () => P.fornax > 0n && P.yTethys > 0n && P.yZurich > 0n;
+const open = (x) => !x.closed && BigInt(head) <= x.endsAt && x.won < x.winners;
+
+function render() {
+  drawHud(); const on = !!(signer && T);
+  for (const id of ["youPanel", "roomPanel", "buildPanel", "postPanel"]) $(id).hidden = !on;
+  $("tgPanel").hidden = !(on && T.t); $("setupPanel").hidden = !(on && !T.t); $("sharePanel").hidden = !(on && T.t);
+  if (!on) return;
+  if (T.t) $("shareLink").textContent = "targets.html?hub=" + T.h.addr + "&targets=" + T.t.addr;
+  // you
+  const y = []; if (!P.ready) y.push("You are not in the game yet: you need a LAU and a YUE. Enter on the play page first.");
+  else { y.push("Fomalhaute on your LAU: " + fmt(P.fomal) + ". Your Charge in any room stays below this.");
+    y.push("Fornax on your LAU: " + fmt(P.fornax) + ". Your Yuan of Tethys: " + fmt(P.yTethys) + ", of the Zurich room's token: " + fmt(P.yZurich) + "." + (claimable() ? "" : " One of the three is 0, so every World claim you try will fail.")); }
+  $("you").textContent = y.join(" "); $("you").className = "st " + (P.ready && claimable() ? "dim" : "bad");
+  // targets
+  if (T.t) {
+    const f = $("tgFacts"); f.textContent = T.t.list.length + " target" + (T.t.list.length === 1 ? "" : "s") + " on this hub, " + T.t.list.filter(open).length + " open. Targets " + T.t.addr + ". A check is free; a try: " + gasText(GAS.hit) + (chainId === 31337n ? " REHEARSAL CHAIN - not mainnet." : "");
+    const t = $("tgList"); t.textContent = ""; const hd = t.createTHead().insertRow(); for (const x of ["#", "Where", "To win", "Prize", "Ends", ""]) { const th = document.createElement("th"); th.textContent = x; hd.appendChild(th); }
+    const tb = t.createTBody();
+    for (const x of [...T.t.list].reverse()) {
+      const r = T.rooms[x.room], tr = tb.insertRow(); tr.id = "tg-" + x.id; tr.insertCell().textContent = x.id;
+      const c1 = tr.insertCell(); const b = document.createElement("strong"); b.textContent = (x.realm ? "World " + x.realm.id + " (" + x.realm.name + ")" : x.world); c1.appendChild(b);
+      const s1 = document.createElement("div"); s1.className = "small dim"; s1.textContent = "room " + (r ? r.name : x.room) + ", " + squareText(x); c1.appendChild(s1);
+      const c2 = tr.insertCell(); const need = []; need.push(x.reach === 0n ? "land a claim on the room's square" : "reach " + x.reach + " and land a claim there");
+      if (x.minCharge > 0n) need.push("a Charge of " + fmt(x.minCharge) + " Fomalhaute (more than that on your LAU)"); if (x.minYuan > 0n) need.push("a Yuan of " + fmt(x.minYuan) + " " + x.yuanSym + " to enter");
+      c2.textContent = need.join("; ");
+      tr.insertCell().textContent = fmt(x.perWinner) + " " + x.prizeSym + " each, " + x.won + " of " + x.winners + " won";
+      tr.insertCell().textContent = endsText(x);
+      const c5 = tr.insertCell();
+      if (x.mine) { const s = document.createElement("span"); s.className = "ok"; s.textContent = "You won this."; c5.appendChild(s); }
+      else if (open(x)) { const ck = document.createElement("button"); ck.className = "ghost"; ck.id = "check-" + x.id; ck.textContent = "Check (free)"; ck.disabled = !P.ready; ck.onclick = () => go(x, true);
+        const tryB = document.createElement("button"); tryB.className = "fight"; tryB.id = "try-" + x.id; tryB.textContent = "Try it"; tryB.disabled = !P.ready; tryB.onclick = () => go(x, false);
+        c5.appendChild(ck); c5.appendChild(document.createTextNode(" ")); c5.appendChild(tryB); }
+      if (eq(x.by, wallet) && !x.closed && BigInt(head) > x.endsAt && x.won < x.winners) { const cl = document.createElement("button"); cl.className = "gold"; cl.id = "close-" + x.id; cl.textContent = "Close: take back " + fmt(x.perWinner * BigInt(x.winners - x.won)) + " " + x.prizeSym; cl.onclick = () => closeT(x); c5.appendChild(cl); }
+      const line = document.createElement("div"); line.className = "st tline " + (msg[x.id] ? msg[x.id].cls : ""); line.id = "msg-" + x.id; line.textContent = msg[x.id] ? msg[x.id].text : ""; c5.appendChild(line);
+    }
+  }
+  // rooms
+  const R = $("rooms"); R.textContent = "";
+  for (const r of Object.values(T.rooms)) {
+    const d = document.createElement("div"); d.className = "roombox"; d.id = "room-" + r.addr; const h = document.createElement("h3"); h.textContent = r.name + (r.owner ? " (yours)" : ""); d.appendChild(h);
+    const lines = []; lines.push("Room " + r.addr + ". It holds " + fmt(r.held[0]) + " Eris, " + fmt(r.held[1]) + " Fornax and " + fmt(r.held[2]) + " Tethys.");
+    lines.push(r.rates.length ? "Its token sells for: " + r.rates.map(([n, v]) => fmt(v) + " " + n).join(", ") + " per room token." : "It lists no rate in the five tokens yet.");
+    if (P.ready && r.yuan !== undefined) lines.push("Your Yuan of its token: " + fmt(r.yuan) + ". Your reach there this block: " + (r.reach !== undefined ? r.reach.toString() : "none (" + explainPlain(r.reachErr) + ")") + ".");
+    if (!T.t || !T.t.watch) lines.push("No RoomWatch on this Targets contract.");
+    else if (!r.status || r.status.records === 0n) lines.push("RoomWatch has no record of this room yet.");
+    else { const s = r.status; const changed = [0, 1, 2].some(i => s.held[i] !== r.held[i]); const fell = [0, 1, 2].some(i => r.held[i] < s.held[i]);
+      lines.push("RoomWatch: steady since block " + s.since + " (" + (BigInt(head) - s.since) + " blocks), " + s.drops + " drop" + (s.drops === 1n ? "" : "s") + " flagged in " + s.records + " records, last at block " + s.last + "." +
+        (fell ? " It holds less than at the last record: recording now will flag a drop." : changed ? " It holds more than at the last record." : "")); }
+    if (r.withdrawals) lines.push(r.withdrawals.length ? "Withdrawals by its owners (Maria's log): " + r.withdrawals.slice(-6).map(w => "block " + w.block + ": " + fmt(w.amount) + " " + (KNOWN.find(k => eq(k[1], w.Token)) || [w.Token.slice(0, 8)])[0]).join("; ") + "." : "Its owners have withdrawn nothing in the last 7 days.");
+    else lines.push("This node would not give the room's withdrawal log for the last 7 days.");
+    const p = document.createElement("p"); p.className = "dim"; p.textContent = lines.join(" "); d.appendChild(p);
+    if (T.t && T.t.watch) { const b = document.createElement("button"); b.className = "ghost"; b.id = "record-" + r.addr; b.textContent = "Record this room now"; b.onclick = () => recordRoom(r); d.appendChild(b); const g = document.createElement("span"); g.className = "dim"; g.textContent = " " + gasText(GAS.record); d.appendChild(g); }
+    if (P.ready && r.rates.length) {   // buy the room's token at a listed rate (Maria's Purchase), for a Yuan or a reach
+      const row = document.createElement("div"); row.className = "row3"; const mk = (tag, id, lab) => { const w = document.createElement("div"); const l = document.createElement("label"); l.htmlFor = id; l.textContent = lab; const x = document.createElement(tag); x.id = id; w.appendChild(l); w.appendChild(x); row.appendChild(w); return x; };
+      const pay = mk("select", "buyTok-" + r.addr, "Pay in"); for (const [n, v] of r.rates) pay.appendChild(new Option(n + " (" + fmt(v) + " each)", KNOWN.find(k => k[0] === n)[1]));
+      const amt = mk("input", "buyAmt-" + r.addr, "Room tokens to buy"); amt.value = "10"; amt.inputMode = "decimal"; amt.autocomplete = "off";
+      const to = mk("select", "buyTo-" + r.addr, "Put them"); to.appendChild(new Option("in my wallet (counts 1 x)", "wallet")); to.appendChild(new Option("on my LAU (counts 10 x)", "lau")); to.appendChild(new Option("on my YUE (counts 40 x, stays for good)", "yue"));
+      d.appendChild(row); const b = document.createElement("button"); b.className = "ghost"; b.id = "buy-" + r.addr; b.textContent = "Buy"; b.onclick = () => buyRoom(r); d.appendChild(b); const g2 = document.createElement("span"); g2.className = "dim"; g2.textContent = " " + gasText(GAS.buy) + " Three transactions: approve, buy, move."; d.appendChild(g2);
+    }
+    R.appendChild(d);
+  }
+  if (!Object.keys(T.rooms).length) R.textContent = "No rooms yet: none of this hub's targets name one.";
+  renderBuild();
+}
+
+// ---------- players ----------
+const msg = {};
+function explainPlain(e) { const x = parse(e); if (!x) return short(e); if (x.name === "Panic" && x.args[0] === 0x12n) return "Maria's range divided by zero"; return x.name; }
+function explain(e, x) {
+  const p = parse(e);
+  if (p && p.name === "ChargeTooLow") return "Your Charge this move would be " + fmt(p.args[0]) + " Fomalhaute; this target needs " + fmt(p.args[1]) + ". Your Charge always stays below the Fomalhaute on your LAU (" + fmt(P.fomal) + ")." + (P.fomal <= p.args[1] ? " With what is on your LAU now you can never reach it." : " It changes with every move anyone makes: check again in a block or two.");
+  if (p && p.name === "YuanTooLow") return "Your Yuan of " + x.yuanSym + " is " + fmt(p.args[0]) + "; this target asks " + fmt(p.args[1]) + ". Yuan = your wallet + 10 x your LAU + 40 x your YUE.";
+  if (p && p.name === "OutOfRange") return "Out of reach this roll: your reach was " + p.args[2] + ", the square is " + x.reach + " away. Reach grows with the room's token in your Yuan (your YUE counts 40 times) and shrinks with the Fomalhaute on your LAU. It changes with every move anyone makes.";
+  if (p && p.name === "Panic" && p.args[0] === 0x12n) return "Maria's range divided by zero. Every claim needs some Fornax on your LAU (yours: " + fmt(P.fornax) + "), some Tethys (your Yuan: " + fmt(P.yTethys) + ") and some of the Zurich room's token (your Yuan: " + fmt(P.yZurich) + ")." + (claimable() ? " You have all three, so it was this roll: check again in a block or two." : "");
+  if (p && p.name === "UserNotEntered") return "You are not in the game yet: you need a LAU and a YUE.";
+  return short(e);
+}
+async function go(x, checkOnly) {
+  for (const b of document.querySelectorAll("#tgList button")) b.disabled = true;
+  msg[x.id] = { cls: "dim", text: checkOnly ? "Checking..." : "Waiting for your wallet, then for the transaction to be mined..." }; render();
+  try {
+    if (checkOnly) { const c = await T.t.w.hit.staticCall(x.id); msg[x.id] = { cls: "ok", text: "A try now would win" + (x.minCharge > 0n ? " (your Charge would be " + fmt(c) + " Fomalhaute)" : "") + ". Every move anyone makes changes the roll, so try soon. Nothing was sent." }; }
+    else { const est = await T.t.w.hit.estimateGas(x.id); const rc = await (await T.t.w.hit(x.id, { gasLimit: est * 5n / 4n })).wait();
+      const ev = rc.logs.map(l => { try { return eq(l.address, T.t.addr) ? T.t.c.interface.parseLog(l) : null; } catch (z) { return null; } }).find(v => v && v.name === "Hit");
+      await refresh(); msg[x.id] = { cls: "ok", text: "You won " + fmt(x.perWinner) + " " + x.prizeSym + (ev && x.minCharge > 0n ? " with a Charge of " + fmt(ev.args.charge) + " Fomalhaute" : "") + ". It is in your wallet. Tx " + rc.hash }; }
+  } catch (e) { msg[x.id] = { cls: "bad", text: (checkOnly ? "A try now would not win: " : "Not won: ") + explain(e, x) }; }
+  render();
+}
+async function recordRoom(r) {
+  const st = $("st-rooms"); st.className = "st dim"; st.textContent = "Waiting for your wallet, then for the transaction to be mined...";
+  try { const rc = await (await T.t.watch.record(r.addr)).wait(); const drops = rc.logs.map(l => { try { return T.t.watch.interface.parseLog(l); } catch (z) { return null; } }).filter(v => v && v.name === "Dropped");
+    await refresh(); st.className = "st " + (drops.length ? "bad" : "ok");
+    st.textContent = "Recorded " + r.name + "." + (drops.length ? " Flagged: " + drops.map(d => (KNOWN.find(k => eq(k[1], d.args.token)) || ["a token"])[0] + " fell from " + fmt(d.args.before) + " to " + fmt(d.args.now_)).join("; ") + "." : " No drop since the last record.") + " Tx " + rc.hash; }
+  catch (e) { st.className = "st bad"; st.textContent = "Not recorded: " + short(e); }
+  render();
+}
+async function buyRoom(r) {
+  const st = $("st-rooms"); st.className = "st dim"; st.textContent = "Waiting for your wallet: approve the payment, buy, then move the tokens if you chose to...";
+  try { const pay = $("buyTok-" + r.addr).value, to = $("buyTo-" + r.addr).value, a = ethers.parseUnits($("buyAmt-" + r.addr).value.trim() || "0", 18); if (a === 0n) throw new Error("Buy more than 0.");
+    const rate = await r.q.GetMarketRate(pay), cost = a * rate / 10n ** 18n, c = new ethers.Contract(pay, ERC, signer); if ((await c.balanceOf(wallet)) < cost) throw new Error("That costs " + fmt(cost) + " " + (await sym(pay)) + "; your wallet holds less.");
+    if ((await c.allowance(wallet, r.addr)) < cost) await (await c.approve(r.addr, cost)).wait();
+    const room = new ethers.Contract(r.addr, ["function Purchase(address,uint256)"], signer); await (await room.Purchase(pay, a)).wait(); let where = "your wallet";
+    if (to !== "wallet") { const dest = to === "lau" ? P.lau : P.yue; await (await new ethers.Contract(r.addr, ERC, signer).transfer(dest, a)).wait(); where = to === "lau" ? "your LAU" : "your YUE (for good)"; }
+    await refresh(); st.className = "st ok"; st.textContent = "Bought " + fmt(a) + " " + (await sym(r.addr)) + " (" + r.name + ") for " + fmt(cost) + " " + (await sym(pay)) + ", now on " + where + ". Your Yuan of it: " + fmt(T.rooms[r.addr] ? T.rooms[r.addr].yuan : 0n) + "."; }
+  catch (e) { st.className = "st bad"; st.textContent = "Not bought: " + short(e); }
+  render();
+}
+async function closeT(x) {
+  const st = $("st-tg"); st.className = "st dim"; st.textContent = "Waiting for your wallet, then for the transaction to be mined...";
+  try { const rc = await (await T.t.w.close(x.id)).wait(); await refresh(); st.className = "st ok"; st.textContent = "Closed target " + x.id + ": " + fmt(x.perWinner * BigInt(x.winners - x.won)) + " " + x.prizeSym + " back in your wallet. Tx " + rc.hash; }
+  catch (e) { st.className = "st bad"; st.textContent = "Not closed: " + short(e); }
+  render();
+}
+
+// ---------- builders ----------
+function fillSelects() {
+  for (const [id, withNone] of [["rateTok", false], ["stockTok", false], ["pPrize", false], ["pYuanTok", true]]) {
+    const s = $(id); const keep = s.value; s.textContent = ""; if (withNone) s.appendChild(new Option("none", ""));
+    if (id === "pYuanTok") s.appendChild(new Option("the target room's own token", "@room")); for (const [n, a] of KNOWN) s.appendChild(new Option(n, a)); if (keep) s.value = keep;
+  }
+}
+const BSTEPS = [
+  { id: "token", title: "Launch your room's token (RoomToken, ours)", gas: GAS.token, run: async () => {
+      const ex = $("rtExisting").value.trim();
+      if (ex) { if (!(await hasCode(ex))) throw new Error("That token address is not a contract."); let o; try { o = await new ethers.Contract(ex, RT_ABI, provider).owner(); } catch (e) { throw new Error("That token has no owner(), so Maria's MAP would give its room no owner."); }
+        if (!eq(o, wallet)) throw new Error("That token's owner() is " + o + ", not your wallet."); B.token = ethers.getAddress(ex); return "Using your token " + ex + "."; }
+      const name = $("rtName").value.trim(), symb = $("rtSym").value.trim(), sup = $("rtSupply").value.trim();
+      if (!name || !symb) throw new Error("Give the token a name and a symbol."); if (!/^[0-9]+$/.test(sup) || BigInt(sup) === 0n) throw new Error("The supply must be a whole number above 0.");
+      const c = await new ethers.ContractFactory(RT_ABI, ROOMTOKEN_BIN, signer).deploy(name, symb, ethers.parseUnits(sup, 18)); const rc = await c.deploymentTransaction().wait();
+      B.token = await c.getAddress(); return "RoomToken " + B.token + " (" + symb + "), " + Number(sup).toLocaleString("en-US") + " to your wallet. Tx " + rc.hash; } },
+  { id: "room", title: "Open the room on Maria's map (MAP.New)", gas: GAS.room, run: async () => {
+      const m = new ethers.Contract(LIVE.MAP, ["function New(address) returns (address)"], signer); let a;
+      try { a = await m.New.staticCall(B.token); } catch (e) { const p = parse(e); throw new Error(p && p.name === "QingAlreadyExists" ? "That token already has a room: " + p.args[1] : short(e)); }
+      const rc = await (await m.New(B.token)).wait(); if (!(await new ethers.Contract(a, QING_ABI, provider).owner(wallet))) throw new Error("The room was made but you are not its owner. Tx " + rc.hash);
+      B.room = ethers.getAddress(a); return "Your room " + a + " is on Maria's map, and you own it. Tx " + rc.hash; } },
+];
+function renderBuild() {
+  const ol = $("bsteps"); ol.textContent = ""; let openStep = !!signer;
+  BSTEPS.forEach((s, i) => { const li = document.createElement("li"); const done = !!B[s.id]; li.className = done ? "done" : openStep ? "next" : "";
+    const t = document.createElement("div"); const b0 = document.createElement("strong"); b0.textContent = (i + 1) + ". " + s.title; t.appendChild(b0); const g = document.createElement("div"); g.className = "dim"; g.style.fontSize = ".85rem"; g.textContent = gasText(s.gas); t.appendChild(g); li.appendChild(t);
+    const b = document.createElement("button"); b.textContent = done ? "Done" : "Send"; b.className = done ? "ghost" : openStep ? "fight" : ""; b.disabled = !signer || done || !openStep; b.id = "btn-" + s.id;
+    const st = document.createElement("div"); st.className = "st " + (done ? "ok" : "dim"); st.id = "st-" + s.id; st.textContent = done ? (B["msg_" + s.id] || "Done") : (openStep && signer ? "Ready." : "");
+    b.onclick = async () => { document.querySelectorAll("#bsteps button").forEach(z => z.disabled = true); st.className = "st dim"; st.textContent = "Waiting for your wallet, then for the transaction to be mined...";
+      let bad = ""; try { B["msg_" + s.id] = await s.run(); save(); await refresh(); } catch (e) { bad = "Not done: " + short(e); } fillSelects(); render(); if (bad) { const z = $("st-" + s.id); z.className = "st bad"; z.textContent = bad; } };
+    li.appendChild(b); li.appendChild(st); ol.appendChild(li); if (!done) openStep = false; });
+  $("btn-rate").disabled = !B.room; $("btn-stock").disabled = !B.room;
+  // post
+  const mine = T ? T.h.realms.filter(r => r.mine) : []; const s = $("pWorld"); const keep = s.value; s.textContent = "";
+  for (const r of mine) s.appendChild(new Option("World " + r.id + ": " + r.name, String(r.id))); if (keep) s.value = keep;
+  if (!$("pRoom").value && B.room) $("pRoom").value = B.room;
+  $("btn-post").disabled = !T || !T.t || !mine.length; $("postGas").textContent = !T || !T.t ? "Set up targets for this hub first." : !mine.length ? "You own no World on this hub: only a World's owner posts targets in it." : gasText(GAS.approve + GAS.post);
+}
+$("btn-rate").onclick = async () => {
+  const st = $("st-build"); st.className = "st dim"; st.textContent = "Waiting for your wallet, then for the transaction to be mined...";
+  try { const tok = $("rateTok").value, amt = ethers.parseUnits($("rateAmt").value.trim() || "0", 18); if (amt === 0n) throw new Error("The rate must be above 0.");
+    const room = new ethers.Contract(B.room, QING_ABI, signer); const cur = await room.GetMarketRate(tok), cap = (await new ethers.Contract(tok, ERC, provider).totalSupply()) / 777n;
+    if (amt < cur) throw new Error("Maria's rooms only let a rate go up: it is " + fmt(cur) + " now."); if (amt > cap) throw new Error("Maria's cap for this token is its supply / 777 = " + fmt(cap) + " per room token.");
+    const rc = await (await room.AddMarketRate(tok, amt)).wait(); await refresh(); st.className = "st ok"; st.textContent = "Your room's token now sells for " + fmt(amt) + " " + (await sym(tok)) + ". Tx " + rc.hash; }
+  catch (e) { const p = parse(e); st.className = "st bad"; st.textContent = "Not done: " + (p ? p.name : short(e)); }
+  render();
+};
+$("btn-stock").onclick = async () => {
+  const st = $("st-build"); st.className = "st dim"; st.textContent = "Waiting for your wallet, then for the transaction to be mined...";
+  try { const tok = $("stockTok").value, amt = ethers.parseUnits($("stockAmt").value.trim() || "0", 18); if (amt === 0n) throw new Error("Put more than 0.");
+    const c = new ethers.Contract(tok, ERC, signer); if ((await c.balanceOf(wallet)) < amt) throw new Error("Your wallet holds less than that.");
+    const rc = await (await c.transfer(B.room, amt)).wait(); await refresh(); st.className = "st ok"; st.textContent = "Put " + fmt(amt) + " " + (await sym(tok)) + " on your room. Tx " + rc.hash; }
+  catch (e) { st.className = "st bad"; st.textContent = "Not done: " + short(e); }
+  render();
+};
+$("btn-post").onclick = async () => {
+  const st = $("st-post"); st.className = "st dim"; st.textContent = "Checking...";
+  try {
+    const dLat = BigInt($("pLat").value.trim() || "0"), dLon = BigInt($("pLon").value.trim() || "0"), minCharge = ethers.parseUnits($("pCharge").value.trim() || "0", 18);
+    const prize = $("pPrize").value, per = ethers.parseUnits($("pPer").value.trim() || "0", 18), winners = Number($("pWin").value.trim()), hours = Number($("pHours").value.trim());
+    const yt0 = $("pYuanTok").value, yAmt = ethers.parseUnits($("pYuan").value.trim() || "0", 18), room = $("pRoom").value.trim();
+    if (dLat === 0n && dLon === 0n && minCharge === 0n) throw new Error("A target needs a distance from the room's square, a Charge to reach, or both.");
+    if (dLat < -1000n || dLat > 1000n || dLon < -1000n || dLon > 1000n) throw new Error("The square must be within 1000 of the room's own square.");
+    if (!Number.isInteger(winners) || winners < 1 || winners > 1000) throw new Error("Winners: 1 to 1000."); if (per === 0n) throw new Error("Put a prize per winner above 0.");
+    const blocks = BigInt(Math.round(hours * 3600 / BLOCK_SECONDS)); if (blocks < 360n || blocks > 3153600n) throw new Error("Run it 1 hour to a year.");
+    if ((yt0 === "") !== (yAmt === 0n)) throw new Error("A Yuan to enter needs both its token and its amount."); const yt = yt0 === "@room" ? room : yt0;
+    const q = { worldId: BigInt($("pWorld").value), room, dLat, dLon, minCharge, prize, perWinner: per, winners, blocks, yuanToken: yt || ZERO, minYuan: yAmt };
+    const total = per * BigInt(winners), c = new ethers.Contract(prize, ERC, signer);
+    if ((await c.balanceOf(wallet)) < total) throw new Error("Your wallet holds less than the whole prize (" + fmt(total) + " " + (await sym(prize)) + ").");
+    st.textContent = "Waiting for your wallet: first approve the prize, then post...";
+    if ((await c.allowance(wallet, T.t.addr)) < total) await (await c.approve(T.t.addr, total)).wait();
+    const id = await T.t.w.post.staticCall(q); const rc = await (await T.t.w.post(q)).wait(); await refresh();
+    st.className = "st ok"; st.textContent = "Posted target " + id + ": " + fmt(total) + " " + (await sym(prize)) + " is held by the Targets contract until block " + (BigInt(rc.blockNumber) + blocks) + ". Tx " + rc.hash;
+  } catch (e) { st.className = "st bad"; st.textContent = "Not posted: " + short(e); }
+  render();
+};
+$("btn-setup").onclick = async () => {
+  const st = $("st-setup"); st.className = "st dim"; st.textContent = "Waiting for your wallet: RoomWatch first, then Targets...";
+  try { const w = await new ethers.ContractFactory(WATCH_ABI, WATCH_BIN, signer).deploy(LIVE.MAP, LIVE.ERIS, LIVE.FORNAX, LIVE.CHO); await w.deploymentTransaction().wait();
+    const t = await new ethers.ContractFactory(TG_ABI, TARGETS_BIN, signer).deploy(T.h.addr, await w.getAddress()); await t.deploymentTransaction().wait();
+    $("tgAddr").value = await t.getAddress(); await refresh(); st.className = "st ok"; st.textContent = "RoomWatch " + (await w.getAddress()) + " and Targets " + $("tgAddr").value + " are up for this hub."; }
+  catch (e) { st.className = "st bad"; st.textContent = "Not done: " + short(e); }
+  render();
+};
+
+$("connect").onclick = async () => {
+  const pre = $("pre"); pre.className = "st dim"; pre.textContent = "Connecting..."; signer = null; T = null; P = null;
+  try {
+    if (!window.ethereum) throw new Error("No browser wallet found. Open this page in a browser that has your wallet extension.");
+    provider = new ethers.BrowserProvider(window.ethereum); await provider.send("eth_requestAccounts", []); const s = await provider.getSigner(); wallet = await s.getAddress(); chainId = (await provider.getNetwork()).chainId;
+    $("who").textContent = wallet + " on chain " + chainId;
+    if (!ALLOWED.includes(chainId)) throw new Error("Switch your wallet to PulseChain (chain id 369) and connect again.");
+    signer = s; try { gasPrice = (await provider.getFeeData()).gasPrice || 0n; } catch (e) { gasPrice = 0n; }
+    key = "targets:" + chainId + ":" + wallet.toLowerCase(); B = JSON.parse(localStorage.getItem(key) || "{}"); fillSelects();
+    await refresh(); $("btn-setup").disabled = false; $("setupGas").textContent = gasText(GAS.watch + GAS.targets);
+    pre.className = "st ok"; pre.textContent = "Read " + T.h.count + " World" + (T.h.count === 1 ? "" : "s") + " from the hub" + (T.t ? " and " + T.t.list.length + " target" + (T.t.list.length === 1 ? "" : "s") : "; no Targets contract named yet") + "." + (chainId === 31337n ? " REHEARSAL CHAIN - not mainnet." : "");
+  } catch (e) { signer = null; T = null; pre.className = "st bad"; pre.textContent = short(e); }
+  render();
+};
+(() => { $("hub").value = Q.get("hub") || ""; $("tgAddr").value = Q.get("targets") || ""; fillSelects(); render(); })();
+</script>
+</body>
+</html>

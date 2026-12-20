@@ -1,0 +1,141 @@
+local copy of PulseChain mainnet, block 28353101
+
+Maria's RING calls the Zurich room Phobos: true | ZI's Tethys is the CHO token: true | CHOA 0x0f5a352fd4cA4850c2099C15B3600ff085B66197
+
+== 1. four new players, different holdings ==
+[ok]   Pia: LAU  gas 10924534
+[ok]   Pia: username  gas 160459
+[ok]   Pia: SEI.Start  gas 2856328
+       Pia: the usual starter pack, 1 Tethys on her LAU
+[ok]   Quin: LAU  gas 10924646
+[ok]   Quin: username  gas 160471
+[ok]   Quin: SEI.Start  gas 2856340
+       Quin: the same with no Tethys anywhere
+[ok]   Rae: LAU  gas 10924450
+[ok]   Rae: username  gas 160459
+[ok]   Rae: SEI.Start  gas 2856328
+       Rae: 10 x the Fomalhaute, her Tethys on her YUE
+[ok]   Sol: LAU  gas 10924596
+[ok]   Sol: username  gas 160459
+[ok]   Sol: SEI.Start  gas 2856328
+       Sol: the usual pack plus 0.02 more of the Zurich token on his YUE
+[ok]   Tia: LAU  gas 10924493
+[ok]   Tia: username  gas 160459
+[ok]   Tia: SEI.Start  gas 2856328
+       Tia: 0.5 Fomalhaute only, and 0.08 of the Zurich token on her YUE
+
+== 2. Yuan: Maria's CHOA.Yuan(token) = wallet + 10 x LAU + 40 x YUE ==
+       Pia  Yuan: Tethys 10.0 | Fomalhaute 50.0 | Zurich room 0.2 | Eris 10.0 | Fornax 10.0
+       Quin Yuan: Tethys 0.0 | Fomalhaute 50.0 | Zurich room 0.2 | Eris 10.0 | Fornax 10.0
+       Rae  Yuan: Tethys 40.0 | Fomalhaute 500.0 | Zurich room 0.2 | Eris 10.0 | Fornax 10.0
+       Sol  Yuan: Tethys 10.0 | Fomalhaute 50.0 | Zurich room 1.0 | Eris 10.0 | Fornax 10.0
+       Tia  Yuan: Tethys 10.0 | Fomalhaute 5.0 | Zurich room 3.3 | Eris 10.0 | Fornax 10.0
+[pass] every Yuan read equals wallet + 10 x LAU + 40 x YUE
+[pass] Rae's 1 Tethys on her YUE counts 40, Pia's on her LAU counts 10
+
+== 3. range: the reach World.Code allows around the Zurich room's own square, 24 rolls each ==
+       (META.Beat's Yeo; a square is in reach when both its latitude and longitude are within Yeo of the room's spot)
+       Pia  rolled 20, failed 4 (4 x Panic due to DIVIDE_BY_ZERO(18))
+            Yeo min 0 | median 0 | max 1 | reach >= 1: 1 | >= 3: 0 | >= 10: 0 | >= 100: 0
+            all rolls: 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0
+       Quin rolled 0, failed 24 (24 x Panic due to DIVIDE_BY_ZERO(18))
+       Rae  rolled 23, failed 1 (1 x Panic due to DIVIDE_BY_ZERO(18))
+            Yeo min 0 | median 0 | max 0 | reach >= 1: 0 | >= 3: 0 | >= 10: 0 | >= 100: 0
+            all rolls: 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
+       Sol  rolled 22, failed 2 (2 x Panic due to DIVIDE_BY_ZERO(18))
+            Yeo min 0 | median 0 | max 0 | reach >= 1: 0 | >= 3: 0 | >= 10: 0 | >= 100: 0
+            all rolls: 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
+       Tia  rolled 23, failed 1 (1 x Panic due to DIVIDE_BY_ZERO(18))
+            Yeo min 1 | median 7 | max 73 | reach >= 1: 23 | >= 3: 18 | >= 10: 9 | >= 100: 0
+            all rolls: 2, 6, 20, 3, 7, 2, 6, 11, 7, 20, 10, 6, 73, 13, 2, 5, 19, 4, 2, 1, 25, 14, 7
+[pass] with no Tethys anywhere, every roll fails (Quin)
+       why: her source says Yeo = Chao / Iota. Chao is the player's Charge in the Phobos room (RING.Eta, below the Fomalhaute on the LAU);
+       Iota is PANG.Push's first value for the room (below the player's Yuan of the room's token). Read one at a time:
+       roll 1: Pia Chao 2270103514573010009 / Iota 78202080353588481 | Rae Chao 18236101624477993293 / Iota 0 | Sol Chao 331504376544409 / Iota 774397881397018624
+       roll 2: Pia Chao 2771711450450702321 / Iota 190454433228255569 | Rae Chao 25665737797007250641 / Iota 83661773722305801 | Sol Chao 456633300388002173 / Iota 180248416926826496
+       roll 3: Pia Chao 3286412961547492253 / Iota 194731376030253056 | Rae Chao 39766902887583176569 / Iota 99635535873330841 | Sol Chao 4322888478540551853 / Iota 625224332501360009
+       roll 4: Pia Chao 3983371878469304597 / Iota 144562634735780321 | Rae Chao 46895432114356080401 / Iota 0 | Sol Chao 3993830039201370333 / Iota 882646785750768329
+       roll 5: Pia Chao 4735760105685751841 / Iota 190671539306640625 | Rae Chao 3121050472601424917 / Iota 170586892551061504 | Sol Chao 126151819915261237 / Iota 856664307804487721
+       roll 6: Pia Chao 3320169292023341449 / Iota 77620726989848576 | Rae Chao 24735760105685751841 / Iota 22816577469780569 | Sol Chao 130988231174974837 / Iota 35465705347456241
+       inside Beat itself (a call trace of META.Beat, reading what RING.Eta and PANG.Push returned to it):
+       trace 1: Pia: Eta gave Chao 4244110625317981957, Push gave Iota 124808503896571904, Beat returned Yeo 0 | Rae: Eta gave Chao 29466412758131334001, Push gave Iota 82663201450491904, Beat returned Yeo 0 | Tia: Eta gave Chao 390959994837496721, Push gave Iota 2207917537792884736, Beat returned Yeo 5
+       trace 2: Pia: Eta gave Chao 3034327122015486757, Push gave Iota 0, Beat returned Yeo 0 | Rae: Eta gave Chao 28993830039201370333, Push gave Iota 104468030066786304, Beat returned Yeo 0 | Tia: Eta gave Chao 296618503721408813, Push gave Iota 1496731481239230369, Beat returned Yeo 5
+       trace 3: Pia: Eta gave Chao 3730301936869432037, Push gave Iota 188891655964196864, Beat returned Yeo 0 | Rae: Eta gave Chao 20259187587628883441, Push gave Iota 158615204844743401, Beat returned Yeo 0 | Tia: Eta gave Chao 474884637692126081, Push gave Iota 905875252547813376, Beat returned Yeo 1
+       trace 4: Pia: execution reverted | Rae: Eta gave Chao 29099344358516894357, Push gave Iota 158933258056640625, Beat returned Yeo 0 | Tia: Eta gave Chao 465519808987378677, Push gave Iota 1679791156658569216, Beat returned Yeo 3
+       trace 5: Pia: Eta gave Chao 2553323666675985877, Push gave Iota 186024666243772689, Beat returned Yeo 0 | Rae: Eta gave Chao 43872008780595830733, Push gave Iota 31854541736771584, Beat returned Yeo 0 | Tia: Eta gave Chao 338745372660997, Push gave Iota 3224674224853515625, Beat returned Yeo 9519
+       trace 6: Pia: execution reverted | Rae: Eta gave Chao 22771711450450702321, Push gave Iota 138823677053239296, Beat returned Yeo 0 | Tia: Eta gave Chao 86433262944331453, Push gave Iota 2872084736328735409, Beat returned Yeo 33
+       trace 7: Pia: Eta gave Chao 899997897904907933, Push gave Iota 148458953598103169, Beat returned Yeo 0 | Rae: Eta gave Chao 43582517203465038481, Push gave Iota 135922981193908224, Beat returned Yeo 0 | Tia: execution reverted
+       trace 8: Pia: Eta gave Chao 3190539138241927209, Push gave Iota 28941906467618816, Beat returned Yeo 0 | Rae: Eta gave Chao 11597279577257213361, Push gave Iota 110367584228515625, Beat returned Yeo 0 | Tia: Eta gave Chao 322888478540551853, Push gave Iota 3200034088128422209, Beat returned Yeo 9
+[pass] the live META.Beat divides the other way from her source: Yeo = Iota / Chao on every traced call  21 of 21 match Iota / Chao, 0 match Chao / Iota
+[pass] with Tethys, rolls go through (Pia)
+[pass] the room's token on the YUE widens reach: Tia (0.08 on her YUE, 0.5 Fomalhaute) reaches past the room's square more often than Rae (50 Fomalhaute)
+
+== 4. a builder's own room on Maria's map ==
+[ok]   Bo deploys a RoomToken (ours): Bo's Keep, BOK, 1,000,000 at 0x92D93d61782193D98D7737649d76d9Eb2E47B97A  gas 511908
+[pass] Maria's MAP sees the RoomToken's owner() and not a Waat() (so it is not a derivative room)
+[ok]   Bo: MAP.New(Bo's Keep) opens a room on Maria's map  gas 2973789
+       room 0x2F83Cc8666BB4d34051Fa784D6B932a9756cfDAc: "Bo's Keep QING" | supply 887.0, 887.0 held by the room itself | Entropy 82765859192348
+[pass] the room is on Maria's map, is not a GWAT room, and Bo owns it
+       (her map.sol New adds only the token's owner() as the room's owner: a personal minter's token has none, so its room would have no human owner)
+[pass] Pia lists a rate on Bo's room (she is not an owner) is refused  -> OwnableUnauthorizedAccount(0x70997970C51812dc3A010C7d01b50e0d17dc79C8, 0x70997970C51812dc3A010C7d01b50e0d17dc79C8, 0x2F83Cc8666BB4d34051Fa784D6B932a9756cfDAc)
+[ok]   Bo lists Eris at 0.01 Eris per room token (her cap: Eris supply / 777 = 127.7722007722007722)  gas 51846
+[pass] Bo lowers the rate is refused  -> MarketRateCanOnlyBeIncreased(0xE843765114992e18061498aeD708537cE9d924FA, 10000000000000000)
+[ok]   Pia buys 50 room tokens (pays Eris into the room)  gas 98450
+[pass] the Eris Pia paid sits in the room and raises its base b (Eris held / room Entropy)  room Eris 0.5, b 0 -> 6041
+[pass] Pia can play a move (CHEON.Su) in Bo's new room  Charge 940386968307103321, Hypobar 0
+[pass] Bo withdraws while he is not in the game (her Withdraw starts with CHO.GetUser, which refuses non-players) is refused  -> UserNotEntered(0x9965507D1a55bcC2695C58ba16FB37d819B0A4dc)
+[ok]   Bo: LAU  gas 10924529
+[ok]   Bo: username  gas 160435
+[ok]   Bo: SEI.Start  gas 2856304
+[ok]   Bo, now a player, withdraws half the room's Eris (Maria's Withdraw, owners only, map rooms only)  gas 245192
+[pass] her room logs the withdrawal for good (Withdrawal event: token and amount)  b now 3020
+[ok]   Pia sells 10 room tokens back (Redeem at the listed rate)  gas 59274
+[pass] selling back paid Pia at the rate out of what the room still holds
+
+== 5. a room founded with GWAT refuses its own owner's Withdraw ==
+[ok]   Pia: WORLD (template) at 0x2572e04Caf46ba8692Bd6B4CBDc46DAA3cA9647E  gas 4548269
+[ok]   Pia: World.Genesis()  gas 1727442
+[ok]   Pia: WAR at 0xf23B8c9debCdCEa2a40E81c3f6d786987069D40d  gas 3948811
+[ok]   Pia: WAR.Genesis()  gas 1808666
+[ok]   Pia: GWAT at 0x376698f160E16978f2Cc0339ff72887923E5F3a1  gas 5618538
+[ok]   Pia claims the MrStu room's square  gas 2820194
+[pass] Pia's claim landed in her World (needed before GWAT)
+[ok]   Pia: GWAT.Gwat(MrStu room, 1)  gas 4333180
+[pass] Pia owns the new GWAT room, and it is a GWAT room  0x5e8c9D5e4f1812d1Aa4eD381A5378F8473bC7DC5 "PiaReach's MrStu GWAT"
+[pass] Pia withdraws from her own GWAT room (Eris sent to it) is refused  -> Panic due to ASSERT_FALSE(1)
+[pass] Pia withdraws the GWAT room's own tokens is refused  -> Panic due to ASSERT_FALSE(1)
+
+== gas ==
+    10924534  Pia: LAU
+      160459  Pia: username
+     2856328  Pia: SEI.Start
+    10924646  Quin: LAU
+      160471  Quin: username
+     2856340  Quin: SEI.Start
+    10924450  Rae: LAU
+      160459  Rae: username
+     2856328  Rae: SEI.Start
+    10924596  Sol: LAU
+      160459  Sol: username
+     2856328  Sol: SEI.Start
+    10924493  Tia: LAU
+      160459  Tia: username
+     2856328  Tia: SEI.Start
+      511908  Bo deploys a RoomToken (ours): Bo's Keep, BOK, 1,000,000
+     2973789  Bo: MAP.New(Bo's Keep) opens a room on Maria's map
+       51846  Bo lists Eris at 0.01 Eris per room token (her cap: Eris supply / 777 = 127.7722007722007722)
+       98450  Pia buys 50 room tokens (pays Eris into the room)
+    10924529  Bo: LAU
+      160435  Bo: username
+     2856304  Bo: SEI.Start
+      245192  Bo, now a player, withdraws half the room's Eris (Maria's Withdraw, owners only, map rooms only)
+       59274  Pia sells 10 room tokens back (Redeem at the listed rate)
+     4548269  Pia: WORLD (template)
+     1727442  Pia: World.Genesis()
+     3948811  Pia: WAR
+     1808666  Pia: WAR.Genesis()
+     5618538  Pia: GWAT
+     2820194  Pia claims the MrStu room's square
+     4333180  Pia: GWAT.Gwat(MrStu room, 1)
+
+checks: 19/19 passed

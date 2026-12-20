@@ -1,3 +1,17 @@
+# Targets, RoomWatch and RoomToken on a mainnet copy (2026-12-20)
+
+New contracts and a new page; nothing existing changed apart from a link from `worlds.html` to `targets.html`.
+Fresh local copies of PulseChain mainnet (anvil fork, chain 31337, blocks 28,353,101 to 28,354,343). Nothing was
+sent to mainnet or testnet.
+
+| Suite | Result |
+|---|---|
+| `../worlds/probe_reach.js` (Yuan, reach over 24 rolls each, a builder's room, a GWAT withdraw) | 19 of 19 |
+| `../worlds/rehearse_targets.js` | 17 of 17 checks, 16 of 16 wrong moves refused |
+| `../worlds/test_targets_page.js` (on the rehearsal's copy) | 36 passed, 0 failed |
+
+Found on the way: every World claim also needs Fornax on the player's LAU (see "Targets" in `../worlds/README.md`).
+
 # Rerun after the World claim gas fix (2026-12-20)
 
 LandDeeds, and the new WorldHub and HubDeeds, now revert with "not enough gas" when a `World.Code` call inside

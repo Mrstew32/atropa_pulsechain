@@ -23,6 +23,7 @@
     <h1>The Worlds</h1>
     <p class="intro">Every World on this hub is the same template, launched by a different person. Your square is the same spot in each of them. Claim it in all the Worlds you pick, in one transaction.</p>
     <p class="keyline">Each claim is your own move, run by Maria's World.Code from your own wallet. This page never sees your key.</p>
+    <p class="intro">Builders also post goals with prizes in their Worlds: see <a id="tgLink" href="targets.html">Targets</a>.</p>
   </div>
 </header>
 <main>
@@ -120,7 +121,7 @@ function drawHud() {
     bag.appendChild(hslot("land", mine + "/" + H.count, "Worlds", "Worlds where you hold Buzz on this square", mine ? "" : "off")); U.appendChild(bag); }
 }
 function render() {
-  drawHud(); const on = !!(signer && H); $("worldsPanel").hidden = !on; $("claimPanel").hidden = !on; if (!on) return;
+  drawHud(); const on = !!(signer && H); if (H) $("tgLink").href = "targets.html?hub=" + H.addr; $("worldsPanel").hidden = !on; $("claimPanel").hidden = !on; if (!on) return;
   const f = []; f.push("Hub " + H.addr + ", " + H.count + " World" + (H.count === 1 ? "" : "s") + ".");
   f.push(H.template ? "Every World on it is the agreed template (its code fingerprints match this page's)." : "WARNING: this hub was started from different code than the agreed template. Its Worlds may not behave like the template.");
   if (!H.game) f.push("WARNING: this hub plays in a different game (another CHEON, META or MAP).");

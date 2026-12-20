@@ -1,0 +1,165 @@
+local copy of PulseChain mainnet, block 28353245
+
+== 1. the hub, and Bo's World on it ==
+[ok]   World 0 (the host's): WORLD at 0x0c37633cf1f90fDabe9B410aa11db189999D78a8  gas 4548269
+[ok]   World 0 (the host's): World.Genesis()  gas 1727442
+[ok]   World 0 (the host's): WAR at 0xC29f3ce7FDc6e7E21B939ec65b36395b088C7754  gas 3948811
+[ok]   World 0 (the host's): WAR.Genesis()  gas 1808666
+[ok]   World 0 (the host's): GWAT at 0x0FF8725B918D0136f00C060CbEbe8142Fe05D57a  gas 5618538
+[ok]   WorldHub (ours) at 0x70946eaB0B097d0176AFa68572E723aD9af7055D  gas 1904106
+[ok]   World 1 (Bo's): WORLD at 0x2D35F556A6CAf4E345fF277A9798CfFFE51a15aB  gas 4548269
+[ok]   World 1 (Bo's): World.Genesis()  gas 1727442
+[ok]   World 1 (Bo's): WAR at 0x121525a50836042846362fAAB126168b998D1cF2  gas 3948811
+[ok]   World 1 (Bo's): WAR.Genesis()  gas 1808666
+[ok]   World 1 (Bo's): GWAT at 0x9ae40d21177F53928da4dFF6389dEA33DF2E4558  gas 5618538
+[ok]   Bo connects his World to the hub  gas 208091
+
+== 2. four players join; Bo is a player too ==
+[ok]   Ann: LAU  gas 10924414
+[ok]   Ann: username  gas 160435
+[ok]   Ann: SEI.Start  gas 2856328
+[ok]   Bo: LAU  gas 10924674
+[ok]   Bo: username  gas 160423
+[ok]   Bo: SEI.Start  gas 2856304
+[ok]   Cat: LAU  gas 10924504
+[ok]   Cat: username  gas 160435
+[ok]   Cat: SEI.Start  gas 2856328
+[ok]   Dan: LAU  gas 10924484
+[ok]   Dan: username  gas 160435
+[ok]   Dan: SEI.Start  gas 2856328
+       Ann: 0.5 Fomalhaute (built for reach) | Cat: 20 Fomalhaute (built for Charge) | Dan: no Tethys anywhere | each 1 Fornax on the LAU and a little of the Zurich token
+       (Maria's Spin starts from the Fornax on your LAU: with none, the range in Phobos is 0 and every World claim divides by zero)
+
+== 3. Bo opens his own room on Maria's map ==
+[ok]   Bo: RoomToken (ours) Bo's Keep, BOK at 0x9467D25dA30BEB222C31D218830a8c87335f3F50  gas 511896
+[ok]   Bo: MAP.New(Bo's Keep)  gas 3013550
+[pass] Bo owns the room he opened on Maria's map  0x2F83Cc8666BB4d34051Fa784D6B932a9756cfDAc "Bo's Keep QING", 4578.0 room tokens in it
+[ok]   Bo lists Eris: 0.01 Eris per room token  gas 51846
+[ok]   Bo puts 0.5 Eris on his room (its base)  gas 51514
+[ok]   Ann buys 120 room tokens with Eris  gas 76550
+[ok]   Cat buys 20 room tokens with Eris  gas 76550
+[ok]   Dan buys 20 room tokens with Eris  gas 76550
+[ok]   Bo buys 20 room tokens with Eris  gas 76550
+       Ann keeps 10 on her LAU and puts 100 on her YUE (for good: a YUE has no withdraw); Cat, Dan and Bo keep 20 on their LAU
+       Yuan of Bo's room token: Ann 4110.0 | Cat 200.0
+
+== 4. RoomWatch: a public record of what rooms hold ==
+[ok]   RoomWatch (ours) at 0xc366384582Fb8E7884d4236B2d0704759Fdd0695  gas 725898
+[refused, as it should be] record an address that is not a room on Maria's map -> Error(not a room on Maria's map)
+[ok]   anyone records Bo's room (the first record)  gas 146650
+[pass] first record: steady since now, no drops  Eris 2.3, Fornax 0.0, Tethys 0.0
+[ok]   Bo adds 2 Fornax to his room (its Hypobar)  gas 51514
+[ok]   anyone records the room again  gas 85794
+[pass] adding is never flagged: still steady since the first record
+
+== 5. Targets: Bo posts goals in his World, in his room, and stocks the prizes ==
+[ok]   Targets (ours), bound to the hub and RoomWatch at 0x5D31d79658Cf05fA6E8b18b8478CFC1BF53105B2  gas 1859255
+[pass] Targets found Maria's CHOA through the hub's META (for Yuan)
+[refused, as it should be] Ann posts a target in Bo's World -> Error(only the World's owner posts targets in it)
+[refused, as it should be] Bo posts in a World the hub does not have -> Error(no such World on the hub)
+[refused, as it should be] Bo posts in something that is not a room on Maria's map -> Error(not a room on Maria's map)
+[refused, as it should be] Bo posts a target with no distance and no Charge -> Error(a target needs a distance from the room's square, a Charge to reach, or both)
+[refused, as it should be] Bo posts a square 1001 away -> Error(the square must be within 1000 of the room's own square)
+[refused, as it should be] Bo posts one that runs 100 blocks -> Error(run it 360 to 3,153,600 blocks)
+[refused, as it should be] Bo asks for a Yuan without saying of which token -> Error(a Yuan to enter needs both its token and its amount)
+[refused, as it should be] Bo posts without approving the prize -> DysnomiaInsufficientAllowance(0x3C44CdDdB6a900fa2b585dd299e03d12FA4293BC, 0x5D31d79658Cf05fA6E8b18b8478CFC1BF53105B2, 0x3C44CdDdB6a900fa2b585dd299e03d12FA4293BC, 0x5D31d79658Cf05fA6E8b18b8478CFC1BF53105B2, 0xF6C50fFE7efbDeE63A92E52A4D5E9afF7fb4A4D7, 0, 1000000000000000000)
+[ok]   Bo posts target 0: the square 2 north of his room's square (reach 2), 1 Fornax each for 3 winners  gas 510377
+[ok]   Bo posts target 1: a Charge of 2 Fomalhaute on his room's own square, 1 Fornax  gas 476287
+[ok]   Bo posts target 2: a Charge of 1 wei, but only for a Yuan of 500 of his room token, 1 Fornax  gas 506751
+[pass] the prizes sit in Targets: 5 Fornax
+
+== 6. players go after them (each try is checked first for free; a re-roll is anyone's CHO.React) ==
+[pass] Dan (no Tethys) cannot win: his claim divides by zero every time  last: Panic(18)
+[ok]   Cat hits target 0  gas 2879649
+       Cat on the reach target: won after 1 tries
+[ok]   Ann hits target 0  gas 2780476
+[pass] Ann reaches the square 2 away and wins target 0  tries 1; the target square's height in Bo's World is now 68056
+[refused, as it should be] Ann hits target 0 again -> Error(you already won this target)
+[pass] Ann (0.5 Fomalhaute) never reaches a Charge of 2 Fomalhaute  last: ChargeTooLow(376313754236747776, 2000000000000000000)
+[ok]   Cat hits target 1  gas 3116580
+[pass] Cat (20 Fomalhaute) reaches a Charge of 2 Fomalhaute and wins target 1  tries 1, Charge 15.632604362887397376 Fomalhaute
+[refused, as it should be] Bo's target 1 has one prize: Ann tries it after Cat won -> Error(every prize of this target is taken)
+[refused, as it should be] Cat enters target 2 without the Yuan (20 room tokens on her LAU count 200) -> YuanTooLow(200000000000000000000, 500000000000000000000)
+[ok]   Ann hits target 2  gas 3050821
+[pass] Ann's Yuan (10 on her LAU + 100 on her YUE = 4,100) lets her in, and she wins target 2  tries 1
+[pass] prizes went to the winners' wallets: Ann 2 Fornax, Cat 2
+[pass] each win recorded Bo's room on the way  6 records
+
+== 7. what RoomWatch flags ==
+[ok]   Ann sells 5 room tokens back to the room (Redeem: Eris leaves the room)  gas 59274
+[ok]   anyone records the room  gas 72242
+[pass] a sale back is flagged as a drop (Eris), and the room's steady clock restarts  Eris 2.3 -> 2.25
+[ok]   Bo withdraws 1 Fornax from his room (Maria's Withdraw: owners who are players)  gas 245192
+[ok]   anyone records the room  gas 72242
+[pass] the owner's withdrawal is flagged too (Fornax)
+[ok]   Bo withdraws 1 Fornax again  gas 223292
+[ok]   Bo puts 1 Fornax back before anyone records  gas 51514
+[ok]   anyone records the room  gas 65894
+[pass] out and back between records is not a drop here, but Maria's room logged both withdrawals for the pages  2 Withdrawal events on the room
+
+== 8. the end of a target ==
+[refused, as it should be] Bo closes target 0 before it ends -> Error(it has not ended yet)
+[refused, as it should be] Ann closes Bo's target -> Error(only the target's builder closes it)
+[refused, as it should be] Cat hits target 0 after it ended -> Error(this target has ended)
+[ok]   Bo closes target 0 (two of its three prizes were won)  gas 48280
+[pass] Bo took back the 1 Fornax nobody won
+[refused, as it should be] Bo closes target 0 twice -> Error(already closed)
+[ok]   Bo closes targets 1 and 2 (both won: nothing comes back)  gas 35155
+[pass] Targets holds nothing once every target is closed
+
+== gas ==
+     4548269  World 0 (the host's): WORLD
+     1727442  World 0 (the host's): World.Genesis()
+     3948811  World 0 (the host's): WAR
+     1808666  World 0 (the host's): WAR.Genesis()
+     5618538  World 0 (the host's): GWAT
+     1904106  WorldHub (ours)
+     4548269  World 1 (Bo's): WORLD
+     1727442  World 1 (Bo's): World.Genesis()
+     3948811  World 1 (Bo's): WAR
+     1808666  World 1 (Bo's): WAR.Genesis()
+     5618538  World 1 (Bo's): GWAT
+      208091  Bo connects his World to the hub
+    10924414  Ann: LAU
+      160435  Ann: username
+     2856328  Ann: SEI.Start
+    10924674  Bo: LAU
+      160423  Bo: username
+     2856304  Bo: SEI.Start
+    10924504  Cat: LAU
+      160435  Cat: username
+     2856328  Cat: SEI.Start
+    10924484  Dan: LAU
+      160435  Dan: username
+     2856328  Dan: SEI.Start
+      511896  Bo: RoomToken (ours) Bo's Keep, BOK
+     3013550  Bo: MAP.New(Bo's Keep)
+       51846  Bo lists Eris: 0.01 Eris per room token
+       51514  Bo puts 0.5 Eris on his room (its base)
+       76550  Ann buys 120 room tokens with Eris
+       76550  Cat buys 20 room tokens with Eris
+       76550  Dan buys 20 room tokens with Eris
+       76550  Bo buys 20 room tokens with Eris
+      725898  RoomWatch (ours)
+      146650  anyone records Bo's room (the first record)
+       51514  Bo adds 2 Fornax to his room (its Hypobar)
+       85794  anyone records the room again
+     1859255  Targets (ours), bound to the hub and RoomWatch
+      510377  Bo posts target 0: the square 2 north of his room's square (reach 2), 1 Fornax each for 3 winners
+      476287  Bo posts target 1: a Charge of 2 Fomalhaute on his room's own square, 1 Fornax
+      506751  Bo posts target 2: a Charge of 1 wei, but only for a Yuan of 500 of his room token, 1 Fornax
+     2879649  Cat hits target 0
+     2780476  Ann hits target 0
+     3116580  Cat hits target 1
+     3050821  Ann hits target 2
+       59274  Ann sells 5 room tokens back to the room (Redeem: Eris leaves the room)
+       72242  anyone records the room
+      245192  Bo withdraws 1 Fornax from his room (Maria's Withdraw: owners who are players)
+       72242  anyone records the room
+      223292  Bo withdraws 1 Fornax again
+       51514  Bo puts 1 Fornax back before anyone records
+       65894  anyone records the room
+       48280  Bo closes target 0 (two of its three prizes were won)
+       35155  Bo closes targets 1 and 2 (both won: nothing comes back)
+
+checks: 17/17 passed | refusals: 16/16 refused

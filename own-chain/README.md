@@ -176,6 +176,12 @@ the play page then gets a World picker. The page test also found that a wallet's
 around `World.Code` run out of gas and lose the winner's World claim; WorldHub, HubDeeds and LandDeeds now revert in
 that case. See `worlds/README.md`.
 
+Targets (`mainnet-setup/targets.html`, `contracts/Targets.sol`, `RoomWatch.sol`, `RoomToken.sol`, ours, not
+audited): a World's owner posts goals with prizes in their World, in a room they open on Maria's map. Players win with
+what is on their own LAU and YUE: reach grows with the room's token in their Yuan, a Charge needs Fomalhaute on their
+LAU, and every claim needs Fornax, Tethys and the Zurich room's token. RoomWatch keeps a public record of what each
+room holds and flags any drop. See "Targets" in `worlds/README.md`.
+
 ## Duel safety: the escrow's own doors (`duel-safety/`)
 
 The escrow is Maria's code and two of its functions are open to anyone: `evaluateAndSettle` and, once a stake's

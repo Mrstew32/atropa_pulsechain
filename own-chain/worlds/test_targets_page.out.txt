@@ -1,0 +1,59 @@
+== A. what the page refuses ==
+[PASS] refuses the local chain without the rehearsal switch: "Switch your wallet to PulseChain (chain id 369) and connect again."
+[PASS] refuses a hub address that is not a hub (the Zurich room): "That address is not a World hub."
+[PASS] refuses a Targets address that is not one (the RoomWatch): "That address is not a Targets contract."
+
+== B. Eve sets up targets for the hub, once ==
+       Read 2 Worlds from the hub; no Targets contract named yet. REHEARSAL CHAIN - not mainnet.
+[PASS] with no Targets named, the page offers the one-time setup and hides the target list
+       RoomWatch 0x8476FC408B2dF4d03E9705FC2768d9179B62800c and Targets 0x00BBf6C4102a769076EC39ab0535c5635f2fDD6F are up for this hub.
+[PASS] on chain: a Targets contract bound to this hub, and its RoomWatch on Maria's MAP
+[PASS] the page shows the link to share, and the target list (empty)
+
+== C. Bo, a World's owner and a player, opens a room from the page and posts targets ==
+       Read 2 Worlds from the hub and 0 targets. REHEARSAL CHAIN - not mainnet.
+[PASS] the post form lists Bo's World (World 1) and is open to him
+       token: RoomToken 0x04C5B3A9e244F9431bFF6D975E4c4c692843f987 (TOWR), 500,000 to your wallet. Tx 0x3f784b1b213d083cebc725d071b86245bd314dd5dca4649080
+       room: Your room 0xB03AF6831b98b9F24f928269537f03b3b385E665 is on Maria's map, and you own it. Tx 0x376476ff504cfc6ee15fd2ae788f1bbb3ab5e251e1f6cd6
+[PASS] on chain: Bo's RoomToken names him, its room is on Maria's map, and he owns the room
+[PASS] Bo lists a rate from the page: "Your room's token now sells for 0.02 Eris. Tx 0xc177f6b4c23afdf47ea6d880ecd5020d"
+[PASS] a lower rate is refused before anything is sent: "Not done: Maria's rooms only let a rate go up: it is 0.02 now."
+[PASS] Bo puts 0.2 Eris on his new room: "Put 0.2 Eris on your room. Tx 0xfc431c4174b2fb6da142a998167977aea44f930db6136610"
+[PASS] a target with no distance and no Charge is refused: "Not posted: A target needs a distance from the room's square, a Charge to reach, or both."
+[PASS] a square 1001 away is refused
+       Posted target 0: 1 Fornax is held by the Targets contract until block 28354712. Tx 0x7f808f4465585e6c96e0ef8b1fcb578eb3b2c384f9c1633b9eb3b1426e4163e4
+[PASS] Bo posts target 0 in his old room: the square 2 north (reach 2), 1 Fornax, 1 hour
+[PASS] target 1: a Charge of 30 Fomalhaute on the room's own square
+[PASS] target 2: the square 1 north, for a Yuan of 1,000 of the room's own token
+[PASS] on chain: 3 targets in Bo's World, the right squares and Yuan, and 3 Fornax held by Targets
+[PASS] the target list shows all three
+
+== D. players check and try ==
+[PASS] Dan (no Tethys) is told up front that his claims will fail: " of Tethys: 0, of the Zurich room's token: 0.1. One of the three is 0, so every World claim you try will fail."
+[PASS] Dan's free check: "A try now would not win: Maria's range divided by zero. Every claim needs some Fornax on your LAU (yours: 1), some Tethy"
+[PASS] Dan's try stops before anything is sent (it would revert): no transaction, no gas
+[PASS] Cat (20 Fomalhaute) on the 30 Fomalhaute Charge: "A try now would not win: Your Charge this move would be 16.9629 Fomalhaute; this target needs 30. Your Charge always stays below the Fomalha"
+[PASS] Cat on the Yuan target: "A try now would not win: Your Yuan of qBOK is 200; this target asks 1,000. Yuan = your wallet + 10 x your LAU + 40 x you"
+[PASS] Ann's reach panel shows her Fomalhaute, Fornax and Yuans, all set
+[PASS] Ann (0.5 Fomalhaute) is told she can never reach a Charge of 30
+       Ann on target 0: won after 1 checks: You won 1 Fornax. It is in your wallet. Tx 0x3601fcdf3c21d061deb2aaa7b596b5ea9bf014dae914d5fec5bf8a5f6fe69ab4
+[PASS] Ann checks for free until a try would win, tries, and wins target 0 (1 Fornax in her wallet)
+[PASS] the row says she won, and her HUD counts it
+       Ann on target 2: won after 1 checks
+[PASS] Ann's Yuan of the room's token (her YUE counts 40 x) lets her into target 2, and she wins it
+
+== E. the rooms: records, withdrawals, buying in ==
+[PASS] Ann sees the room's record, her reach there, and Maria's withdrawal log: "Bo's Keep QINGRoom 0x2F83Cc8666BB4d34051Fa784D6B932a9756cfDAc. It holds 2.25 Eris, 1 Fornax and 0 Tethys. Its token sells for: 0.01 Eris per room token. Your Yu..."
+       (Bo withdraws 0.1 Eris from his old room, outside the page)
+[PASS] after a reload the page says the room holds less than at its last record, and lists Bo's 0.1 Eris withdrawal
+[PASS] Ann records the room from the page, and the drop is flagged for good: "Recorded Bo's Keep QING. Flagged: Eris fell from 2.25 to 2.15. Tx 0x4752b2bc8cc182eea8af1941139e15384ed157ba72"
+       Bought 10 qBOK (Bo's Keep QING) for 0.1 Eris, now on your YUE (for good). Your Yuan of it: 4,505.
+[PASS] Ann buys 10 of the room's token from the page and puts them on her YUE: her Yuan of it grows by 400
+
+== F. the end ==
+[PASS] after the end, the page offers no more tries and shows target 1 as ended
+[PASS] Bo is offered to close only target 1, the one nobody won
+[PASS] Bo closes it and takes back its 1 Fornax: "Closed target 1: 1 Fornax back in your wallet. Tx 0x4602995522f3c106598a1d8d20132144518d78"
+[PASS] no script errors on the page
+
+36 passed, 0 failed
