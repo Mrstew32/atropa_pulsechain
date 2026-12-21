@@ -161,3 +161,27 @@ Most of it is about her C simulations (Saat, the Hogan bank, tax-rule checkers) 
 | `CHAN.TransferYue` is one of the ways value leaves | **Right**, matching section 4 |
 | "Front-run or sybil the farming" | Out: it takes from the other players, against our rules |
 | Liquidity, active wallet counts, how fast backing drains, the `0x98dB…` and `0xB900…` contracts | Not checked here: partial addresses, or figures from earlier scans |
+
+## 10. The DaiHard reward contract you sent (re-read 2026-12-21)
+
+It is two contracts in one paste. The line numbers refer to the paste.
+
+- **The token.** It takes a fixed **10% fee** on every buy, sell and transfer between wallets that are not excluded (`getFees()` returns 10 and cannot be changed, `:775`). The fees pile up in the token and are sold for PLS on sells, between 0.0001% and 0.5% of supply at a time. Then `taxSplit` (100% by default) goes to the distributor, and the rest to a tax collector.
+- **The distributor.** It turns incoming PLS into the reward token on the PulseX router we already use (`0x165C…52d9`). It pays every holder in proportion to their balance, using a running "rewards per share" (×10³⁶). Payouts run by themselves on transfers, up to 800,000 gas each time, at most once every 30 seconds per holder; `claim()` takes them by hand. Anyone can add rewards with `manualDeposit`.
+- **What its owner can do:**
+  - freeze any wallet so it can only send to the owner (`transferProtection`, `:963`), until `disableProtection` is called;
+  - move every undistributed reward to any address they name (`setDistributor(x, true)` → `migrate`);
+  - take unclaimed rewards (`extractUnclaimed`) and stray PLS;
+  - cut any holder out of rewards (`setDividendExempt`);
+  - keep trading shut until `launch()`.
+
+Can it help?
+
+- **The token as written: no.** Its rewards come from trading volume, so holders are paid by whoever buys after them. That is the outside-buyers model we ruled out. The owner's freeze and move-everything powers would also have to be disclosed to players.
+- **The distributor's maths: yes.** It is the cheapest honest way to pay a stream of rewards to many holders by share, with no locking. It answers our open RewardPool question if it is fed from money that already comes in (the Treasury's part of the duel 10%, pass fees, land rent), not from a trade tax.
+- **The one rule it needs:** it updates shares on its own token's transfers. That only works for a token we control. Hook it onto Fornax or Eris and the same tokens could be counted in two wallets. **PWR5 (our PowerBundle) is the right share token:** shares update on every PWR5 transfer, exactly as in DaiHard, and every PWR5 is fully backed by the five power tokens. Chartered-pool LPs are already paid by the Treasury's charters (section 11 of `economy/ECONOMY.md`).
+- **What changes from DaiHard:**
+  - no trade tax;
+  - no owner freeze, move-all or exempt;
+  - rewards are paid in what comes in (AFF), with no swap;
+  - optionally, a time weight from Maria's removed ladder (section 2), so PWR5 held longer earns more.
