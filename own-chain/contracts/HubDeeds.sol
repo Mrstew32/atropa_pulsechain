@@ -108,6 +108,16 @@ contract HubDeeds {
         require(any, "nothing left to claim on this duel");
     }
 
+    /// True if this player is defending the square on their side of this duel: they held it when it went on the duel and
+    /// still do. The gate reads it when the relay accepts the duel (home turf).
+    function defends(uint256 duelId, address player) external view returns (bool) {
+        IHubDeedsGate.Duel memory d = Gate.duels(duelId);
+        uint8 side;
+        if (player == d.a) side = 0; else if (player == d.b) side = 1; else return false;
+        Stake storage s = onDuel[duelId][side];
+        return player != address(0) && s.status == WAITING && s.holderThen == player && holder[s.world][s.lat][s.lon] == player;
+    }
+
     function _resolve(uint256 duelId, uint8 side) internal returns (bool) {
         Stake storage s = onDuel[duelId][side];
         if (s.status != WAITING) return true;

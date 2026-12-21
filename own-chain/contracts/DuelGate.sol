@@ -24,6 +24,19 @@
 //    Add-ons (power-ups, land, land rent, the prize hall) are registered here once each by the market
 //    creator, so a page needs only this gate's address to find all of the market's rules.
 //  - Object ids below DUEL_BASE are forwarded untouched to the dev's real Z-Machine.
+//
+// New in v4 (three rules, fixed when the gate is made, like the rest):
+//  - Loadouts are locked when the relay accepts the duel. The dev's Charge is b^e mod m, and m is the Fomalhaute on the
+//    player's LAU, so a Charge is always below it. The gate notes each LAU's Fomalhaute at acceptance and counts a Charge
+//    only up to one below that: Fomalhaute added after the acceptance (after seeing the other player's Charge) adds
+//    nothing. It is a cap, not a check that refuses the move, so nobody can block a move by sending dust to a LAU.
+//    (The dev's CHO lets anyone stir the Entropy that goes into e, so a Charge can be rolled again before moving. That is
+//    the dev's live code and no gate can stop it; the cap still holds whatever is rolled.)
+//  - High tables: the market can need a rank for bigger stakes. Up to 4 tiers, each a stake size and the amount of the
+//    rank token (a PersonalMinter token, for example) a player must hold in their wallet and LAU together to stake that
+//    much or more. Checked when each player stakes and again for both at acceptance, so one rank cannot serve both sides.
+//  - Home turf: with land on the duel, a player defending a square they already held (the land add-on's defends) gets
+//    their Charge counted at (1 + HomeBps), at most +10%. Read once, at acceptance, after which land cannot change.
 pragma solidity ^0.8.21;
 
 interface IERC20 {
@@ -50,6 +63,11 @@ interface IZMachine { function getObjectProperty(uint256 objId, uint256 propId, 
 interface ICheon { function Su(address Qing) external returns (uint256 Charge, uint256 Hypobar, uint256 Epibar); }
 interface IAddon { function Gate() external view returns (address); }
 interface IPowerAddon { function RevealBlocks() external view returns (uint256); }
+interface ILandAddon { function defends(uint256 duelId, address player) external view returns (bool); }
+interface IWalk {   // the dev's contracts, walked from CHEON to the Fomalhaute that is each LAU's Charge ceiling
+    function Sei() external view returns (address); function Chan() external view returns (address); function Xie() external view returns (address);
+    function Xia() external view returns (address); function Fomalhaute() external view returns (address);
+}
 
 contract DuelGate {
     uint256 public constant DUEL_BASE = 1 << 128;   // duel ids live here; lower ids belong to the Z-Machine
@@ -67,6 +85,8 @@ contract DuelGate {
     uint8   public constant LAND = 2;
     uint8   public constant RENT = 3;
     uint8   public constant HALL = 4;
+    uint256 public constant MAX_TIERS = 4;          // high tables
+    uint256 public constant MAX_HOME_BPS = 1000;    // home turf is at most +10%
 
     ICabs public immutable Cabs;
     IMailbox public immutable Mailbox;
@@ -76,6 +96,15 @@ contract DuelGate {
     uint256 public immutable TimeoutBlocks;
     address public immutable Room;                  // the room every move of this market is played in
     uint256 public immutable MoveWindow;            // blocks after the relay accepts a duel in which both players move
+    address public immutable Fomalhaute;            // the dev's token whose balance on a LAU is that player's Charge ceiling
+    address public immutable RankToken;             // the token high tables count (0: no high tables)
+    uint256 public immutable HomeBps;               // home turf, in basis points (0: none)
+
+    /// The v4 rules, given when the gate is made: the rank token and the tiers (stake sizes, rising, and the rank each needs),
+    /// and home turf.
+    struct Rules { address rankToken; uint256[] tierStake; uint256[] tierRank; uint256 homeBps; }
+    uint256[] internal _tierStake;
+    uint256[] internal _tierRank;
 
     // state: 0 none, 1 first stake in, 2 both stakes in, 3 opened by relay, 4 settled, 5 refunded
     struct Duel { address a; address b; address token; uint256 stake; uint256 tradeA; uint256 tradeB; uint256 lockA; uint256 pay; address lauA; address lauB; uint8 state; address winner; }
@@ -85,6 +114,8 @@ contract DuelGate {
     mapping(uint256 => mapping(address => Move)) public moves;        // duel => player => their move
     mapping(uint256 => uint8) public refunded;                        // bit 1: A's stake back, bit 2: B's
     mapping(uint256 => bool) public promiseUsed;
+    struct Lock { uint256 capA; uint256 capB; uint8 home; }            // noted at acceptance. home: bit 1 A defends, bit 2 B defends
+    mapping(uint256 => Lock) public locks;
     mapping(address => bool) public stakeToken;
     mapping(uint8 => address) public addon;
     address[] internal _stakeTokens;
@@ -98,10 +129,12 @@ contract DuelGate {
     event StakeRefunded(uint256 indexed duelId, address indexed player, uint256 amount);
     event DuelRefunded(uint256 indexed duelId);
     event AddonSet(uint8 indexed kind, address addon);
+    event Locked(uint256 indexed duelId, uint256 capA, uint256 capB, uint8 home);
+    event ChargeCapped(uint256 indexed duelId, address indexed player, uint256 charge, uint256 counted);
 
     modifier lock() { require(!_busy, "busy"); _busy = true; _; _busy = false; }
 
-    constructor(address cabs, address mailbox, address cho, address zmachine, address cheon, uint256 timeoutBlocks, address room, uint256 moveWindow, address[] memory tokens) {
+    constructor(address cabs, address mailbox, address cho, address zmachine, address cheon, uint256 timeoutBlocks, address room, uint256 moveWindow, address[] memory tokens, Rules memory rules) {
         require(timeoutBlocks >= MIN_TIMEOUT && timeoutBlocks <= MAX_TIMEOUT, "refund window must be 100 to 100,000 blocks");
         require(moveWindow >= MIN_WINDOW && moveWindow + MARGIN <= timeoutBlocks, "the move window must be at least 10 blocks and leave 40 before refunds");
         require(room != address(0) && cheon != address(0), "room and CHEON are needed");
@@ -112,11 +145,39 @@ contract DuelGate {
         }
         Cabs = ICabs(cabs); Mailbox = IMailbox(mailbox); Cho = ICho(cho); ZMachine = IZMachine(zmachine); Cheon = ICheon(cheon);
         TimeoutBlocks = timeoutBlocks; Room = room; MoveWindow = moveWindow;
+        address fomal = IWalk(IWalk(IWalk(IWalk(IWalk(cheon).Sei()).Chan()).Xie()).Xia()).Fomalhaute();
+        require(fomal.code.length > 0, "CHEON does not lead to the Fomalhaute token");
+        Fomalhaute = fomal;
+        uint256 n = rules.tierStake.length;
+        require(n == rules.tierRank.length && n <= MAX_TIERS, "0 to 4 tiers, each a stake size and a rank");
+        if (n > 0) require(rules.rankToken.code.length > 0, "high tables need a rank token");
+        for (uint256 i = 0; i < n; i++) {
+            require(rules.tierStake[i] > 0 && rules.tierRank[i] > 0, "a tier needs a stake size and a rank");
+            if (i > 0) require(rules.tierStake[i] > rules.tierStake[i - 1] && rules.tierRank[i] >= rules.tierRank[i - 1], "tiers go up: bigger stakes, no smaller rank");
+            _tierStake.push(rules.tierStake[i]); _tierRank.push(rules.tierRank[i]);
+        }
+        require(rules.homeBps <= MAX_HOME_BPS, "home turf is at most 1000 basis points (+10%)");
+        RankToken = n > 0 ? rules.rankToken : address(0); HomeBps = rules.homeBps;
     }
 
     // ---------------------------------------------------------------- reading
 
     function stakeTokens() external view returns (address[] memory) { return _stakeTokens; }
+
+    function tiers() external view returns (uint256[] memory stakes, uint256[] memory ranks) { return (_tierStake, _tierRank); }
+
+    /// The rank a stake of this size needs (0: none).
+    function rankFor(uint256 amount) public view returns (uint256 need) {
+        for (uint256 i = 0; i < _tierStake.length; i++) if (amount >= _tierStake[i]) need = _tierRank[i];
+    }
+
+    /// The rank token a player holds, in their wallet and their LAU together.
+    function rankOf(address player) public view returns (uint256 r) {
+        if (RankToken == address(0)) return 0;
+        r = IERC20(RankToken).balanceOf(player);
+        address lau = Cho.GetUserTokenAddress(player);
+        if (lau != address(0) && lau != player) r += IERC20(RankToken).balanceOf(lau);
+    }
 
     /// The escrow reads results only from this gate, and the market creator no longer owns it (setup step 8).
     function escrowTied() public view returns (bool) { return Cabs.zmachineAddress() == address(this) && !Cabs.owner(Mailbox.Creator()); }
@@ -161,6 +222,7 @@ contract DuelGate {
         require(_isPlayer(msg.sender), "register in this world's PK token first (the relay and the market creator do not play)");
         require(stakeToken[token], "this market does not take stakes in that token");
         require(amount > 0 && amount % 10 == 0, "bad stake");
+        require(rankOf(msg.sender) >= rankFor(amount), "this table needs a higher rank: hold more of the market's rank token");
         require(escrowTied(), "the escrow is not tied to this gate for good yet: the market creator must finish setup");
         d.a = msg.sender; d.b = opponent; d.token = token; d.stake = amount; d.lockA = block.number; d.state = 1;
         d.tradeA = _intoEscrow(duelId, token, msg.sender, amount);
@@ -173,6 +235,7 @@ contract DuelGate {
         require(msg.sender == d.b, "not the named opponent");
         require(_isPlayer(msg.sender), "register in this world's PK token first (the relay and the market creator do not play)");
         require(d.lockA + TimeoutBlocks >= block.number + playBlocks(), "this duel's refund window is too close to join");
+        require(rankOf(msg.sender) >= rankFor(d.stake), "this table needs a higher rank: hold more of the market's rank token");
         d.state = 2;
         d.tradeB = _intoEscrow(duelId, d.token, msg.sender, d.stake);
     }
@@ -189,6 +252,10 @@ contract DuelGate {
         require(block.number <= openedAt[duelId] + MoveWindow, "too late: the move window is over");
         uint256 hypobar; uint256 epibar;
         (charge, hypobar, epibar) = Cheon.Su(Room);
+        Lock storage k = locks[duelId];
+        uint256 cap = msg.sender == d.a ? k.capA : k.capB;
+        uint256 top = cap == 0 ? 0 : cap - 1;                  // a Charge is always below the Fomalhaute on the LAU
+        if (charge > top) { emit ChargeCapped(duelId, msg.sender, charge, top); charge = top; }
         m.block = uint64(block.number); m.charge = charge;
         emit Moved(duelId, msg.sender, charge, hypobar, epibar);
     }
@@ -206,12 +273,27 @@ contract DuelGate {
         require(d.lockA + TimeoutBlocks >= block.number + playBlocks(), "refund window too close");
         address lauA = Cho.GetUserTokenAddress(d.a); address lauB = Cho.GetUserTokenAddress(d.b);
         require(lauA != address(0) && lauB != address(0) && lauA != lauB, "players need distinct LAUs");
+        uint256 need = rankFor(d.stake);
+        require(rankOf(d.a) >= need && rankOf(d.b) >= need, "a player no longer holds the rank this table needs");
         uint256 pot = 2 * d.stake; uint256 pay = pot - (pot * FEE_PERCENT) / 100;
         require(!promiseUsed[promiseIdx], "promise already used");
         require(Mailbox._ho(Mailbox.Creator(), address(this), promiseIdx) == pay, "no matching promise");
         promiseUsed[promiseIdx] = true;
         d.lauA = lauA; d.lauB = lauB; d.pay = pay; d.state = 3; openedAt[duelId] = block.number;
+        _lock(duelId, d.a, d.b, lauA, lauB);
         emit DuelOpened(duelId, d.a, d.b, pot, pay);
+    }
+
+    /// The loadout lock: each LAU's Fomalhaute caps that player's Charge, and home turf is read from the land add-on.
+    function _lock(uint256 duelId, address a, address b, address lauA, address lauB) internal {
+        Lock storage k = locks[duelId];
+        k.capA = IERC20(Fomalhaute).balanceOf(lauA); k.capB = IERC20(Fomalhaute).balanceOf(lauB);
+        if (HomeBps > 0 && addon[LAND] != address(0)) k.home = (_defends(duelId, a) ? 1 : 0) | (_defends(duelId, b) ? 2 : 0);
+        emit Locked(duelId, k.capA, k.capB, k.home);
+    }
+
+    function _defends(uint256 duelId, address player) internal view returns (bool) {
+        try ILandAddon(addon[LAND]).defends(duelId, player) returns (bool x) { return x; } catch { return false; }
     }
 
     /// STEPS 4-6. Relay posts the result; the checks run; the escrow pays. One transaction.
@@ -234,14 +316,17 @@ contract DuelGate {
         emit DuelSettled(duelId, winner, loser, pay, 2 * d.stake - pay);
     }
 
-    /// The winner moved; a winner by default only once the move window is over; otherwise the winner's Charge is higher,
-    /// or, in a market with power-ups, high enough to win with the largest boost a power-up can give.
+    /// The winner moved; a winner by default only once the move window is over; otherwise the winner's Charge (with home
+    /// turf) is higher, or, in a market with power-ups, high enough to win with the largest boost a power-up can give.
     function _checkMoves(uint256 duelId, address winner, address loser) internal view {
         Move memory mw = moves[duelId][winner]; Move memory ml = moves[duelId][loser];
         require(mw.block != 0, "the winner did not move");
-        if (ml.block == 0) require(block.number > openedAt[duelId] + MoveWindow, "the other player can still move");
-        else if (addon[POWER] == address(0)) require(mw.charge > ml.charge, "the winner's Charge is not higher");
-        else require(mw.charge * (10000 + MAX_BOOST_BPS) > ml.charge * 10000, "the winner's Charge is too low to win even with the largest power-up");
+        if (ml.block == 0) { require(block.number > openedAt[duelId] + MoveWindow, "the other player can still move"); return; }
+        uint8 h = locks[duelId].home; bool aWon = winner == duels[duelId].a;
+        uint256 hw = 10000 + ((h & (aWon ? 1 : 2)) != 0 ? HomeBps : 0);   // home turf, read at acceptance
+        uint256 hl = 10000 + ((h & (aWon ? 2 : 1)) != 0 ? HomeBps : 0);
+        if (addon[POWER] == address(0)) require(mw.charge * hw > ml.charge * hl, "the winner's Charge is not higher");
+        else require(mw.charge * hw * (10000 + MAX_BOOST_BPS) > ml.charge * hl * 10000, "the winner's Charge is too low to win even with the largest power-up");
     }
 
     /// Both escrow trades settle: the escrow releases 90% of each to this gate and pays its 10% fee to tx.origin (the

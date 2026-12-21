@@ -7,8 +7,9 @@
 //  - The host lists power tokens (8 at most), each with a value: the boost one whole token gives, in basis points
 //    (1/100 of 1%). The host also sets the most boost one player gets in one duel (Cap), how long a used amount stays
 //    used (Cooldown, in blocks) and how long players have to open their seals after the move deadline (RevealBlocks).
-//  - Before moving, a player seals a choice: a hash of (duel, player, token, amount, salt). Amount 0 means no
-//    power-up. The play page seals for every duel, so sending a seal gives nothing away.
+//  - Before the relay accepts the duel, a player seals a choice: a hash of (duel, player, token, amount, salt). Amount
+//    0 means no power-up. The play page seals for every duel, so sending a seal gives nothing away. Sealing closes at
+//    acceptance (gate v4: loadouts are locked then), so nobody can pick a power-up after seeing the other's Charge.
 //  - After the moves, the player opens the seal. If that much of the token is free (what the wallet and the LAU hold,
 //    less what this player used in the last Cooldown blocks), the use is logged and the boost recorded: amount times
 //    value, at most Cap. If it is not free, the seal counts for nothing. Nothing is spent or moved: the tokens stay
@@ -17,7 +18,7 @@
 //    was sent before the player's move, opened by RevealBlocks after the move deadline, and only if the player could
 //    also have used that amount at the block it was sealed (so tokens borrowed just for the opening do not count).
 //    The relay checks those on the chain; this contract records the blocks.
-//  - With the gate's own moves (DuelGate.move), a seal is refused once the player has moved, and an opening is refused
+//  - With the gate's own moves (DuelGate.move), a seal is refused once the relay has accepted the duel, and an opening is refused
 //    after the reveal deadline (the move deadline plus RevealBlocks), so those two rules are kept here, on the chain.
 //    The relay works the boost out again from the values and Cap as they stood when the relay accepted the duel, so a
 //    change the host makes while a duel is being played does not change that duel.
@@ -44,6 +45,7 @@ contract PowerLog {
     uint256 public constant MAX_CAP = 5000;         // no setting lets one player's boost pass +50%
     uint256 public constant MAX_COOLDOWN = 201600;  // about 23 days of 10-second blocks
     uint256 public constant MAX_REVEAL = 8640;      // about a day
+    uint8   public constant BOTH_STAKED = 2;        // DuelGate state before the relay accepts
     uint8   public constant OPENED_BY_RELAY = 3;    // DuelGate state while the players move
 
     IPowerGate public immutable Gate;
@@ -144,11 +146,11 @@ contract PowerLog {
 
     // ---------------------------------------------------------------- players
 
-    /// Seals this player's choice for a duel they are in, before they move. One seal per player per duel.
+    /// Seals this player's choice for a duel they are in, before the relay accepts it. One seal per player per duel.
     function seal(uint256 duelId, bytes32 hash) external {
         IPowerGate.Duel memory d = Gate.duels(duelId);
         require(msg.sender == d.a || msg.sender == d.b, "only the duel's two players seal");
-        require(d.state >= 1 && d.state <= OPENED_BY_RELAY, "that duel is not being played");
+        require(d.state >= 1 && d.state <= BOTH_STAKED, "seal before the relay accepts the duel");
         require(hash != bytes32(0), "empty seal");
         Seal storage s = seals[duelId][msg.sender];
         require(s.hash == bytes32(0), "already sealed for this duel");

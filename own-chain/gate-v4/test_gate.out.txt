@@ -1,0 +1,186 @@
+local copy of PulseChain mainnet, block 28364778
+
+== a market, built as setup.html builds it ==
+[ok]   PKMinter(CHO) at 0xC4A11bC51F20ef17ae1b94D1991C9219ceF22Ed0  gas 6563695
+[ok]   Z-Machine (zmachine.yul)  gas 767851
+[ok]   escrow (CABSMarketMachine) at 0x65a08A838Bbc7ab916D24bCCdDEAE23EbCf33333  gas 2143150
+
+== 1. the gate's fixed rules are checked when it is made ==
+[PASS] a refund window under 100 blocks is refused
+[PASS] a refund window over 100,000 blocks is refused
+[PASS] a move window under 10 blocks is refused
+[PASS] a move window that leaves under 40 blocks before refunds is refused
+[PASS] no stake token is refused
+[PASS] a stake token listed twice is refused
+[PASS] no room is refused
+[PASS] v4: a tier with a stake size but no rank is refused
+[PASS] v4: more than 4 tiers are refused
+[PASS] v4: tiers whose stake sizes do not rise are refused
+[PASS] v4: a bigger table needing a smaller rank is refused
+[PASS] v4: a tier needing rank 0 is refused
+[PASS] v4: tiers with no rank token are refused
+[PASS] v4: home turf over +10% (1,000 basis points) is refused
+[ok]   DuelGate v4 (ours) at 0x0FF8725B918D0136f00C060CbEbe8142Fe05D57a  gas 3835832
+[PASS] v4: the gate found the Fomalhaute token by walking the dev's contracts from CHEON; this market has no high tables and no home turf
+[PASS] the gate reads back its room, move window 20, refund window 200 and CHEON
+[PASS] its only stake token is AFF
+[PASS] a duel needs 60 blocks between accept and refund (no power-ups yet)
+[ok]   escrow pointed at the gate  gas 48691
+[ok]   relay gets level 5  gas 46892
+[ok]   gate gets level 5  gas 46892
+[ok]   Ann and Ben: LAU, YUE, registered, a starter pack in each LAU, 1,000 AFF each; an outsider with 200 AFF (local copy only)
+
+== 2. no stakes before the escrow is tied to the gate for good ==
+[PASS] escrowTied() is false while the host still owns the escrow
+[PASS] Ann staking before the host gives up the escrow is refused: "the escrow is not tied to this gate for good yet: the market creator must finish setup"
+[ok]   host gives up control of the escrow  gas 23974
+[PASS] escrowTied() is true once nobody but the gate's own settings can steer it
+
+== 3. who can stake, and in what ==
+[PASS] the relay (level 5) staking is refused: "register in this world's PK token first (the relay and the market creator do not play)"
+[PASS] the market creator (level 255) staking is refused: "register in this world's PK token first (the relay and the market creator do not play)"
+[PASS] an unregistered wallet staking is refused: "register in this world's PK token first (the relay and the market creator do not play)"
+[PASS] a stake in a token the market does not take (Fomalhaute) is refused: "this market does not take stakes in that token"
+[PASS] a stake id below the duel range is refused: "id not in duel range"
+[PASS] a stake not a multiple of 10 is refused: "bad stake"
+
+== 4. a full duel: accept, both move through the gate, the relay posts ==
+[PASS] staking on an id already used is refused: "duel exists"
+[PASS] a move before the relay accepts is refused: "this duel is not being played"
+[PASS] the market creator accepting (only level 5 is the relay) is refused: "not the relay"
+[PASS] Ann accepting her own duel is refused: "not the relay"
+[ok]   duel 1: relay accepts  gas 210919
+[PASS] openedAt is the accept block
+[PASS] v4: at acceptance the gate noted each LAU's Fomalhaute (5 each) as its Charge cap, and no home turf
+[PASS] an outsider moving in the duel is refused: "not a player in this duel"
+[ok]   a contract that tries to move for Ann (test only) at 0x2572e04Caf46ba8692Bd6B4CBDc46DAA3cA9647E  gas 123599
+[PASS] a move sent through another contract is refused: "move from your own wallet"
+[ok]   duel 1: Ann moves (CHEON.Su in the market's room, through the gate)  gas 699921
+[PASS] Ann's Charge is on chain: 2220308233294526249 (the same as the dry run, 2220308233294526249), below her 5 Fomalhaute, not capped
+[PASS] moves(duel, Ann) holds her block and Charge
+       a move costs 699921 gas (a direct Su cost 638,240 in the probe)
+[PASS] Ann moving twice is refused: "you already moved in this duel"
+[PASS] a result naming Ann before Ben's move window is over is refused: "the other player can still move"
+[ok]   duel 1: Ben moves  gas 702071
+[PASS] Ben's Charge is on chain: 3255584683794270329
+[PASS] a result naming the player with the lower Charge is refused: "the winner's Charge is not higher"
+[PASS] a result posted by the market creator is refused: "not the relay"
+[PASS] a result posted by a player is refused: "not the relay"
+[PASS] a result with the wrong pay is refused: "pay figure does not match the promise"
+[ok]   duel 1: relay posts the player with the higher Charge  gas 231214
+[PASS] winner +180.0, loser +0, relay +20.0 (the 10% cut)
+[PASS] the duel is settled with that winner
+[PASS] a move after the duel is settled is refused: "this duel is not being played"
+
+== 5. only one player moves: a win by default, only after the move window ==
+[ok]   duel 2: Ann moves  gas 682821
+[PASS] a result for Ann while Ben can still move is refused: "the other player can still move"
+[PASS] a result naming Ben, who did not move is refused: "the winner did not move"
+[PASS] Ben moving after the window is refused: "too late: the move window is over"
+[ok]   duel 2: relay posts Ann as winner by default  gas 215116
+
+== 6. nobody moves and no result: each stake comes back on its own clock ==
+[PASS] a result when neither player moved is refused: "the winner did not move"
+[PASS] a refund before either lock is over is refused: "no stake can be refunded yet"
+[ok]   duel 3: anyone asks for refunds once Ann's lock is over  gas 151524
+[PASS] Ann has her 100 back; Ben's stake is still locked (he staked 30 blocks later)
+[PASS] the duel shows Ann refunded, Ben not yet
+[PASS] a second refund before Ben's lock is over is refused: "no stake can be refunded yet"
+[PASS] a result after Ann's stake went back is refused: "the winner did not move"
+[ok]   duel 3: Ben's refund once his lock is over  gas 121230
+[PASS] Ben has his 100 back and the duel is refunded
+
+== 7. an outsider uses the escrow's own refund first: the gate still pays the right player ==
+[ok]   an outsider calls the escrow's refundEscrow (the stake goes to the gate)  gas 65887
+[ok]   duel 4: gate refund  gas 104955
+[PASS] Ann has her 100 back from the gate, and the gate holds nothing
+
+== 8. the opponent cannot join when too little time is left ==
+[PASS] Ben joining with fewer than the move window plus 40 blocks left is refused: "this duel's refund window is too close to join"
+
+== 9. add-ons: set once, by the market creator, made for this gate ==
+[PASS] a PowerLog whose reveal window does not fit the gate is refused
+[PASS] a PowerLog made by someone other than the market creator is refused
+[ok]   PowerLog for this gate at 0x938004E6911Cb5699851effA82211102e27C8150  gas 1766836
+[PASS] Ann registering an add-on is refused: "only the market creator"
+[PASS] an add-on that is not made for this gate (the escrow) is refused: "require(false)"
+[PASS] an add-on kind that does not exist is refused: "no such add-on"
+[ok]   host registers the power-ups  gas 52697
+[PASS] replacing it is refused: "that add-on is set already"
+[PASS] addon(1) is the PowerLog; a duel now needs 80 blocks (moves, openings, margin)
+[PASS] a reveal window that no longer fits, set later is refused: "the move window and the reveal window must fit in the gate's refund window, with its margin"
+
+== 10. power-ups: seal before the move, open in time; the result may turn on a power-up, within +50% ==
+[ok]   host lists Fornax: +5% a token  gas 115253
+[ok]   duel 6: Ann seals 10 Fornax  gas 101647
+[PASS] v4: Ben sealing after the relay accepted, before anyone moved is refused: "seal before the relay accepts the duel"
+[ok]   duel 6: Ann moves  gas 682821
+[PASS] v4: Ben sealing after seeing Ann's Charge is refused: "seal before the relay accepts the duel"
+[ok]   duel 6: Ben moves  gas 684971
+[PASS] Ben sealing after his move is refused: "seal before the relay accepts the duel"
+[ok]   duel 6: Ann opens her seal (+50%, the cap)  gas 180449
+[PASS] her power-up counted: +50%
+       Charges: Ann 1895432114356080401 x 1.5 vs Ben 1367155388298443449: Ann wins with the power-up
+[ok]   duel 6: relay posts Ann  gas 217578
+[PASS] the gate takes the result (Ann was ahead without her power-up too)
+[PASS] Ben opening after the reveal deadline is refused: "too late: the time to open seals is over"
+
+== 11. v4: loadouts are locked at acceptance: Fomalhaute added later does not count ==
+[PASS] the caps are each LAU's Fomalhaute at acceptance: Ann 5.0, Ben 5.0
+[ok]   duel 8: Ann moves  gas 682821
+[ok]   after seeing Ann's Charge (569588679976320801), Ben loads 1,000 more Fomalhaute onto his LAU (local copy only)
+[ok]   duel 8: Ben moves  gas 687065
+[PASS] Ben's Charge counts at most 4.999999999999999999 (his cap less one smallest unit): the dev's move gave 341321954865759324757, the gate counted 4999999999999999999
+[PASS] the gate logged ChargeCapped with both numbers
+[PASS] moves(duel, Ben) holds the counted Charge, which is what the relay and the pages read
+[PASS] a result naming the player with the lower counted Charge is refused: "the winner's Charge is too low to win even with the largest power-up"
+[ok]   duel 8: relay posts the higher counted Charge  gas 217731
+
+== 12. v4: the cap never refuses a move, so dust sent to a LAU cannot block it ==
+[ok]   an outsider sends 1 smallest unit of Fomalhaute to Ann's LAU  gas 29554
+[ok]   duel 9: Ann still moves  gas 682821
+[ok]   duel 9: Ben moves  gas 684971
+[PASS] both moves went through and both count within their caps (Ann 5.0, Ben 1005.0)
+[ok]   duel 9: relay posts the higher counted Charge  gas 217731
+
+== 13. v4: high tables, with a rank token from the dev's PersonalMinter on Fornax ==
+[ok]   a builder makes a rank token on the dev's PersonalMinter (parent Fornax, seed 0.001)  gas 2385646
+[ok]   a second market's escrow at 0x72bce500d5358503Ba5De81a250559cb9Ac8D4Ed  gas 2143150
+[ok]   DuelGate v4: stakes of 200 or more need rank 0.002, home turf +10% at 0x7c2070B3664E638D0A190F5364aB3B5bC004E598  gas 3928304
+[PASS] the second gate reads back its rank token, its one tier and home turf of 1,000 basis points
+[PASS] a 100 stake needs no rank; 200 and up need 0.002
+[ok]   1,000 more AFF each and 1 Fornax for Ben (local copy only)
+[PASS] Ann staking 200 with no rank is refused: "this table needs a higher rank: hold more of the market's rank token"
+[ok]   Ann mints 0.002 rank with her Fornax  gas 96186
+[PASS] rankOf(Ann) is 0.002
+[ok]   Ann stakes 200  gas 548574
+[PASS] Ben joining with no rank is refused: "this table needs a higher rank: hold more of the market's rank token"
+[ok]   Ben joins, holding Ann's rank  gas 370221
+[PASS] the relay accepting while one rank serves both sides is refused: "a player no longer holds the rank this table needs"
+[PASS] rank held on the LAU counts too: rankOf(Ben) is 0.002
+[ok]   duel g1: relay accepts  gas 238156
+[ok]   duel g1: Ann moves  gas 682821
+[ok]   duel g1: Ben moves  gas 684971
+[PASS] a result naming the lower Charge (no power-ups in this market: the exact rule) is refused: "the winner's Charge is not higher"
+[ok]   duel g1: relay posts the higher Charge  gas 231214
+[PASS] the winner of the 200-a-side table gets 360
+
+== 14. v4: home turf, read from the land add-on at acceptance ==
+[ok]   a stand-in land add-on (test only: it says who defends) at 0x39D3D319fBaC11500805c60814fF77095cF80147  gas 206885
+[ok]   before the duel: Ann's LAU holds 5.200000000000000001 Fomalhaute, Ben's 5.0
+[ok]   duel h1: relay accepts  gas 265428
+[PASS] the gate noted home turf for Ben only (bit 2), and both caps
+[ok]   after acceptance both load 1,000 more Fomalhaute (it will not count)
+[ok]   duel h1: Ann moves  gas 684915
+[ok]   duel h1: Ben moves  gas 687065
+       counted Charges: Ann 5200000000000000000, Ben 4999999999999999999 x 1.1 home turf = 5499999999999999998
+[PASS] both Charges hit their caps: Ann is ahead without home turf, Ben is ahead with it
+[PASS] Ann as winner (ahead on the raw count, behind once Ben's home turf counts) is refused: "the winner's Charge is not higher"
+[ok]   duel h1: relay posts Ben, who wins on home turf  gas 217517
+[PASS] a land add-on that fails gives no home turf and does not stop the duel
+[PASS] duel h2 refunded
+
+== 15. what the gate holds at the end ==
+[PASS] neither gate holds AFF: every stake went to a winner, the relay's cut or back to its player
+
+94 passed, 0 failed

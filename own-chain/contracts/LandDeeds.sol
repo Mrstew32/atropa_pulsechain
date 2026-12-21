@@ -99,6 +99,13 @@ contract LandDeeds {
         emit WorldClaimed(duelId, d.winner, ok);
     }
 
+    /// True if this player is defending the square on this duel: they held it when it went on the duel and still do.
+    /// The gate reads it when the relay accepts the duel (home turf).
+    function defends(uint256 duelId, address player) external view returns (bool) {
+        Stake storage s = onDuel[duelId];
+        return player != address(0) && s.status == WAITING && s.holderThen == player && holder[s.lat][s.lon] == player;
+    }
+
     function _resolve(uint256 duelId) internal returns (bool) {
         Stake storage s = onDuel[duelId];
         if (s.status != WAITING) return true;
