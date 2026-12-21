@@ -1,0 +1,131 @@
+local copy of PulseChain mainnet at block 28362320, after rehearse_land_duel.js
+
+== 1. the host opens power-ups for the market ==
+[refused, as it should be] a player tries to open power-ups on the host's market -> only the market creator can add power-ups to it
+[ok]   open power-ups: PowerLog for the gate, cap +10.00%, cooldown 300 blocks, reveal window 30 blocks  gas 1756136
+[ok]   host lists Fornax: +0.50% per token  gas 115188
+[ok]   host lists Tethys: +1.00% per token  gas 98088
+[refused, as it should be] a player registers power-ups on the host's gate -> only the market creator
+[ok]   host registers PowerLog on the gate (add-on 1): the relay and the gate now allow for power-ups  gas 52719
+[PASS] the gate now keeps 190 blocks for a duel's play (move window + reveal window + margin), so join and accept leave room for openings
+[refused, as it should be] a player tries to list a power token -> only the host
+[refused, as it should be] the host tries a cap above +50% -> the cap is at most 5000 basis points (+50%)
+[refused, as it should be] the host tries a reveal window of 0 blocks -> the reveal window must be 1 to 8,640 blocks
+       Ann: wallet and LAU hold 31.0 Fornax and 1.0 Tethys
+       Ben: wallet and LAU hold 1.0 Fornax and 11.0 Tethys
+       Cat: wallet and LAU hold 1.0 Fornax and 1.0 Tethys
+[PASS] PowerLog counts what the wallet and the LAU hold, with nothing deposited anywhere
+
+== 2. Ann and Ben both use a power-up ==
+[ok]   duel 201: Ann seals 10.0 Fornax  gas 101559
+[ok]   duel 201: Ben seals 5.0 Tethys  gas 101614
+[PASS] a seal shows only that a player sealed: the token and amount stay hidden until it is opened
+[refused, as it should be] Cat seals on a duel she is not in -> only the duel's two players seal
+[refused, as it should be] Ann seals a second time -> already sealed for this duel
+[refused, as it should be] Ann opens her seal claiming 11 Fornax instead of 10 -> that is not what was sealed
+[refused, as it should be] Ben opens Ann's seal -> that is not what was sealed
+[PASS] before the seals are opened the relay can already call it: Ben's Charge is ahead by more than any power-up could make up
+[ok]   duel 201: Ann opens the seal  gas 180362
+[ok]   duel 201: Ben opens the seal  gas 177936
+[PASS] opened: Ann used 10 Fornax (+5.00%), Ben used 5 Tethys (+5.00%)
+       Ann: Charge 1363273889602453853, power-up: 10.0 Fornax, +5.00%
+       Ben: Charge 3034327122015486757, power-up: 5.0 Tethys, +5.00%
+[ok]   duel 201: Ben wins (the higher Charge too)
+[PASS] cooldown: Ann's 10 Fornax count as used until block 28362640; her free Fornax is 21.0 of 31.0
+[PASS] nothing moved: Ann still holds all her Fornax
+
+== 3. right after: Ann tries to use more than is free ==
+[ok]   duel 202: Ann seals 25.0 Fornax  gas 101547
+[ok]   duel 202: Cat seals no power-up  gas 101602
+[ok]   duel 202: Ann opens the seal  gas 138348
+[ok]   duel 202: Cat opens the seal  gas 73340
+[PASS] 25.0 Fornax sealed with only 21.0 free: it counts for nothing, and nothing more goes into the cooldown
+       Ann: Charge 1005303488560979921, power-up: 25.0 Fornax was not free when opened
+       Cat: Charge 723808767999132357, power-up: no power-up
+[ok]   duel 202: Ann wins (the higher Charge too)
+
+== 4. Cat borrows Fornax just for the opening; Ben never opens his seal ==
+[ok]   duel 203: Ben seals 5.0 Tethys  gas 101559
+[ok]   duel 203: Cat seals 10.0 Fornax  gas 101614
+[ok]   duel 203: Cat opens the seal  gas 180350
+[PASS] PowerLog counts Cat's 10.0 Fornax: she holds them when she opens
+[PASS] Ben has not opened his seal: the relay can already call it for Ben, whom no opening could catch
+[PASS] the relay drops Cat's power-up: "only 1.0 Fornax was free when sealed"
+[PASS] after the reveal window, Ben's unopened seal counts for nothing
+       Ben: Charge 1863478765183156329, power-up: seal never opened
+       Cat: Charge 1395044102926127529, power-up: only 1.0 Fornax was free when sealed
+[ok]   duel 203: Ben wins (the higher Charge too)
+[refused, as it should be] Ben opens his seal after the result was posted -> that duel is not being played
+
+== 5. a seal sent after the move, and one opened too late: PowerLog refuses both ==
+[ok]   duel 204: Ann seals 10.0 Fornax  gas 101614
+[refused, as it should be] Cat seals after her move -> seal before you move
+[refused, as it should be] Ann opens her seal after the reveal window -> too late: the time to open seals is over
+[PASS] the relay counts neither: Cat "no seal", Ann "seal never opened"
+[PASS] Ann's seal was never opened, so none of her Fornax went into the cooldown for it
+       Cat: Charge 2219101305090903397, power-up: no seal
+       Ann: Charge 4286858185716364093, power-up: seal never opened
+[ok]   duel 204: Ann wins (the higher Charge too)
+
+== 6. the cooldown runs out ==
+       Ann's free Fornax now: 31.0; free again at block 0; Ben's Tethys at block 0 (now 28362671)
+[PASS] by block 0 all of Ann's 31.0 Fornax and Ben's 11.0 Tethys are free again
+
+== money check ==
+       Ann: Fornax 31.0 -> 31.0 | Tethys 1.0 -> 1.0
+       Ben: Fornax 1.0 -> 1.0 | Tethys 11.0 -> 11.0
+       Cat: Fornax 1.0 -> 1.0 | Tethys 1.0 -> 1.0
+[PASS] power-ups moved no tokens: every player holds what they held before, and PowerLog holds none
+
+refusals: 12/12 refused
+checks: 16 passed, 0 failed
+
+== gas ==
+     1756136  open power-ups: PowerLog for the gate, cap +10.00%, cooldown 300 blocks, reveal window 30 blocks
+      115188  host lists Fornax: +0.50% per token
+       98088  host lists Tethys: +1.00% per token
+       52719  host registers PowerLog on the gate (add-on 1): the relay and the gate now allow for power-ups
+       51526  host gives Ann 30 Fornax (local copy only)
+       51562  host gives Ben 10 Tethys (local copy only)
+      507499  duel 201: Ann stakes 100 AFF and names Ben
+      351634  duel 201: Ben matches
+       52417  duel 201: host records the promise
+      156257  duel 201: relay accepts
+      101559  duel 201: Ann seals 10.0 Fornax
+      101614  duel 201: Ben seals 5.0 Tethys
+      683175  duel 201: Ann moves
+      685309  duel 201: Ben moves
+      180362  duel 201: Ann opens the seal
+      177936  duel 201: Ben opens the seal
+      217960  duel 201: relay posts
+      507511  duel 202: Ann stakes 100 AFF and names Cat
+      351634  duel 202: Cat matches
+       52417  duel 202: host records the promise
+      156257  duel 202: relay accepts
+      101547  duel 202: Ann seals 25.0 Fornax
+      101602  duel 202: Cat seals no power-up
+      683175  duel 202: Ann moves
+      685309  duel 202: Cat moves
+      138348  duel 202: Ann opens the seal
+       73340  duel 202: Cat opens the seal
+      217785  duel 202: relay posts
+      507511  duel 203: Ben stakes 100 AFF and names Cat
+      351634  duel 203: Cat matches
+       52417  duel 203: host records the promise
+      156257  duel 203: relay accepts
+      101559  duel 203: Ben seals 5.0 Tethys
+      101614  duel 203: Cat seals 10.0 Fornax
+      683175  duel 203: Ben moves
+      685309  duel 203: Cat moves
+       51514  Ann lends Cat 9 Fornax after the seal (Cat had 1.0 free when sealing 10.0)
+      180350  duel 203: Cat opens the seal
+       29614  Cat gives the 9 Fornax back
+      217795  duel 203: relay posts
+      507511  duel 204: Cat stakes 100 AFF and names Ann
+      351634  duel 204: Ann matches
+       52417  duel 204: host records the promise
+      156257  duel 204: relay accepts
+      101614  duel 204: Ann seals 10.0 Fornax
+      683175  duel 204: Cat moves
+      685309  duel 204: Ann moves
+      217922  duel 204: relay posts

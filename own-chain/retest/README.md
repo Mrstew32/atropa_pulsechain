@@ -1,3 +1,15 @@
+# Items panel and property 31 on a mainnet copy (2026-12-21)
+
+One change to `play.html`: an Items panel that reads Maria's Z-Machine property 31 for the five power tokens and
+checks every item link first (`../zmachine-items/README.md`). Fresh local copies of PulseChain mainnet (anvil fork,
+chain 31337, mainnet's 24,576-byte code limit, from block 28,361,626). Nothing was sent to mainnet or testnet.
+
+| Suite | Result |
+|---|---|
+| `../zmachine-items/rehearse_items.js` (her Z-Machine, unmodified: links, wallet and LAU reads, her inventory, her open doors) | 35 checks, 6 open doors shown, 0 failures |
+| `../zmachine-items/test_items_page.js` (the panel in headless Chromium: link, read, a stranger's fake link flagged and put back) | 19 of 19 |
+| `../world-fixes/rehearse_land_duel.js`, then `rehearse_power.js`, then `test_power_pages.js` (the play page's duel and power-up flow, rerun to check the new panel broke nothing; outputs in `items/`) | 21 of 21 refusals; 16 of 16 checks and 12 of 12 refusals; 44 of 44 |
+
 # Bundles, loans, charters and the LAU retry on a mainnet copy (2026-12-21)
 
 New contracts (`PowerBundle`, `LoanDesk`), charters added to the Treasury, and one change to `play.html`: "Create my
