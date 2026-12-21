@@ -111,3 +111,26 @@ What this means for us:
 - None of it can hold stakes as written.
 - **Players must never approve Diyat or the 6502 contracts**, the same rule as for the Z-Machine. That line goes on the player notice.
 - The arcade games are fine as free play with no money attached. Their rules (`graphicsSystem.yul` has fighter, cannon-duel and soccer physics) could drive a duel's moves through our gate, which keeps the money.
+
+## 7. The front end and scripts (`frontend/`, `scripts/`, `Wallet/`): 74 money features
+
+Most of them are simulations in the browser. These touch real money, and we must not copy them:
+
+| What | Where | Checked |
+|---|---|---|
+| Gauntlet asks players for an **unlimited approval of OTRT** to a "Diyat" spender | `frontend/gauntlet.html:1527, 1637-1639` | OTRT `0x26D5…fB0b` is live (12,322 bytes). The spender `0xa082…ee09` **has no code on mainnet**. Approving it gives open-ended rights to whoever later controls that address. Combined with section 6, never |
+| Her dev server hands out private keys and config to any caller (`/api/vanity-keys`, `/api/config`, `/api/save-keys`); `/api/write-file` lets anyone overwrite files, including the addresses payments go to | `scripts/server.js:327-340, 504-547, 840-905`, with `Access-Control-Allow-Origin: *` (`:205`) | Read in the code. Her server must never face players; our pages do not use it |
+| A "vanity key storefront" sells private keys through the CABS escrow | `frontend/ledger.html:276-285, 1251-1314` | Every key it sells is also served free by the route above |
+| Oregon Trail OTRT rewards and the Star Castle harvest are counted in the browser and then written to chain | `datamost.js:9764-9785`; `star_castle.html:375-425` | They can be faked by anyone |
+| `CHOA.Chat` pays up to 1 CHOA to your YUE per chat | `domain/sky/02_choa.sol:42-52` | Live CHOA `0x0f5a…6197` holds **0** of its own stock, so it pays nothing now |
+
+Game designs in her pages worth borrowing. All run off chain in her code, so the rules are hers and the money would be ours:
+
+- **A crafting shop** (`star_castle.html:691-741`). Arcade play drops lead, mercury and sulfur. Recipes: Shield = 5 lead + 5 sulfur; Speed ×1.65 = 5 mercury + 5 lead; Mines = 5 sulfur + 5 mercury. With the alchemy rules in section 3, this makes a full loop: arcade play drops ingredients, and ingredients craft power-ups for duels.
+- **Lemonade Stand demand** (`datamost.js:5454-5531`). Glasses sold = max(0, 30 − price in cents ÷ 2), times the weather: hot 1.5, cloudy 0.8, rain 0.2. It is a ready price-and-demand rule for any shop a builder runs.
+- **Oregon Trail supplies** (`datamost.js:1331-1347, 5359-5432`). Wagons, oxen, axles, tongues, wheels and clothing. A wheel breaks 20% of the time and uses up a spare. It is wear and tear: a sink for items.
+- **Validator stakes and slashing** (`datamost_diagnostics.js:1881-1990, 10273-10552`). Stake 32, lose 8 for a forged signature, and lose 4 stake and 10 reputation for a wrong vote. At zero you are jailed. This is the **judge and witness** game you asked about earlier: witnesses put up a bond and lose it for a false report.
+- **A prediction market** (`yi_keyboard_demo.html:1632-1664`). 1,000 credits, 100 a bet, 200 for a win. It resets you to 500 when you are broke, so as written it prints money.
+- **A shop with stock** (`protecto.html:407-435`): prices in OTRT and a stock count per item.
+
+The NoNukes onboarding page (`nonukes_dashboard/app.js:506-509`) and several pages point at addresses with no code on mainnet: SEI `0xfDFB…c46A`, CHOA `0xe4BD…8F61`, and CABS `0x74ef…4865`. They are from her local and test chains.
