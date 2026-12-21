@@ -1,0 +1,329 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Duel world layout</title>
+<meta name="claude:search" content="A one-page layout of a PulseChain duel game: a map of every contract and how they connect, one duel from stake to payout, where the 10% cut goes through the Treasury, and example players with their numbers. Dark green game look with drawn diagrams and player cards. A system map, an explainer and a player guide.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#0c1311;--deep:#08100e;--card:#131e1a;--line:#2b3c36;--ink:#eee7d4;--dim:#a7b2aa;--moon:#f3ead0;--berry:#e0466e;--jade:#62d6a2;--gold:#e9cf8c;--sky:#7cc6e6}
+:root[data-theme=light],:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:Cinzel,Georgia,"Times New Roman",serif;color:var(--moon);margin:0}
+h1{font-size:clamp(32px,5vw,50px);line-height:1.05}
+h2{font-size:clamp(26px,3.4vw,36px);line-height:1.1;margin-bottom:10px}
+h3{font-size:20px;line-height:1.15}
+p{margin:0 0 12px;max-width:70ch}
+a{color:var(--sky)}
+.band{padding-block:clamp(28px,4vw,60px);padding-left:max(4vw,16px,env(safe-area-inset-left,0px));padding-right:max(4vw,16px,env(safe-area-inset-right,0px))}
+.in{max-width:1240px;margin:0 auto}
+.hero{background:radial-gradient(120% 90% at 70% 0%,#1d3a30 0%,var(--bg) 60%)}
+.lede{font-size:18px;color:#ddd5bf;margin-top:12px}
+.note{font-size:14px;color:var(--dim)}
+.scroll{overflow-x:auto}
+nav.scroll{display:flex;gap:8px;padding-block:12px;border-bottom:1px solid var(--line);background:var(--deep)}
+nav.scroll a{flex:none;color:var(--ink);text-decoration:none;border:1px solid var(--line);border-radius:999px;padding:10px 16px;font-size:15px;min-height:44px;display:flex;align-items:center}
+nav.scroll a:hover,nav.scroll a:focus-visible{border-color:var(--gold);outline:none}
+figure{margin:18px 0 0}
+figcaption{font-size:14px;color:var(--dim);margin-top:10px;max-width:90ch}
+.wide{overflow-x:auto;border:1px solid var(--line);border-radius:16px;background:var(--deep);padding:8px}
+.wide svg{display:block;width:100%;min-width:900px;height:auto}
+.alt{background:var(--deep)}
+.steps{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,210px),1fr));gap:12px;margin-top:18px}
+.step{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px 16px}
+.step b{display:block;color:var(--moon);font-size:16px;margin-bottom:4px}
+.step .who{font-size:13px;color:var(--gold)}
+.step p{font-size:15px;margin:6px 0 0}
+.split{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr);gap:28px;align-items:start}
+@media(max-width:860px){.split{grid-template-columns:minmax(0,1fr)}}
+.bars{display:grid;gap:10px;margin-top:8px}
+.bar{display:grid;grid-template-columns:minmax(0,9em) minmax(0,1fr) auto;gap:10px;align-items:center;font-size:15px}
+.bar i{display:block;height:22px;border-radius:6px;background:var(--c)}
+#setup .bar{grid-template-columns:minmax(0,45%) minmax(0,1fr) auto}
+.bar span:last-child{font-variant-numeric:tabular-nums;color:var(--moon)}
+.big{font-family:Cinzel,Georgia,serif;font-size:clamp(34px,5vw,48px);color:var(--moon);line-height:1}
+.figs{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,160px),1fr));gap:14px;margin:18px 0}
+.fig{border-top:2px solid var(--line);padding-top:10px}
+.fig .note{display:block;margin-top:4px}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,340px),1fr));gap:16px;margin-top:20px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:18px;display:flex;flex-direction:column;gap:10px}
+.top{display:grid;grid-template-columns:56px minmax(0,1fr);gap:12px;align-items:center}
+.top svg{width:56px;height:56px}
+.role{font-size:14px;color:var(--dim)}
+.tag{justify-self:start;font-size:13px;border-radius:999px;padding:3px 10px;border:1px solid}
+.tag.live{color:var(--jade);border-color:#62d6a266}
+.tag.plan{color:var(--gold);border-color:#e9cf8c66}
+.card ol{margin:0;padding-left:20px;font-size:15px}
+.card li{margin:0 0 5px}
+.ledger{border-top:1px solid var(--line);padding-top:8px;display:grid;gap:4px;font-size:15px}
+.ledger div{display:flex;justify-content:space-between;gap:12px}
+.ledger span:last-child{font-variant-numeric:tabular-nums;color:var(--moon);text-align:right}
+.ledger .net span{color:var(--jade);font-weight:700}
+.ledger .neg span{color:var(--berry);font-weight:700}
+.fun{font-size:15px;color:#d9d1bb;margin:0}
+.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:16px;margin-top:16px}
+.col{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px 18px}
+.col h3{margin-bottom:8px}
+.col ul{margin:0;padding-left:20px;font-size:15px}
+.col li{margin:0 0 6px}
+.col.live h3{color:var(--jade)}.col.plan h3{color:var(--gold)}.col.open h3{color:var(--berry)}
+@media(prefers-reduced-motion:no-preference){nav.scroll a{transition:border-color .15s}}
+</style>
+</head>
+<body>
+
+<header class="band hero">
+  <div class="in">
+    <h1>How the duel world fits together</h1>
+    <p class="lede">Three layers. Maria's live game does the moves. Your market runs the duels and sends the cut back into play. Worlds let anyone build and join. Below: the map, one duel start to finish, where the money goes, and nine players with their numbers.</p>
+    <figure>
+      <div class="wide">
+        <svg viewBox="0 0 1100 625" role="img" aria-label="Map of the system: your market's gate with its add-ons and Treasury on top, Maria's live game in the middle, and the Worlds layer at the bottom.">
+          <defs>
+            <marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#a7b2aa"/></marker>
+            <marker id="g" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#62d6a2"/></marker>
+          </defs>
+          <g font-family="Inter, system-ui, sans-serif">
+            <!-- band A: your market -->
+            <rect x="10" y="10" width="1080" height="260" rx="16" fill="#122520" stroke="#2b3c36"/>
+            <text x="30" y="36" fill="#e9cf8c" font-size="15" font-weight="700">Your market: ours, one per host</text>
+            <line x1="125" y1="58" x2="975" y2="58" stroke="#a7b2aa" stroke-width="1.5"/>
+            <text x="660" y="51" fill="#a7b2aa" font-size="12">add-ons, each registered on the gate once, for good</text>
+            <g stroke="#a7b2aa" stroke-width="1.5"><line x1="125" y1="58" x2="125" y2="74"/><line x1="335" y1="58" x2="335" y2="74"/><line x1="550" y1="58" x2="550" y2="74"/><line x1="765" y1="58" x2="765" y2="74"/><line x1="975" y1="58" x2="975" y2="74"/></g>
+            <g fill="#17231f" stroke="#3d544b">
+              <rect x="35" y="74" width="180" height="64" rx="10"/><rect x="245" y="74" width="180" height="64" rx="10"/>
+              <rect x="675" y="74" width="180" height="64" rx="10"/><rect x="885" y="74" width="180" height="64" rx="10"/>
+              <rect x="35" y="175" width="380" height="64" rx="10"/>
+              <rect x="455" y="175" width="190" height="64" rx="10"/><rect x="675" y="175" width="180" height="64" rx="10"/>
+            </g>
+            <rect x="455" y="74" width="190" height="70" rx="12" fill="#1d3a30" stroke="#62d6a2" stroke-width="2"/>
+            <rect x="885" y="175" width="180" height="64" rx="10" fill="#2a1820" stroke="#e0466e" stroke-width="2"/>
+            <g fill="#f3ead0" font-size="15" font-weight="700" text-anchor="middle">
+              <text x="125" y="101">Power-ups</text><text x="335" y="101">Prize hall</text><text x="550" y="104">Gate</text>
+              <text x="765" y="101">Land deeds</text><text x="975" y="101">Land rent</text>
+              <text x="225" y="202">Players' wallets and pages</text>
+              <text x="550" y="202">Escrow (Maria's)</text><text x="765" y="202">Relay wallet</text><text x="975" y="202">Treasury</text>
+            </g>
+            <g fill="#a7b2aa" font-size="12.5" text-anchor="middle">
+              <text x="125" y="121">sealed boosts, cooldown</text><text x="335" y="121">daily arcade pass</text><text x="550" y="125">stakes, moves, results</text>
+              <text x="765" y="121">win the room's square</text><text x="975" y="121">5 days of rent a win</text>
+              <text x="225" y="222">stake, move, seal, claim, play the arcade</text>
+              <text x="550" y="222">holds both stakes</text><text x="765" y="222">accepts and posts</text><text x="975" y="222">the cut goes back in</text>
+            </g>
+            <path d="M415 200 H428 V112 H452" fill="none" stroke="#a7b2aa" stroke-width="1.5" marker-end="url(#a)"/>
+            <text x="422" y="160" fill="#a7b2aa" font-size="12" text-anchor="end">stake, move</text>
+            <line x1="520" y1="144" x2="520" y2="172" stroke="#a7b2aa" stroke-width="1.5" marker-end="url(#a)"/>
+            <path d="M455 230 H418" fill="none" stroke="#62d6a2" stroke-width="2" marker-end="url(#g)"/>
+            <text x="436" y="256" fill="#62d6a2" font-size="12" text-anchor="middle">90% to the winner</text>
+            <line x1="645" y1="200" x2="672" y2="200" stroke="#e0466e" stroke-width="2" marker-end="url(#a)"/>
+            <text x="660" y="192" fill="#e0466e" font-size="12" text-anchor="middle">10%</text>
+            <line x1="855" y1="200" x2="882" y2="200" stroke="#e0466e" stroke-width="2" marker-end="url(#a)"/>
+            <text x="870" y="166" fill="#e0466e" font-size="12" text-anchor="middle">pays in</text>
+
+            <!-- band B: Maria's live game -->
+            <rect x="10" y="290" width="1080" height="140" rx="16" fill="#16201c" stroke="#2b3c36"/>
+            <text x="30" y="318" fill="#e9cf8c" font-size="15" font-weight="700">Maria's live game, unmodified</text>
+            <g fill="#17231f" stroke="#3d544b">
+              <rect x="35" y="345" width="190" height="64" rx="10"/><rect x="245" y="345" width="210" height="64" rx="10"/>
+              <rect x="475" y="345" width="170" height="64" rx="10"/><rect x="665" y="345" width="200" height="64" rx="10"/><rect x="885" y="345" width="180" height="64" rx="10"/>
+            </g>
+            <g fill="#f3ead0" font-size="15" font-weight="700" text-anchor="middle">
+              <text x="130" y="372">LAU and YUE</text><text x="350" y="372">CHEON and rooms</text><text x="560" y="372">PKMinter</text>
+              <text x="765" y="372">Index, Personal minters</text><text x="975" y="372">PulseX pools</text>
+            </g>
+            <g fill="#a7b2aa" font-size="12.5" text-anchor="middle">
+              <text x="130" y="392">what you hold sets your power</text><text x="350" y="392">a move is Su(room): the Charge</text><text x="560" y="392">makes your market token</text>
+              <text x="765" y="392">World money and ranks</text><text x="975" y="392">prices, locked liquidity</text>
+            </g>
+            <path d="M455 128 H442 V342" fill="none" stroke="#7cc6e6" stroke-width="1.5" marker-end="url(#a)"/>
+            <text x="450" y="284" fill="#7cc6e6" font-size="12">every move: the gate calls Su(room)</text>
+            <line x1="225" y1="377" x2="243" y2="377" stroke="#a7b2aa" stroke-width="1.5" marker-end="url(#a)"/>
+            <line x1="975" y1="239" x2="975" y2="342" stroke="#e0466e" stroke-width="2" marker-end="url(#a)"/>
+            <text x="983" y="300" fill="#e0466e" font-size="12">locked LP</text>
+
+            <!-- band C: Worlds -->
+            <rect x="10" y="450" width="1080" height="165" rx="16" fill="#122520" stroke="#2b3c36"/>
+            <text x="30" y="478" fill="#e9cf8c" font-size="15" font-weight="700">Worlds: ours, anyone can launch one and join</text>
+            <g fill="#17231f" stroke="#3d544b">
+              <rect x="35" y="505" width="190" height="64" rx="10"/><rect x="245" y="505" width="210" height="64" rx="10"/>
+              <rect x="475" y="505" width="170" height="64" rx="10"/><rect x="665" y="505" width="200" height="64" rx="10"/><rect x="885" y="505" width="180" height="64" rx="10"/>
+            </g>
+            <g fill="#f3ead0" font-size="15" font-weight="700" text-anchor="middle">
+              <text x="130" y="532">World launcher</text><text x="350" y="532">Your World</text><text x="560" y="532">World hub</text>
+              <text x="765" y="532">Targets</text><text x="975" y="532">RoomWatch</text>
+            </g>
+            <g fill="#a7b2aa" font-size="12.5" text-anchor="middle">
+              <text x="130" y="552">a whole World in one tx</text><text x="350" y="552">Maria's World with 7 fixes</text><text x="560" y="552">claim in every World</text>
+              <text x="765" y="552">prizes on squares</text><text x="975" y="552">flags any drop in a room</text>
+            </g>
+            <g stroke="#a7b2aa" stroke-width="1.5" marker-end="url(#a)"><line x1="225" y1="537" x2="243" y2="537"/><line x1="455" y1="537" x2="473" y2="537"/><line x1="645" y1="537" x2="663" y2="537"/><line x1="865" y1="537" x2="883" y2="537"/></g>
+            <text x="550" y="598" fill="#a7b2aa" font-size="12" text-anchor="middle">a World connects to a hub for good; targets are posted in a World on the hub; every win records the room</text>
+          </g>
+        </svg>
+      </div>
+      <figcaption>Green is the gate, where every duel runs. Red is the cut: the escrow pays 10% to the relay wallet, the relay pays it into the Treasury, and the Treasury sends it back into rent, prizes and locked PulseX liquidity. Land duels claim squares in a World, and each move is Maria's own CHEON.Su. Nothing here is on mainnet yet; every piece was tested on local copies of PulseChain mainnet.</figcaption>
+    </figure>
+  </div>
+</header>
+
+<nav class="scroll band" aria-label="Sections" style="padding-block:10px">
+  <a href="#duel">One duel</a><a href="#money">The money</a><a href="#players">Players</a><a href="#built">What's built</a><a href="#host">You, the host</a>
+</nav>
+
+<section class="band" id="duel">
+  <div class="in">
+    <h2>One duel, start to finish</h2>
+    <p>500 AFF a side. Nobody holds the pot but Maria's escrow, and nobody can pay a winner who didn't move or had the lower Charge.</p>
+    <div class="steps" id="steps"></div>
+  </div>
+</section>
+
+<section class="band alt" id="money">
+  <div class="in split">
+    <div>
+      <h2>Where the 100 AFF cut goes</h2>
+      <p>The Treasury splits each cut the moment it comes in, by shares fixed when it is made. Anyone can release gas, rent and arcade money, and only to where it is fixed to go. You choose the targets and the pools.</p>
+      <div class="figs">
+        <div class="fig"><div class="big">2,000</div><span class="note">AFF of cut a day at 20 duels</span></div>
+        <div class="fig"><div class="big">0%</div><span class="note">kept by the host</span></div>
+        <div class="fig"><div class="big">16,100</div><span class="note">AFF in and out a week, with pass fees: it balances</span></div>
+      </div>
+      <p class="note">The Treasury's books are public: the cut owed by every settled duel against the cut paid, duel by duel. A gift never covers a missing cut.</p>
+    </div>
+    <div>
+      <div class="bars" id="bars"></div>
+      <p class="note" style="margin-top:14px">Shares for 500 AFF a side at today's gas (850,000 gwei). Gas costs the same at any stake, so a smaller stake needs a bigger gas share: 28.6% at 250 a side, 7.2% at 1,000.</p>
+    </div>
+  </div>
+</section>
+
+<section class="band" id="players">
+  <div class="in">
+    <h2>Nine players, nine ways to play</h2>
+    <p>Each one plays the same market. Numbers come from the economy model at 500 AFF a side, 20 duels a day and gas at 850,000 gwei, or from the tests on mainnet copies where noted.</p>
+    <p class="note">Example players; the names are made up.</p>
+    <div class="cards" id="cards"></div>
+  </div>
+</section>
+
+<section class="band alt" id="built">
+  <div class="in">
+    <h2>What's built, what's planned, what's open</h2>
+    <div class="cols">
+      <div class="col live"><h3>Built, tested on mainnet copies</h3><ul>
+        <li>Gate with Maria's escrow, Z-Machine and your PKMinter market token</li>
+        <li>Land deeds and land rent</li>
+        <li>Power-ups with seals and cooldown</li>
+        <li>Prize hall with Calm the Machine runs on chain seeds</li>
+        <li>World launcher, World hub, land across Worlds</li>
+        <li>Targets, RoomWatch, RoomToken</li>
+        <li>Treasury: 34 checks, 36 refusals</li>
+        <li>Pages: setup, relay desk, play, land, hall, arcade, World launch, Worlds, targets</li>
+      </ul></div>
+      <div class="col plan"><h3>Designed, using Maria's live minters</h3><ul>
+        <li>World money: an IndexMinter sibling of AFF, minted 1:1, cashed out 1:1</li>
+        <li>Ranks: PersonalMinter tokens on Fornax, each costing more than the last</li>
+        <li>Both checked on a mainnet copy; not on the pages yet</li>
+      </ul></div>
+      <div class="col open"><h3>Not built yet, or still open</h3><ul>
+        <li>Gate v4: loadouts locked at accept, rank gates for high tables, home turf</li>
+        <li>World rating and cross-World matching</li>
+        <li>A Treasury page</li>
+        <li>Land rent across Worlds</li>
+        <li>The second player can see the first move's Charge</li>
+        <li>An outside audit, the legal check, and mainnet</li>
+      </ul></div>
+    </div>
+  </div>
+</section>
+
+<section class="band" id="host">
+  <div class="in split">
+    <div>
+      <h2>You, the host</h2>
+      <p>You build the market once from your own wallet, keep the relay desk open while people play, and take none of the cut. You gain through the power tokens you hold: players need them, ranks lock them, and the Treasury's locked liquidity deepens their pools. Tell players that plainly, next to the 10%.</p>
+    </div>
+    <div class="bars" id="setup"></div>
+  </div>
+</section>
+
+<script>
+{
+  const esc = s => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+  const steps = [
+    ["Stake", "Ava and Bo", "Ava stakes 500 AFF naming Bo; Bo matches. Both stakes go into Maria's escrow."],
+    ["Promise", "You", "You record the payout on your market token: 900 AFF to whoever wins. The gate refuses any other amount."],
+    ["Accept", "Relay", "The relay opens the duel. The move window starts."],
+    ["Seal", "Either player", "Optional: seal a power-up before moving. Nobody sees which token or how much."],
+    ["Move", "Ava and Bo", "Each move runs Maria's CHEON.Su in the room and records the Charge on chain."],
+    ["Post", "Relay", "The relay names the winner. The gate checks the recorded moves and the opened seals."],
+    ["Pay", "Escrow", "900 AFF to the winner. The 100 AFF fee goes to the relay wallet."],
+    ["Recycle", "Relay", "The relay pays the day's cuts into the Treasury in one call. No result in time: each player takes their own stake back, no fee."]
+  ];
+  document.getElementById("steps").innerHTML = steps.map(([b, who, p]) => `<div class="step"><b>${esc(b)}</b><span class="who">${esc(who)}</span><p>${esc(p)}</p></div>`).join("");
+
+  const bars = [
+    ["Land rent", 34.2, "to land holders", "#e0466e"],
+    ["Arcade prizes", 17.1, "to the prize hall", "#7cc6e6"],
+    ["Target prizes", 17.1, "to target winners", "#e9cf8c"],
+    ["Locked liquidity", 17.1, "into PulseX, for good", "#62d6a2"],
+    ["Gas", 14.5, "to the relay wallet", "#a7b2aa"],
+    ["Host", 0, "nothing", "#3d544b"]
+  ];
+  document.getElementById("bars").innerHTML = bars.map(([n, v, w, c]) => `<div class="bar" style="--c:${c}"><span>${esc(n)}<br><span class="note">${esc(w)}</span></span><i style="width:${Math.max(v / 34.2 * 100, 1.5)}%"></i><span>${v.toFixed(1)} AFF</span></div>`).join("");
+
+  const avatar = (letter, c) => `<svg viewBox="0 0 56 56" aria-hidden="true"><circle cx="28" cy="28" r="26" fill="${c}"/><circle cx="28" cy="28" r="26" fill="none" stroke="#f3ead0" stroke-opacity=".35" stroke-width="2"/><path d="M8 34a22 22 0 0 0 40 0" fill="#000" fill-opacity=".18"/><text x="28" y="36" text-anchor="middle" font-family="Cinzel, Georgia, serif" font-size="24" font-weight="700" fill="#0c1311">${letter}</text></svg>`;
+  const P = [
+    { n: "Ava", r: "the duelist", c: "#e0466e", t: "live", steps: ["Joins once: LAU, name, YUE and the market.", "Stakes 500 AFF a duel and moves in the room.", "Wins 900 AFF a win; gets her share of rent and target prizes back over time."],
+      l: [["Joining, once", "351 AFF of gas"], ["Gas a duel (stake, then move)", "26.7 to 31.2 AFF"], ["Win rate to break even, counting what comes back", "55.9%"], ["Average a duel at 60% wins", "+36.7 AFF", "net"], ["Average a duel at 50% wins", "−53.3 AFF", "neg"]],
+      f: "Skill pays: below about 56% wins the 10% and gas win; above it, she gains." },
+    { n: "Bo", r: "the small wallet with a surprise", c: "#7cc6e6", t: "live", steps: ["Holds 1 Fornax and 11 Tethys; Wes, a whale, holds 31 Fornax.", "Both seal a power-up before moving: Bo 5 Tethys, Wes 10 Fornax.", "They open them after the moves. Nothing is spent; the boosts multiply each Charge."],
+      l: [["Tethys / Fornax boost a token", "+1% / +0.5%"], ["Bo's boost and Wes's boost", "+5% and +5%"], ["The most anyone gets in a duel", "+10%"], ["Wes's free Fornax for the next 300 blocks", "21 of 31"]],
+      f: "From the power-up test. A whale can't buy past the cap, and what he used sits out a cooldown." },
+    { n: "Cy", r: "the landlord", c: "#e9cf8c", t: "live", steps: ["Puts the room's square on his duel before his opponent matches.", "Wins the duel and claims the deed, which also claims the square in the World.", "Collects rent each day for 5 days, from the Treasury's rent money."],
+      l: [["Rent a day", "85.7 AFF"], ["Claim gas, once", "60.8 AFF"], ["Collect gas a day", "10.5 AFF"], ["The win is worth, over 5 days", "+315 AFF", "net"]],
+      f: "Rent stops 5 days after his last land win, so he has to keep putting the square up and defending it." },
+    { n: "Dee", r: "the arcade player", c: "#62d6a2", t: "live", steps: ["Buys the day's pass, about 10 AFF worth of Fomalhaute, Eris, Fornax or Tethys.", "Plays 3 runs of Calm the Machine on chain seeds she can't practise, then she's locked out.", "Claims her share of the day's prize by points."],
+      l: [["Day's prize pool, 30 players", "643 AFF"], ["Average prize", "21.4 AFF"], ["Average day after pass and gas", "−4.5 AFF", "neg"], ["A player with 3x the average points", "+38.3 AFF", "net"]],
+      f: "The most-used pass token costs 25% more the next day and the others 20% less, so demand spreads across tokens." },
+    { n: "Eli", r: "the target hunter", c: "#f3ead0", t: "live", steps: ["Goes after a builder's targets. Each try is checked first, for free.", "A distance target: reach the square 2 away from the builder's room.", "A Charge target needs a high enough Charge, which more Fomalhaute on the LAU gives. A Yuan target lets in only holders of enough room tokens."],
+      l: [["Gas for a hit", "about 74 AFF"], ["Treasury target money a day", "343 AFF"], ["Prize if 2 targets a day", "171 AFF each"], ["A miss", "a free check, no gas"]],
+      f: "From the targets test: Ann won the far square and the Yuan target, but with 0.5 Fomalhaute never reached the Charge target. Cat, with 20, won it on the first try." },
+    { n: "Fay", r: "the World builder", c: "#c995e8", t: "live", steps: ["Launches her own World in one transaction and connects it to the hub, for good.", "Opens her own room on Maria's map and lists Eris as its price.", "Posts targets with prizes in her World; RoomWatch shows players what her room holds."],
+      l: [["Launch a World", "about 14,300 PLS"], ["Her room's price", "0.01 Eris a room token"], ["What players see if she pulls tokens out", "a drop, flagged for good"]],
+      f: "Every player who claims everywhere also claims in her World, so a good World draws traffic." },
+    { n: "Gil", r: "the trader", c: "#9fd6c0", t: "plan", steps: ["A World's money is minted 1:1 from AFF with Maria's IndexMinter, and cashed out 1:1.", "Someone sells 1,000 into a 20,000 / 20,000 pool: the price drops to 0.907.", "Gil buys it cheap and cashes out at 1 AFF, which pulls the price back to par."],
+      l: [["Gil's profit", "+47.3 AFF", "net"], ["Fees to the pool's liquidity", "5.7 AFF"], ["Backing per unit", "1 AFF, always"]],
+      f: "Bots are welcome here: arbitrage keeps World money at par." },
+    { n: "Hal", r: "the climber", c: "#d8a05a", t: "plan", steps: ["Mints ranks on Fornax with Maria's PersonalMinter.", "Each rank costs 0.001 Fornax more than the last.", "Only 1 unit a rank can ever be cashed out; the rest stays locked."],
+      l: [["Rank 1 / rank 100", "0.003 / 0.102 Fornax"], ["100 ranks take in", "5.25 Fornax"], ["Locked for good", "98%"]],
+      f: "Ranks will open the high tables in gate v4, which isn't built yet." },
+    { n: "You", r: "the host", c: "#e0466e", t: "live", steps: ["Build the market once from your own wallet, with the add-ons you want.", "Keep the relay desk open: accept, post, pay the cut into the Treasury.", "Set rent and prizes in AFF so the Treasury can fund them."],
+      l: [["Your share of the cut", "0%"], ["Market setup", "8.3M gas, about 5,200 PLS"], ["Treasury", "3.9M gas"]],
+      f: "You gain through your power tokens, not the cut. Say so to players." }
+  ];
+  document.getElementById("cards").innerHTML = P.map(p => `<article class="card">
+    <div class="top">${avatar(esc(p.n[0]), p.c)}<div><h3>${esc(p.n)}</h3><span class="role">${esc(p.r)}</span></div></div>
+    <span class="tag ${p.t}">${p.t === "live" ? "built and tested" : "designed, not on the pages yet"}</span>
+    <ol>${p.steps.map(s => `<li>${esc(s)}</li>`).join("")}</ol>
+    <div class="ledger">${p.l.map(([a, b, k]) => `<div class="${k || ""}"><span>${esc(a)}</span><span>${esc(b)}</span></div>`).join("")}</div>
+    <p class="fun">${esc(p.f)}</p>
+  </article>`).join("");
+
+  const setup = [
+    ["Market (setup page)", 8311298, "the gate, escrow, market token"],
+    ["Land (land setup page)", 18744362, "World, WAR, GWAT and deeds"],
+    ["World launch, instead of one-World land", 17651726, "the template World in one go"],
+    ["Treasury", 3926276, "the cut goes back in"],
+    ["Targets and RoomWatch, once per hub", 2585153, "goals with prizes"]
+  ];
+  const max = Math.max(...setup.map(s => s[1]));
+  document.getElementById("setup").innerHTML = `<p class="note" style="margin:0">Gas to build, once each (measured on mainnet copies)</p>` + setup.map(([n, g, w]) => `<div class="bar" style="--c:#62d6a2"><span>${esc(n)}<br><span class="note">${esc(w)}</span></span><i style="width:${g / max * 100}%"></i><span>${(g / 1e6).toFixed(1)}M</span></div>`).join("");
+}
+</script>
+</body>
+</html>
