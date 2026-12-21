@@ -130,7 +130,7 @@ In order. Nothing goes to mainnet until you decide to send it from your own wall
       `PowerBundle` and `LoanDesk` if you use them), or keep stakes small until you do.
 - [ ] Write the plain-words notice for players: you keep 10% of each pot (and the pass fees), the market token and
       the five tokens are game items, not investments, prizes are game tokens. Never send tokens to the Z-Machine
-      or approve it.
+      or approve it, and never approve Maria's Diyat tax or 6502 contracts (`dig/README.md` section 6).
 
 **Wallets**
 

@@ -91,3 +91,23 @@ The money for a sale still has to be held by something both sides trust. That wo
 - a "hyperinflation prize": mint a child token below its market price and sell it into the pool.
 
 It is one more use of PersonalMinter and IndexMinter, which we already have. The "prize" only pays when outside buyers pay more than the mint cost, so it stays out of the game, under the rule we set.
+
+## 6. The Yul folder (`solidity/bin/`, 123 files read)
+
+27 files have money or game rules, and 96 do not (sound, emulators, maths). These are the ones that matter. The first two were checked by hand; the rest come from a full read of the folder.
+
+| Piece | What it does | Problem |
+|---|---|---|
+| `diyat.yul:22-53`, the **Diyat tax** | `exciseTax(user, amount)` pulls OTRT (`0x26D5…fB0b`) from `user` to her wallet `0xD32c…2E69` | **Nobody's permission is checked**: anyone can charge anyone who has approved it. It also answers "paid" when the payment fails |
+| `cpu6502.yul` (2,843 lines), the 6502 "computer" | Charges OTRT tax on speech, rooms, shop buys, file loads and saves, and "gains" (COMTAX reads your token balance) | `pokeUser` (`:2732`) lets anyone write any player's state, including their tax owed and the treasury. A player-set address is delegatecalled (`:249-256`), which hands over the whole contract |
+| `gameCoprocessor.yul`, `folklore.yul` | Lode Runner, Smurfs, Gauntlet and others, 1 OTRT a play or a kill | High scores are self-declared. `folklore.yul` does not compile (`} else {` at 721, 740, 948) |
+| `ledger.yul` (ZAL), `btc_erc20_gas_token.yul`, `btc_rails_gas_engine.yul`, `btc_script_full_emulation.yul`, `starCastle.yul` | Tokens and ledgers; Star Castle posts its harvest to the ledger | **Anyone can mint** (`postTransaction`, `deposit_utxo`, `add_gas_balance`). `unify_addresses` lets anyone redirect anyone's balance |
+| `ArenaProcessor.yul`, `WMQ_Scheduler.yul`, `crows_rank.yul` | A YUE/QING card arena (widest bar wins), a card registry, a ranking by Hypobar + Epibar | Anyone can approve themselves for any card or take one over; the ranking reads a contract the caller picks, so scores can be faked |
+| `dragonsLair`, `lunar_lander`, `yars_revenge`, `pmgSystem`, `tkis` | Single shared arcade games, a weapon-damage counter, a recipe ledger | No money, no access checks; Dragon's Lair hands you the right move (`:87`) |
+| `GasContract.yul` | A gas token | Minting is owner-only: the one sound money piece in the folder |
+
+What this means for us:
+
+- None of it can hold stakes as written.
+- **Players must never approve Diyat or the 6502 contracts**, the same rule as for the Z-Machine. That line goes on the player notice.
+- The arcade games are fine as free play with no money attached. Their rules (`graphicsSystem.yul` has fighter, cannon-duel and soccer physics) could drive a duel's moves through our gate, which keeps the money.
