@@ -238,6 +238,13 @@
     <p style="margin-top:12px"><button id="b-wd" class="ghost" disabled>Take the same amount out of my LAU</button></p>
     <div id="st-move" class="st"></div>
   </section>
+
+  <section class="panel" id="itemsCard" hidden>
+    <h2>Items</h2>
+    <p class="dim">Maria's Z-Machine turns a token you hold into an item you carry. Ask it for property 31 of an item and it answers with your balance of the token linked to that item. Nothing is deposited and nothing is spent: send the token away and the item goes with it.</p>
+    <div id="items"></div>
+    <div id="st-items" class="st"></div>
+  </section>
 </main>
 
 <script src="ethers.umd.min.js"></script>
@@ -411,6 +418,33 @@ async function nameOf(a) { const k = String(a).toLowerCase(); if (NAMES[k]) retu
   if (lau !== ZERO) n = await new ethers.Contract(lau, ["function Username() view returns (string)"], rp).Username(); } catch (e) {} } NAMES[k] = n; return n; }
 const holderText = (h) => h === ZERO ? "nobody" : eq(h, wallet) ? "you" : h;
 
+// ---- items: Maria's Z-Machine, Property 31 ------------------------------------------------------------------------
+// getObjectProperty(item, 31, address) in solidity/bin/zmachine.yul returns that address's balance of the token linked
+// to the item. Her link is open: anyone can re-link an item to any contract. So this page knows which token each item
+// should read, checks the link before it trusts the Z-Machine, and reads the token itself when the link is missing or wrong.
+const ITEMS = [
+  { id: 60, item: "Magic Sword",  token: "0xF6C50fFE7efbDeE63A92E52A4D5E9afF7fb4A4D7", name: "Fornax",     why: "in a room it is the pump, Hypobar for every move there; on your LAU it adds to your Epibar" },
+  { id: 52, item: "Energy Pack",  token: "0xE843765114992e18061498aeD708537cE9d924FA", name: "Eris",       why: "in a room it sets the base of every Charge there" },
+  { id: 62, item: "Fire Key",     token: "0x7aE73C498A308247BE73688c09c96B3fd06dDB84", name: "Fomalhaute", why: "on your LAU it is the ceiling of your Charge" },
+  { id: 61, item: "Golden Crown", token: "0xB6be11F0A788014C1F68C92F8D6CcC1AbF78F2aB", name: "Tethys",     why: "in a room and on your LAU it feeds VITUS on World" },
+  { id: 51, item: "Keycard",      token: "0xb0Ba7D36B7F0505879179ecE7401F24eB653c6E1", name: "Phobos",     why: "the Zürich room's own token" } ];
+const ZM_ABI = ["function getObjectProperty(uint256,uint256,address) view returns (uint256)", "function bindTokenAddress(uint256,address) returns (bool)"];
+const ITEM_SLOT = (id) => 2000000n + BigInt(id);   // where her Z-Machine keeps an item's link
+let ZM = null;
+async function openItems() {   // the market's own Z-Machine, as its gate names it
+  const a = await new ethers.Contract(G.gate, ["function ZMachine() view returns (address)"], rp).ZMachine();
+  if (a === ZERO || (await rp.getCode(a)) === "0x") return null; return { addr: ethers.getAddress(a), r: new ethers.Contract(a, ZM_ABI, rp) };
+}
+async function readItems() {
+  const out = [];
+  for (const it of ITEMS) {
+    const linked = ethers.getAddress("0x" + (await rp.getStorage(ZM.addr, ITEM_SLOT(it.id))).slice(26)), ok = eq(linked, it.token), info = await tokenInfo(it.token);
+    const read = (w) => ok ? ZM.r.getObjectProperty(it.id, 31, w) : new ethers.Contract(it.token, ERC_ABI, rp).balanceOf(w);
+    out.push({ ...it, info, linked, ok, wallet: await read(wallet), lau: P && P.lau ? await read(P.lau) : 0n });
+  }
+  return out;
+}
+
 // ---- reading the chain -------------------------------------------------------------------------------------------
 async function readPlayer() {
   const p = { lau: await new ethers.Contract(LIVE.CHO, ["function GetUserTokenAddress(address) view returns (address)"], rp).GetUserTokenAddress(wallet) };
@@ -456,6 +490,7 @@ async function load() {
     const head = await rp.getBlockNumber(); const H = Math.max(0, head - conf());
     await scanDuels(store, head); store.skip = store.skip || {};
     P = await readPlayer(); if (L) P.land = await readLand(P); const views = [];
+    if (ZM) { try { P.items = await readItems(); P.itemsErr = ""; } catch (e) { P.items = null; P.itemsErr = short(e); } }
     if (PW) { P.oppPower = {}; try { PW = await openPower(PW.addr); P.power = await powerOfWallet(wallet); powerErr = ""; } catch (e) { P.power = null; powerErr = short(e); } }
     for (const id of store.ids) { let v; try { v = await view(id, head, H); } catch (e) { v = { id, n: label(id), error: short(e) }; } if (v) views.push(v); }
     if (LR) { try { P.rent = await readRent(views, head); P.rentErr = ""; } catch (e) { P.rent = null; P.rentErr = short(e); } }
@@ -478,6 +513,11 @@ async function approveFor(token, amount, say) {   // lets the gate take the stak
   const erc = new ethers.Contract(token, ERC_ABI, signer); if ((await erc.allowance(wallet, G.gate)) >= amount) return;
   say("Step 1 of 2: allow the gate to take your stake. Waiting for your wallet..."); await (await erc.approve(G.gate, amount)).wait(); say("Step 2 of 2: waiting for your wallet...");
 }
+const doLink = (it) => act("st-items", "Link the " + it.item, async () => {   // her bindTokenAddress: open to anyone
+  const z = new ethers.Contract(ZM.addr, ZM_ABI, signer); const rc = await (await z.bindTokenAddress(it.id, it.token, { gasLimit: 100000n })).wait();
+  const now = ethers.getAddress("0x" + (await rp.getStorage(ZM.addr, ITEM_SLOT(it.id))).slice(26)); if (!eq(now, it.token)) throw new Error("The link did not stick. Tx " + rc.hash);
+  return "The " + it.item + " now reads " + it.name + " on the Z-Machine. Tx " + rc.hash;
+});
 const doLau = () => act("st-ready", "Create LAU", async () => {
   const name = $("lauName").value.trim(), sym = $("lauSym").value.trim(); if (!name || !sym) throw new Error("Enter a name and a symbol for your LAU.");
   const f = new ethers.Contract(LIVE.LAUFACTORY, ["function New(string name, string symbol) returns (address)"], signer); let predicted = null;
@@ -635,6 +675,19 @@ function render(views, head, H) {
     if (P.sale && P.sale.rate > 0n) S.appendChild(el("div", "line dim", "The room sells its own token for " + amt(P.sale.rate, P.sale.info.decimals) + " " + P.sale.info.symbol + " each (" + amt(P.sale.stock, P.room.decimals) + " left), through Purchase on the room contract."));
     const sel = $("mtok"), keep = sel.value; sel.textContent = ""; for (const [k, i] of [["room", P.room], ["fomal", P.fomal]]) { const o = el("option", "", i.symbol + (k === "room" ? " (room token)" : " (Fomalhaute)")); o.value = k; sel.appendChild(o); } if (keep) sel.value = keep;
     $("b-dep").disabled = !can; $("b-wd").disabled = !can; paint("st-move"); }
+  // 3b. items
+  $("itemsCard").hidden = !ZM; if (ZM) { const X = $("items"); X.textContent = "";
+    if (P.itemsErr) X.appendChild(el("div", "line bad", "Could not read the items: " + P.itemsErr));
+    for (const it of (P.items || [])) {
+      const r = el("div", "item"); r.id = "item-" + it.id; r.dataset.done = String(it.wallet > 0n); const h = el("div", "line"); h.appendChild(el("strong", "", it.item)); h.appendChild(el("span", "tag", it.wallet > 0n ? "carried" : "not carried")); r.appendChild(h);
+      r.appendChild(el("div", "line", it.name + ": " + amt(it.wallet, it.info.decimals) + " in your wallet" + (P.lau ? ", " + amt(it.lau, it.info.decimals) + " in your LAU" : "") + ". " + it.why[0].toUpperCase() + it.why.slice(1) + "."));
+      if (it.ok) r.appendChild(el("div", "small", "Linked: the Z-Machine reads " + it.name + " for item " + it.id + ", and these numbers come from it."));
+      else { r.appendChild(el("div", it.linked === ZERO ? "small" : "line bad", it.linked === ZERO ? "Not linked on the Z-Machine yet. These numbers come from " + it.name + " itself." : "Someone linked item " + it.id + " to " + it.linked + " instead of " + it.name + ", so the Z-Machine reads the wrong token. These numbers come from " + it.name + " itself."));
+        const a = el("div", "acts"); a.appendChild(button("b-link-" + it.id, it.linked === ZERO ? "Link it (one small transaction, anyone may)" : "Put the link back", true, () => doLink(it))); r.appendChild(a); }
+      X.appendChild(r);
+    }
+    X.appendChild(el("div", "line dim", "Never send tokens to the Z-Machine and never approve it: her Z-Machine lets anyone send out whatever it holds, and pull from any wallet that approved it. Your wallet is what counts as carried, as in her inventory. Your LAU is what her move formula reads. Z-Machine " + ZM.addr + "."));
+    paint("st-items"); }
   // 4. start
   $("startCard").hidden = !P.ready; $("start").disabled = !P.ready || !can; $("withLandRow").hidden = !L; if (L) $("withLandText").textContent = L.hubMode ? "Also put the room's square in " + L.wname + " on this duel" : "Also put the room's square on this duel"; paint("st-start");
   // 4b. power-ups
@@ -785,7 +838,7 @@ function hubLand(v, D, acts, button) {   // button: the render's own button make
 $("connect").onclick = async () => {
   const pre = $("pre"); pre.className = "st dim"; pre.textContent = "Connecting..."; G = null; signer = null; $("refresh").disabled = true;
   for (const o of [tokCache, moveCache, pwAtCache, finalView, note]) for (const k of Object.keys(o)) delete o[k];
-  for (const c of ["readyCard", "strengthCard", "startCard", "landCard", "boostCard", "hud"]) $(c).hidden = true; L = null; landErr = ""; LR = null; rentErr = ""; PW = null; powerErr = ""; P = null;
+  for (const c of ["readyCard", "strengthCard", "itemsCard", "startCard", "landCard", "boostCard", "hud"]) $(c).hidden = true; ZM = null; L = null; landErr = ""; LR = null; rentErr = ""; PW = null; powerErr = ""; P = null;
   try {
     const m = await openMarket($("gate").value.trim(), $("rpc").value.trim());
     $("who").textContent = wallet + " on chain " + chainId; G = m.g; signer = m.s; gateR = m.gateR; tokenR = m.tokenR; gateW = new ethers.Contract(G.gate, GATE_ABI, signer);
@@ -793,6 +846,7 @@ $("connect").onclick = async () => {
     // the market's add-ons are the ones the market creator registered on the gate, and no others
     L = null; landErr = ""; if (G.addons.land) { try { L = await openLand(G.addons.land); } catch (e) { landErr = short(e); } }
     LR = null; rentErr = ""; if (G.addons.rent) { try { LR = await openRent(G.addons.rent); } catch (e) { rentErr = short(e); } }
+    ZM = null; try { ZM = await openItems(); } catch (e) { ZM = null; }
     PW = null; powerErr = ""; if (G.addons.power) { try { PW = await openPower(G.addons.power); } catch (e) { powerErr = short(e); } } $("powerRule").hidden = !PW;
     const sel = $("stoken"); sel.textContent = ""; for (const t of G.stakeTokens) { const i = await tokenInfo(t); const o = el("option", "", i.symbol + " (" + t + ")"); o.value = t; sel.appendChild(o); }
     $("marketFacts").textContent = "Room " + G.room + ". Moves within " + G.window + " blocks of a duel being accepted. Stakes in " + [...sel.options].map(o => o.textContent).join(", ") + ". Land: " + (G.addons.land || "none") + (L && L.hubMode ? " (across " + L.realms.length + " Worlds on hub " + L.hubAddr + ")" : "") + ". Rent: " + (G.addons.rent || "none") + ". Power-ups: " + (G.addons.power || "none") + ".";

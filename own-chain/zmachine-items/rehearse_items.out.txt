@@ -1,0 +1,127 @@
+fork on 8557 at block 28361632, pid 2187
+local copy of PulseChain mainnet, block 28361632
+
+== 0. her code, compiled from the repo ==
+[PASS] the Z-Machine compiled here is the one setup.html deploys  3220 B
+[PASS] the Z-Machine fits mainnet's code size limit  3203 of 24576 B
+[PASS] her command parser does not fit it  25535 of 24576 B, 959 B over
+
+== 1. the host deploys her Z-Machine, as setup.html does ==
+[ok]   host: deploy the Z-Machine (unmodified)  gas 767851
+[PASS] the code on chain is her runtime, byte for byte
+[PASS] her constructor stores the deployer in slot 0  (nothing in her code ever reads it again)
+[refused, as it should be] host: deploy her command parser on a chain with mainnet's code size limit -> transaction reverted
+[ok]   host: point the Z-Machine at the parser (local copy only)  gas 43475
+
+== 2. the host links the five power tokens to her items ==
+[ok]   host: bindTokenAddress(60 Magic Sword, Fornax)  gas 43985
+[PASS] item 60 Magic Sword now reads Fornax  (in a room it is the pump (Hypobar per move); on your LAU it adds to your Epibar)
+[ok]   host: bindTokenAddress(52 Energy Pack, Eris)  gas 43985
+[PASS] item 52 Energy Pack now reads Eris  (in a room it sets the Charge base (Qi))
+[ok]   host: bindTokenAddress(62 Fire Key, Fomalhaute)  gas 43985
+[PASS] item 62 Fire Key now reads Fomalhaute  (on your LAU it is the Charge ceiling)
+[ok]   host: bindTokenAddress(61 Golden Crown, Tethys)  gas 43985
+[PASS] item 61 Golden Crown now reads Tethys  (it feeds VITUS on World)
+[ok]   host: bindTokenAddress(51 Keycard, Phobos)  gas 43985
+[PASS] item 51 Keycard now reads Phobos  (the Zürich room's own token)
+[PASS] item 50, the Gold Token, stays unbound
+
+== 3. players' wallets through Property 31 ==
+[ok]   Ann's wallet: 2 Fornax, 1 Eris, 5 Fomalhaute, 1 Tethys, 0.02 Phobos (bought on this copy). Ben's: none.
+[PASS] getObjectProperty(60, 31, Ann) = her Fornax  2 Fornax
+[PASS] getObjectProperty(60, 31, Ben) = 0
+[PASS] getObjectProperty(52, 31, Ann) = her Eris  1 Eris
+[PASS] getObjectProperty(52, 31, Ben) = 0
+[PASS] getObjectProperty(62, 31, Ann) = her Fomalhaute  5 Fomalhaute
+[PASS] getObjectProperty(62, 31, Ben) = 0
+[PASS] getObjectProperty(61, 31, Ann) = her Tethys  1 Tethys
+[PASS] getObjectProperty(61, 31, Ben) = 0
+[PASS] getObjectProperty(51, 31, Ann) = her Phobos  0.02 Phobos
+[PASS] getObjectProperty(51, 31, Ben) = 0
+[PASS] any other property id reads her ROM, not the token  property 20 -> 0
+
+== 4. Ann's LAU: the Fornax her pump formula counts ==
+[ok]   Ann: her LAU  gas 10924534
+[PASS] getObjectProperty(60, 31, Ann's LAU) = the Fornax on her LAU  3 Fornax
+[PASS] her wallet read is separate  2 Fornax in the wallet, 3 on the LAU
+
+== 5. her inventory command reads the tokens ==
+  Ann> inventory
+    You are carrying:
+    - Keycard
+    - Energy Pack
+    - Magic Sword
+    - Golden Crown
+    - Fire Key
+  Ben> inventory
+    Your inventory is empty.
+[PASS] Ann carries the Magic Sword  (she holds Fornax)
+[PASS] Ann carries the Energy Pack  (she holds Eris)
+[PASS] Ann carries the Fire Key  (she holds Fomalhaute)
+[PASS] Ann carries the Golden Crown  (she holds Tethys)
+[PASS] Ann carries the Keycard  (she holds Phobos)
+[PASS] Ann does not carry the unbound Gold Token
+[PASS] Ben carries nothing
+[ok]   Ann: sends her 2 wallet Fornax to Ben  gas 46702
+  Ann> inventory
+    You are carrying:
+    - Keycard
+    - Energy Pack
+    - Golden Crown
+    - Fire Key
+  Ben> inventory
+    You are carrying:
+    - Magic Sword
+[PASS] the Magic Sword moved with the Fornax  trade the token and the item goes with it
+[note] Her inventory reads balances, but her take and use commands track one shared spot per item: once anyone
+       takes an item, everyone's inventory lists it, and swiping the Keycard needs that shared spot, not Phobos.
+
+== 6. the doors her Z-Machine leaves open (no owner check anywhere) ==
+[ok]   stranger: bindTokenAddress(60 Magic Sword, fake)  gas 26885
+[OPEN DOOR, as her code allows] Cat holds no Fornax, yet Property 31 now says she has a million  1,000,000
+[OPEN DOOR, as her code allows] and her inventory lists the Magic Sword
+[PASS] a page that reads the link slot sees the change  slot 2000060 is not Fornax
+[ok]   Ann: puts the link back (anyone can)  gas 26885
+[PASS] restored: Cat reads 0 again
+[ok]   stranger: bindParserAddress(their own address)  gas 26579
+[OPEN DOOR, as her code allows] the stranger now picks the code that runs inside the Z-Machine
+[ok]   host: puts the parser back  gas 26375
+[ok]   Ann: sends 1 Eris to the Z-Machine by mistake  gas 46714
+[ok]   stranger: executeTokenReward(Eris, stranger, 1)  gas 50053
+[OPEN DOOR, as her code allows] the stranger walked off with it  so the Z-Machine must never hold a token
+[ok]   Ben: approves the Z-Machine for his Fornax (say, for a hint)  gas 46699
+[ok]   stranger: executeTokenPayment(Fornax, Ben, 2)  gas 52562
+[ok]   stranger: executeTokenReward(Fornax, stranger, 2)  gas 50053
+[OPEN DOOR, as her code allows] Ben's 2 Fornax went to the stranger  so no player may ever approve the Z-Machine
+[ok]   1 Eris lands on the Z-Machine (bought on this copy)
+[ok]   Cat: executeTokenReward(Eris, Cat, 1) at the wallet's estimate (27403 gas)  gas 27403
+[PASS] at the estimate, the transaction succeeds and nothing moves  a player's "reward" can silently pay nothing
+[ok]   stranger: parseCommand(Ann, "north")  gas 232218
+[OPEN DOOR, as her code allows] Ann was moved from the start room to room 1 without signing anything
+
+== gas ==
+     767851  host: deploy the Z-Machine (unmodified)
+      43475  host: point the Z-Machine at the parser (local copy only)
+      43985  host: bindTokenAddress(60 Magic Sword, Fornax)
+      43985  host: bindTokenAddress(52 Energy Pack, Eris)
+      43985  host: bindTokenAddress(62 Fire Key, Fomalhaute)
+      43985  host: bindTokenAddress(61 Golden Crown, Tethys)
+      43985  host: bindTokenAddress(51 Keycard, Phobos)
+   10924534  Ann: her LAU
+      46702  Ann: sends her 2 wallet Fornax to Ben
+     129299  stranger: deploys a fake token
+      26885  stranger: bindTokenAddress(60 Magic Sword, fake)
+      26885  Ann: puts the link back (anyone can)
+      26579  stranger: bindParserAddress(their own address)
+      26375  host: puts the parser back
+      46714  Ann: sends 1 Eris to the Z-Machine by mistake
+      50053  stranger: executeTokenReward(Eris, stranger, 1)
+      46699  Ben: approves the Z-Machine for his Fornax (say, for a hint)
+      52562  stranger: executeTokenPayment(Fornax, Ben, 2)
+      50053  stranger: executeTokenReward(Fornax, stranger, 2)
+      27403  Cat: executeTokenReward(Eris, Cat, 1) at the wallet's estimate (27403 gas)
+     232218  stranger: parseCommand(Ann, "north")
+
+35 checks, 6 open doors shown, 1/1 refusals. Failures: 0.
+exit 0
+== fork stopped

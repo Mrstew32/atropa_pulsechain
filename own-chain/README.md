@@ -225,6 +225,15 @@ untouched). Pages: `mainnet-setup/hall-setup.html` (host), `calm.html` (players)
 `relay.html` (relay). Rehearsed on a local mainnet copy with real runs and a farmer (32 checks passed, 36 of 36 wrong moves
 refused, on gate v3), and the three pages driven in a browser (58 checks passed): `prize-hall/README.md`.
 
+## Items: Maria's property 31 (`zmachine-items/`)
+
+Maria's Z-Machine answers property 31 of an item with the player's balance of the token linked to it, so a token
+held is an item carried. The Items panel of `mainnet-setup/play.html` links her Magic Sword, Energy Pack, Fire Key,
+Golden Crown and Keycard to Fornax, Eris, Fomalhaute, Tethys and Phobos, and shows each player's wallet and LAU. It
+checks every link first, because her Z-Machine lets anyone re-link an item. Rehearsed on a local mainnet copy (35
+checks, 6 open doors of her Z-Machine shown) and driven in a browser (19 passed): `zmachine-items/README.md`. It also
+records the search for "Rule 31": no numbered rule 31 exists; property 31 is the only 31 that is a game rule.
+
 ## TSFI2 engine build (Linux, native)
 
 From `tsfi2-deepseek/`, with `-Werror` relaxed on the command line (no repo file edited):

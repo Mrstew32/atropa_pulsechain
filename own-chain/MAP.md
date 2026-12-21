@@ -9,7 +9,7 @@ below. Nothing here has been sent to mainnet or testnet; every test ran on local
 |---|---|---|---|
 | CHEON, SEI, CHAN, XIA, the rooms (QINGs), the LAU factory, PKMinter | Maria's | yes, live | a move is `CHEON.Su(room)`; it returns the Charge. Players' LAUs and usernames. The market token is registered through PKMinter |
 | Market token | made by you through Maria's PKMinter | made at setup | the register: you are level 255, the relay 5, the gate 5, players 1. Your payout promises (`ho`) and the posted results live on it. It never holds money |
-| Z-Machine | Maria's, unmodified | deployed at setup | the escrow's judge slot; setup points the escrow at the gate instead |
+| Z-Machine | Maria's, unmodified | deployed at setup | the escrow's judge slot; setup points the escrow at the gate instead. Its property 31 turns a token held into an item carried: the play page's Items panel links the five power tokens to her items and shows them (`zmachine-items/`). Open to anyone: it must never hold a token or be approved |
 | Escrow (`CABSMarketMachine`) | Maria's, unmodified | deployed at setup | holds the stakes, releases 90% to the gate and pays its 10% fee to whoever settles (the relay). Setup gives up control of it for good |
 | Gate (`contracts/DuelGate.sol`) | ours, v3 | deployed at setup | the hub: takes stakes, records moves, checks every result, sends refunds, and lists the add-ons |
 | LandDeeds (with Maria's World, WAR, GWAT, plus 7 fixes) | ours + Maria's | add-on | the room's square can be put on a duel; the winner takes the deed |
@@ -86,6 +86,9 @@ desk records the duel for the arcade's points (PrizeHall).
 - **Maria's contracts**: live and unmodified, except World, WAR, GWAT, VITUS and H2O, which carry the seven
   numbered fixes (`world-fixes/fixes.diff`).
 - **Our contracts**: reviewed independently (`review/README.md`), tested on local copies, not audited.
+- **Maria's Z-Machine**: trusted for nothing. Anyone can re-link its items, send out what it holds and pull from a
+  wallet that approved it. The play page checks every item link and shows the right numbers either way; no money
+  path reads it.
 
 ## What has been tested
 
@@ -93,7 +96,8 @@ Every suite on fresh local copies of mainnet with gate v3: `retest/README.md`. I
 escrow paths 16; setup page 8 of 8 steps; relay desk 49; play page 42; land 27 + 23 + 18; rent 12 + 34; power-ups
 16 + 44; prize hall 32 checks and 36 refusals; arcade pages 58; one market with every add-on
 28; Worlds and the hub 15 checks and 25 refusals, their pages 36, the play page in hub mode 16; the reach probe 19;
-targets 17 checks and 16 refusals, their page 36 (`worlds/README.md`).
+targets 17 checks and 16 refusals, their page 36 (`worlds/README.md`); items (property 31) 35 checks with 6 open
+doors shown, their panel 19 (`zmachine-items/README.md`).
 Not tested: a real wallet extension, and real mainnet.
 
 ## Still open (decide before real stakes)
@@ -110,6 +114,9 @@ From `review/README.md`:
 8. Land rent does not work with land across a hub (HubDeeds) yet.
 9. A builder can pull tokens out of their own room to make a Charge target harder. RoomWatch flags it; nothing
    stops it.
+10. Maria's Z-Machine has no owner check (`zmachine-items/README.md`): anyone can re-link an item. The play page
+    flags it and anyone can put it back. Her command parser is too big for mainnet, so her text-adventure commands
+    do not run there.
 
 ## Launch checklist
 
@@ -122,7 +129,8 @@ In order. Nothing goes to mainnet until you decide to send it from your own wall
 - [ ] Get an outside audit of `DuelGate`, `LandDeeds`, `LandRent`, `PowerLog` and `PrizeHall` (and `Treasury`,
       `PowerBundle` and `LoanDesk` if you use them), or keep stakes small until you do.
 - [ ] Write the plain-words notice for players: you keep 10% of each pot (and the pass fees), the market token and
-      the five tokens are game items, not investments, prizes are game tokens.
+      the five tokens are game items, not investments, prizes are game tokens. Never send tokens to the Z-Machine
+      or approve it.
 
 **Wallets**
 
@@ -144,6 +152,8 @@ In order. Nothing goes to mainnet until you decide to send it from your own wall
 - [ ] Optional, once per market: the Treasury (3,926,276 gas; no page yet). Set rent and the hall's prize in the
       stake token first, choose the shares for your stake (`economy/ECONOMY.md`, sections 4 and 10), and make it an
       owner of your World if it is to post targets.
+- [ ] Optional: link the five items from the Items panel of `play.html` (five transactions, about 44,000 gas
+      each, about 140 PLS in all).
 - [ ] Optional: a PowerBundle (1,534,217 gas) for a basket you choose, listed in PowerLog; a LoanDesk (1,557,955 gas)
       if anyone will lend. Set loan collateral well above the bundle's value (`economy/ECONOMY.md`, section 11).
 - [ ] Put `play.html`, `duel-common.js`, `arena.js`, `ethers.umd.min.js` and `market.json` online (plus `calm.html`,

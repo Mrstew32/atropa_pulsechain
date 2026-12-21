@@ -1,0 +1,52 @@
+fork on 8557 at block 28361618, pid 1774
+local copy of PulseChain mainnet, block 28361618
+
+== setup: a market as setup.html builds it, Ann in the game ==
+[ok]   PKMinter(CHO): the market token at 0xC4A11bC51F20ef17ae1b94D1991C9219ceF22Ed0
+[ok]   Z-Machine (zmachine.yul)  gas 767851
+[ok]   escrow (CABSMarketMachine) at 0x65a08A838Bbc7ab916D24bCCdDEAE23EbCf33333
+[ok]   DuelGate (ours): refund window 600, move window 120 at 0x0FF8725B918D0136f00C060CbEbe8142Fe05D57a
+[ok]   escrow pointed at the gate  gas 48691
+[ok]   relay gets level 5  gas 46892
+[ok]   gate gets level 5  gas 46892
+[ok]   host gives up control of the escrow: it stays tied to the gate  gas 23974
+[PASS] the gate names the market's own Z-Machine  0xC29f3ce7FDc6e7E21B939ec65b36395b088C7754
+[ok]   Ann: her LAU  gas 10924701
+[ok]   Ann: username  gas 160447
+[ok]   Ann: enters the game (SEI.Start)  gas 2856328
+[ok]   Ann: registers on the market  gas 43477
+[ok]   Ann: 2 Fornax, 1 Eris, 5 Fomalhaute, 1 Tethys, 0.02 Phobos in her wallet, 3 Fornax on her LAU (bought on this copy)
+
+== A. Ann's page before any link ==
+[PASS] the Items panel is shown
+[PASS] five items
+       Magic SwordcarriedFornax: 2 in your wallet, 3 in your LAU. In a room it is the pump, Hypobar for every move there; on your LAU it adds to your Epibar.Not linked on the Z-Machine yet. These numbers come from Fornax itself.Link it (one small transaction, anyone 
+[PASS] the Magic Sword: carried, 2 Fornax in the wallet and 3 on the LAU
+[PASS] every item says it is not linked yet and reads its token itself
+
+== B. Ann links the five items from the page ==
+[PASS] item 60 is linked on the Z-Machine  The Magic Sword now reads Fornax on the Z-Machine. Tx 0xaaeb54ca6c8bcd8f8f8c6cc8cdcfddf1fcd1cb8d7c4c1aff7a1a10
+[PASS] item 52 is linked on the Z-Machine  The Energy Pack now reads Eris on the Z-Machine. Tx 0x9ee2095c4e7ba82fe11f14ba3757c55f0927f6e63e5ee514a594d7b9
+[PASS] item 62 is linked on the Z-Machine  The Fire Key now reads Fomalhaute on the Z-Machine. Tx 0x79c0b035ceac1f15e364d70f916c4791d3b432b490604d4f550e6
+[PASS] item 61 is linked on the Z-Machine  The Golden Crown now reads Tethys on the Z-Machine. Tx 0x417d6e146aeb0248dcd6895dad92077b5c98dbffd406a84db35f8
+[PASS] item 51 is linked on the Z-Machine  The Keycard now reads Phobos on the Z-Machine. Tx 0xfd0ee316e5d0faea414be25bfadea54bf8cc654fb7b2db19497e41a5a8
+[PASS] every item now reads through property 31
+[PASS] the numbers are the same through the Z-Machine
+[PASS] no link buttons left
+
+== C. a stranger re-links the Magic Sword to a fake ==
+[ok]   stranger: deploys a fake token  gas 129299
+[ok]   stranger: bindTokenAddress(60, fake)  gas 26885
+       Magic SwordcarriedFornax: 2 in your wallet, 3 in your LAU. In a room it is the pump, Hypobar for every move there; on your LAU it adds to your Epibar.Someone linked item 60 to 0x92D93d61782193D98D7737649d76d9Eb2E47B97A instead of Fornax, so the Z-Machine reads the wrong token. These numbers come fro
+[PASS] the page flags the re-link and names the fake
+[PASS] and keeps reading Fornax itself, not the fake's million
+[PASS] Ann puts the link back with one button
+
+== D. Ben's page, and a phone-width screen ==
+[PASS] Ben: nothing carried, no LAU line
+[PASS] the page fits a 400-pixel screen  scroll width 400
+[PASS] no page errors
+
+19 passed, 0 failed.
+exit 0
+== fork stopped
