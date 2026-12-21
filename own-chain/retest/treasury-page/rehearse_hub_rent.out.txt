@@ -1,0 +1,135 @@
+local copy of PulseChain mainnet, block 28365920 (after rehearse_worlds.js)
+
+== 1. where the earlier rehearsal left the land ==
+       the hub has 2 Worlds; the room's square is held by Ben in World 0 and Ben in World 1; the gate has no rent add-on yet
+[pass] the market has HubDeeds as its land and no rent add-on
+
+== 2. the host opens HubRent: the room's square in World 0 and in World 1 ==
+[refused, as it should be] Ann opens rent on the host's land -> only the market creator can set rent on its land
+[refused, as it should be] a square in World 5 (the hub has 2) -> no such World on the hub
+[refused, as it should be] two Worlds for one square -> one World, latitude and longitude for each square
+[refused, as it should be] the same square listed twice -> that square is already listed
+[refused, as it should be] active days of 0 -> active days must be 1 to 365
+[ok]   HubRent (ours): a day is 200 blocks, a land win pays for 2 days at 0xe80650f9f6E6cf7B4Db4f6c6398a7FAdE2cB562D  gas 2306098
+[pass] HubRent lists the room's square in both Worlds and is tied to this land, this gate and this hub
+[refused, as it should be] Ann registers it as the gate's rent add-on -> only the market creator
+[ok]   host registers HubRent on the gate (add-on 3, once, for good)  gas 52763
+[refused, as it should be] the host registers a second rent add-on -> that add-on is set already
+
+== 3. rent: Fomalhaute and Eris stocked by the host, AFF from the Treasury ==
+[refused, as it should be] Ann sets the rent -> only the host
+[refused, as it should be] a rent token that is not a contract -> that token is not a contract
+[ok]   host sets the rent: 0.5 Fomalhaute a square a day  gas 115172
+[ok]   host sets the rent: 0.2 Eris a square a day  gas 98072
+[ok]   host sets the rent: 2.0 AFF a square a day  gas 98072
+[ok]   host stocks 3.0 Fomalhaute by a plain transfer  gas 51514
+[ok]   host stocks 0.3 Eris by a plain transfer  gas 51514
+[ok]   Treasury (ours): the whole cut to RENT, for this rehearsal at 0x72903B436c4DD84514a2C10BAC32bC96a1964636  gas 4389949
+[ok]   host pays 10 AFF into the Treasury (all of it lands in RENT)  gas 213066
+[ok]   Cat (anyone) releases RENT: HubRent opens day 0 first, then is topped up to a day's AFF rent for both squares  gas 334534
+[pass] the Treasury read HubRent the way it reads LandRent: 2 AFF x 2 squares came in  4.0 AFF
+[refused, as it should be] release RENT again on day 0 -> the land was topped up today already
+       day 0: each square pays 0.5 Fomalhaute, 0.15 Eris, 0.0 AFF (AFF came after the day opened: it pays from day 1)
+[pass] day 0: 0.5 Fomalhaute a square, Eris shared from the short stock (0.15 each), no AFF yet
+
+== 4. day 0: the holders collect ==
+       Ben's land win in World 0: duel 1 (side A); Ben's in World 1: duel 2 (side B)
+[refused, as it should be] Ann (no deed in World 0) collects World 0's rent -> only the deed holder collects the rent
+[refused, as it should be] Ben names duel 2, which decided the same latitude and longitude in World 1, not World 0 -> that duel did not decide this square
+[refused, as it should be] Ben names duel 3, a refunded (void) land duel -> that duel did not decide this square
+[ok]   Ben collects World 0's rent, naming duel 1  gas 248561
+       Ben got 0.5 Fomalhaute, 0.15 Eris, 0.0 AFF in their own wallet
+[pass] Ben got exactly day 0's rent for one square
+[refused, as it should be] Ben collects World 0's rent a second time on day 0 -> today's rent for this square was already collected
+[ok]   Ben collects World 1's rent, naming duel 2 (side B of that duel)  gas 175868
+       Ben got 0.5 Fomalhaute, 0.15 Eris, 0.0 AFF in their own wallet
+[pass] World 1's square pays its own holder the same rent
+
+== 5. a World connected later: the host adds its square ==
+[ok]   Cat connects World C to the hub (World 2), for good  gas 208103
+[refused, as it should be] Ann adds a square -> only the host
+[refused, as it should be] the host adds a square in World 3 (not on the hub) -> no such World on the hub
+[refused, as it should be] the host adds World 1's square again -> that square is already listed
+[ok]   host adds the room's square in World 2: it earns from the next day  gas 124245
+[pass] World 2's square earns nothing on day 0 (it was added after the day opened)
+
+== 6. day 1: three squares; a duel with a square on each side ==
+[ok]   Cat releases RENT on day 1: HubRent opens the day (3 squares share the 4 AFF), then is topped up  gas 309375
+       day 1: free AFF before 4.0; each square pays 1.333333333333333333 AFF today; the Treasury sent 5.999999999999999999 AFF; free AFF now 6.0
+[pass] day 1 shares the 4 AFF between 3 squares, and the Treasury tops the land up to a full day for 3 squares (6 AFF free)
+[pass] World 2's square earns from day 1
+[ok]   duel 4: Ann stakes 100 AFF and names Ben  gas 509781
+[ok]   duel 4: Ann puts the room's square in World 2 (nobody holds it) on side A  gas 177943
+[ok]   duel 4: Ben puts the World 1 square they hold on side B  gas 178032
+[ok]   duel 4: Ben matches the stake  gas 348528
+[ok]   duel 4: host records the promise (180 to the winner)  gas 52417
+[ok]   duel 4: relay accepts  gas 210931
+[ok]   duel 4: Ann moves  gas 685621
+[ok]   duel 4: Ben moves  gas 687771
+[ok]   duel 4: relay posts Ben as winner (3571711450450702321 vs 2084759503364270089); escrow pays 180  gas 219276
+[ok]   duel 4: Ben claims both squares  gas 4901649
+[pass] Ben holds the deeds to both squares on duel 4
+[refused, as it should be] Ann (lost duel 4) collects World 2's rent -> only the deed holder collects the rent
+[ok]   Ben collects World 2's rent, naming duel 4 (the square was on side A)  gas 215188
+       Ben got 0.5 Fomalhaute, 0.0 Eris, 1.333333333333333333 AFF in their own wallet
+[ok]   Ben collects World 1's rent, naming the same duel (the square was on side B)  gas 191097
+       Ben got 0.5 Fomalhaute, 0.0 Eris, 1.333333333333333333 AFF in their own wallet
+[pass] one duel with a square on each side pays its winner for both squares
+       Ben does not collect World 0's rent on day 1: it goes back to the host's stock when day 2 opens
+
+== 7. day 2: a land win pays for 2 days ==
+[pass] Ben's World 0 win (before HubRent opened, so day 0) no longer pays on day 2  "your last land win on this square is too old: win a land duel on it to earn rent again"
+[refused, as it should be] Ben collects World 0's rent on day 2 -> your last land win on this square is too old: win a land duel on it to earn rent again
+[ok]   Ben collects World 2's rent on day 2 (duel 4 was staked on day 1)  gas 356946
+       Ben got 0.333333333333333333 Fomalhaute, 0.0 Eris, 2.0 AFF in their own wallet
+[refused, as it should be] Ben collects World 2's rent on day 3 -> your last land win on this square is too old: win a land duel on it to earn rent again
+
+== 8. the host takes back the free stock ==
+[ok]   anyone opens day 3 (roll)  gas 201846
+[refused, as it should be] the host takes back more Fomalhaute than is free -> that much is set aside for today's rent
+[ok]   host takes back 0.000000000000000001 free Fomalhaute  gas 54592
+[refused, as it should be] the host takes back more AFF than is free -> that much is set aside for today's rent
+[ok]   host takes back 0.000000000000000002 free AFF  gas 55344
+[refused, as it should be] Ann takes back stock -> only the host
+
+== money check, per token: sent in = collected by holders + taken back by the host + still held (set aside or free) ==
+  Fomalhaute: in 3.0 = collected 2.333333333333333333 + taken back 0.000000000000000001 + held 0.666666666666666666 (set aside 0.666666666666666666) ok
+  Eris: in 0.3 = collected 0.3 + taken back 0.0 + held 0.0 (set aside 0.0) ok
+  AFF: in 9.999999999999999999 = collected 4.666666666666666666 + taken back 0.000000000000000002 + held 5.333333333333333331 (set aside 5.333333333333333331) ok
+[pass] HubRent paid out exactly what came in, no more
+[pass] HubRent holds no AFF stake money: the duel's 180 and 20 went the gate's way
+
+checks: 14/14 passed | refusals: 23/23 refused
+
+== gas ==
+     2306098  HubRent (ours): a day is 200 blocks, a land win pays for 2 days
+       52763  host registers HubRent on the gate (add-on 3, once, for good)
+      115172  host sets the rent: 0.5 Fomalhaute a square a day
+       98072  host sets the rent: 0.2 Eris a square a day
+       98072  host sets the rent: 2.0 AFF a square a day
+       51514  host stocks 3.0 Fomalhaute by a plain transfer
+       51514  host stocks 0.3 Eris by a plain transfer
+     4389949  Treasury (ours): the whole cut to RENT, for this rehearsal
+      213066  host pays 10 AFF into the Treasury (all of it lands in RENT)
+      334534  Cat (anyone) releases RENT: HubRent opens day 0 first, then is topped up to a day's AFF rent for both squares
+      248561  Ben collects World 0's rent, naming duel 1
+      175868  Ben collects World 1's rent, naming duel 2 (side B of that duel)
+      208103  Cat connects World C to the hub (World 2), for good
+      124245  host adds the room's square in World 2: it earns from the next day
+      309375  Cat releases RENT on day 1: HubRent opens the day (3 squares share the 4 AFF), then is topped up
+      509781  duel 4: Ann stakes 100 AFF and names Ben
+      177943  duel 4: Ann puts the room's square in World 2 (nobody holds it) on side A
+      178032  duel 4: Ben puts the World 1 square they hold on side B
+      348528  duel 4: Ben matches the stake
+       52417  duel 4: host records the promise (180 to the winner)
+      210931  duel 4: relay accepts
+      685621  duel 4: Ann moves
+      687771  duel 4: Ben moves
+      219276  duel 4: relay posts Ben as winner (3571711450450702321 vs 2084759503364270089); escrow pays 180
+     4901649  duel 4: Ben claims both squares
+      215188  Ben collects World 2's rent, naming duel 4 (the square was on side A)
+      191097  Ben collects World 1's rent, naming the same duel (the square was on side B)
+      356946  Ben collects World 2's rent on day 2 (duel 4 was staked on day 1)
+      201846  anyone opens day 3 (roll)
+       54592  host takes back 0.000000000000000001 free Fomalhaute
+       55344  host takes back 0.000000000000000002 free AFF

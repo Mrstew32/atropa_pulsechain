@@ -1,0 +1,48 @@
+local copy at block 28366466; hub 0x54D2feC9858b0542f7d89227f7BB2cbBBFC00606 with 3 Worlds; the rehearsal's HubRent 0xe80650f9f6E6cf7B4Db4f6c6398a7FAdE2cB562D lists 3 squares, day 3
+
+== A. world-launch.html, step 4: HubRent for a fresh market ==
+       a fresh market without land: 0x77D8094bba9048DC14c02fB8c17bA88363207910 (room Zurich)
+[PASS] before the market has HubDeeds, the rent step stays hidden
+[PASS] the host's World A is checked and used on the page
+[PASS] step 3 done from the page: HubDeeds is the fresh market's land
+[PASS] the rent step opens: Deploy HubRent, with its gas
+       HubRent 0x7670312f7883e13b7721F64b678D6feFBBC6d0cf is deployed with the room's square in 3 Worlds (tx 0xf41b40661c86d6da4ee562d1fb2972bb1e924559eab6601db55fb412
+[PASS] HubRent deployed with the room's square in all 3 Worlds; the button now registers it
+[PASS] on chain: the gate's rent add-on is the new HubRent, for its HubDeeds, 3 squares, a day of 8,640 blocks, 7 days a win
+[PASS] each listed square is the Zurich room's own spot, one in each World
+[PASS] the step is done: "on the room's square in 3 Worlds; a day is 8640 blocks and a land win pays for 7 days. Every World on the hub is listed."
+[PASS] the summary links to the relay desk to set the rent and stock it
+       Dan launched a World from the template and connected it as World 3
+[PASS] after another World connects, the page offers to add its square: "Add the room's square in World 3"
+[PASS] World 3's square added from the page: "The room's square in World 3 earns rent from the next rent day. Tx 0x1455a1fd7f76de1553bee6eb9b029df2ea845ee42"
+[PASS] the rehearsal's market is recognised, not redeployed: its HubRent lists 3 Worlds, and the page offers World 3: "HubRent 0xe80650f9f6E6cf7B4Db4f6c6398a7FAdE2cB562D is your market's land rent. It pays rent on the room's square in 3 Worlds; a day is 200 blocks and a land win"
+
+== B. the host's rent desk on relay.html names HubRent ==
+[PASS] the desk takes the rent contract from the gate (add-on 3)
+[PASS] the desk reads HubRent: "HubRent, for land across the Worlds of hub 0x54D2feC9858b0542f7d89227f7BB2cbBBFC00606. Day 3 (a day is 200 blocks, about 33 min; this one ends at block 28366631). 3 squares earn rent; a holder earns for 2 days after each"
+[PASS] set a Fornax rent of 0.1 a square a day: "Rent set: 0.1 Fornax per square per day, from the next day that opens. Send enough in to cover it. T"
+[PASS] sent 1 Fornax in from the desk
+[PASS] sent 2 Fomalhaute in from the desk
+[PASS] a wallet that is not the host can read HubRent but every button is off
+
+== C. a land duel on the hub, then the winner collects on play.html ==
+       day 4 of the rehearsal's HubRent (the Fornax rent applies from here)
+       duel 5: Ann put World 3's square on side A, Ben the World 1 square on side B; Ann won and holds both
+[PASS] Ann holds the deeds to World 1 and World 3
+       Rent: this square in World 1 (Ben's World) pays its deed holder 0.5 Fomalhaute, 1.777777777777777777 Ⓐ, 0.1 Fornax today. Day 4 ends at block 28366831 (about 31 min).
+       You can collect it: your land win in duel 5 keeps this square paying you through day 5 (until block 28367031). Win another land duel on it to keep earning after that.
+[PASS] the card shows the rent for the picked World's square, Fornax included
+[PASS] the winner can collect: "You can collect it: your land win in duel 5 keeps this square paying you through day 5 (until block 28367031)."
+[PASS] collected from the page into Ann's wallet: +0.1 Fornax, +0.5 Fomalhaute, +1.777777777777777777 AFF ("You collected today's rent: 0.5 Fomalhaute, 1.777777777777777777 Ⓐ, 0.1 Fornax, into your ")
+[PASS] then: "Come back tomorrow: your land win keeps this square paying you through day 5."
+[PASS] a World the rent does not list says so: "Rent: the host pays no rent on this square in World 3 (Dan's World). It pays rent on it in World 0, World 1, World 2."
+[PASS] Ben (lost the duel) is told only the deed holder collects: "Only the deed holder collects it, once a day. Win the deed in a land duel to earn it; each"
+
+== D. the host adds the new World's square; it pays from the next day ==
+[PASS] added World 3's square to the rehearsal's HubRent from the launch page
+[PASS] on the day it was added it earns nothing yet: "You hold the deed but cannot collect: this square earns no rent today."
+[PASS] the next day Ann can collect World 3's rent: "You can collect it: your land win in duel 5 keeps this square paying you through day 5 (un"
+[PASS] collected World 3's rent from the page: +0.1 Fornax
+
+page errors: none
+RESULT: 29 passed, 0 failed

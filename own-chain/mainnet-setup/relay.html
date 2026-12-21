@@ -94,8 +94,8 @@
 
   <section class="panel" id="rentDesk">
     <div class="head"><h2>Land rent</h2><button id="rent-load" class="ghost" disabled>Check the rent</button></div>
-    <p class="dim">LandRent (ours) pays the deed holder of each listed square a daily rent, straight to their wallet, in the tokens you choose. You stock it from your own wallet and set the rent per square per day. Each day's rent is set aside when the day opens, and you cannot take that back; rent nobody collects that day comes back to your free stock. A holder earns for a set number of days after each land duel they win on the square. Open LandRent on the land setup page, then manage it here.</p>
-    <label for="rentAddr">Rent contract (LandRent)</label>
+    <p class="dim">LandRent (ours) pays the deed holder of each listed square a daily rent, straight to their wallet, in the tokens you choose. You stock it from your own wallet and set the rent per square per day. Each day's rent is set aside when the day opens, and you cannot take that back; rent nobody collects that day comes back to your free stock. A holder earns for a set number of days after each land duel they win on the square. Open LandRent on the land setup page (or HubRent on the World launch page, for land across a hub of Worlds), then manage it here.</p>
+    <label for="rentAddr">Rent contract (LandRent or HubRent)</label>
     <input id="rentAddr" placeholder="0x..." autocomplete="off" spellcheck="false">
     <div id="rentSum" class="st"></div>
     <div class="row"><div><label for="rentTok">Token</label><select id="rentTok"><option value="Fomalhaute">Fomalhaute</option><option value="Fornax">Fornax</option><option value="Eris">Eris</option><option value="Tethys">Tethys</option><option value="Room">This room's token</option><option value="Other">Another token (address below)</option></select></div>
@@ -283,7 +283,8 @@ function render(views, proms, head) {
       D.appendChild(el("div", "line ok", "Winner " + v.winner + " was paid " + f(v.pay) + ". Cut " + f(v.cut) + "." + (v.fin ? " Tx " + v.fin.hash : "")));
       if (v.fin && eq(v.fin.poster, G.creator)) D.appendChild(el("div", "line dim", "The market creator posted this result, so the cut went straight to the market creator."));
       else if (store.cut[v.id]) D.appendChild(el("div", "line dim", "Cut sent to the market creator. Tx " + store.cut[v.id]));
-      else if (v.fin && eq(v.fin.poster, wallet)) { D.appendChild(el("div", "line", "The cut is in this wallet. It is not recorded as sent on this browser.")); btn("cut", "Send the cut (" + f(v.cut) + ") to the market creator", true, () => doCut(v), "gold"); }
+      else if (v.fin && eq(v.fin.poster, wallet)) { D.appendChild(el("div", "line", "The cut is in this wallet. It is not recorded as sent on this browser.")); btn("cut", "Send the cut (" + f(v.cut) + ") to the market creator", true, () => doCut(v), "gold");
+        const tl = el("div", "line dim", "If the market has a Treasury, pay the cut in there instead, many duels at once: "); const ta = document.createElement("a"); ta.href = "treasury.html?gate=" + G.gate; ta.textContent = "the Treasury page"; tl.appendChild(ta); tl.append("."); D.appendChild(tl); }
       else if (v.fin) D.appendChild(el("div", "line dim", "The cut went to the relay that posted: " + v.fin.poster));
     }
     if (v.state === 5) D.appendChild(el("div", "line", "The stakes were sent back. No fee was taken."));
@@ -521,11 +522,12 @@ function rentToken() { const k = $("rentTok").value; if (k === "Room") return G.
 async function rentInfo(t) { const c = new ethers.Contract(t, RT_ABI, rp); let sym = t.slice(0, 8), dec = 18; try { sym = await c.symbol(); } catch (e) {} const known = Object.keys(RENT_TOKENS).find(k => eq(RENT_TOKENS[k], t)); if (known) sym = known; try { dec = Number(await c.decimals()); } catch (e) {} return { c, sym, dec }; }
 async function rentRead() {
   const a = $("rentAddr").value.trim(); if (!ethers.isAddress(a) || (await rp.getCode(a)) === "0x") throw new Error("The rent contract address is not a contract on this chain.");
-  const r = new ethers.Contract(a, RENT_ABI, rp); let deeds; try { deeds = await r.Deeds(); } catch (e) { throw new Error("That address is not a LandRent contract."); }
+  const r = new ethers.Contract(a, RENT_ABI, rp); let deeds; try { deeds = await r.Deeds(); } catch (e) { throw new Error("That address is not a land rent contract (LandRent or HubRent)."); }
   if (!eq(await new ethers.Contract(deeds, LD_ABI, rp).Gate(), G.gate)) throw new Error("That rent contract is for another market's land.");
   localStorage.setItem("relay-desk:rent", JSON.stringify({ rent: a }));
   const x = { addr: ethers.getAddress(a), deeds: ethers.getAddress(deeds), r, host: await r.Host(), day: await r.currentDay(), period: await r.PeriodBlocks(), active: await r.ActiveDays(), squares: await r.squareCount(), rows: [] };
   x.isHost = eq(x.host, wallet); x.ends = await r.dayEnds(x.day); x.open = await r.opened(x.day);
+  try { x.hub = await new ethers.Contract(a, ["function Hub() view returns (address)"], rp).Hub(); } catch (e) { x.hub = null; }   // HubRent: land across a hub of Worlds
   let todays = { toks: [], amounts: [], done: false }; if (x.squares > 0n) { const t = await r.today(0); todays = { toks: t[0], amounts: t[1], done: t[2] }; } x.done = todays.done;
   for (const t of await r.tokenList()) { const i = await rentInfo(t), k = todays.toks.findIndex(z => eq(z, t));
     x.rows.push({ t, ...i, next: await r.rent(t), today: k >= 0 ? todays.amounts[k] : 0n, free: await r.free(t), held: await i.c.balanceOf(a), mine: await i.c.balanceOf(wallet) }); }
@@ -534,7 +536,7 @@ async function rentRead() {
 async function rentCheck() {
   if (!G || rentBusy) return; rentBusy = true; const sum = $("rentSum"); sum.className = "st dim"; sum.textContent = "Reading the rent...";
   try { RP = await rentRead(); const x = RP; const d = Number(x.period);
-    const head = "Day " + x.day + " (a day is " + d + " blocks, " + mins(d) + "; this one ends at block " + x.ends + "). " + x.squares + " square" + (x.squares === 1n ? " earns" : "s earn") + " rent; a holder earns for " + x.active + " day" + (x.active === 1n ? "" : "s") + " after each land win on the square. "
+    const head = (x.hub ? "HubRent, for land across the Worlds of hub " + x.hub + ". " : "") + "Day " + x.day + " (a day is " + d + " blocks, " + mins(d) + "; this one ends at block " + x.ends + "). " + x.squares + " square" + (x.squares === 1n ? " earns" : "s earn") + " rent; a holder earns for " + x.active + " day" + (x.active === 1n ? "" : "s") + " after each land win on the square. "
       + (x.isHost ? "You are the host." : "Only the host (" + x.host + ") can change it; this wallet can only read it.")
       + (x.squares > 0n ? (x.done ? " Today's rent for the first square was already collected." : " Today's rent for the first square has not been collected yet.") : "");
     const near = (v, dec) => { const t = amt(v, dec), k = t.indexOf("."); return k < 0 || t.length - k <= 5 ? t : "about " + t.slice(0, k + 5); };   // long balances, cut to 4 decimals

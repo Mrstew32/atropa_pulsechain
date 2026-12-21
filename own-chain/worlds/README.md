@@ -32,6 +32,7 @@ Nothing here has been sent to mainnet or testnet. Every test ran on local copies
 | WORLD, VITUS, WAR, H2O, GWAT | Maria's, 7 fixes | the template. None has immutables, so every launch has exactly the same code on chain |
 | `contracts/WorldHub.sol` | ours | the list of connected Worlds. Started from its first World, whose five code fingerprints become the hub's template. No owner, no switches, no way to leave |
 | `contracts/HubDeeds.sol` | ours | the land add-on for a duel market whose land spans a hub: each side of a duel can carry a square from a different World |
+| `contracts/HubRent.sol` | ours | land rent for HubDeeds land: LandRent with a World number on each square. The deed holder of a listed square, in any listed World, collects a daily rent after a land win |
 
 The template's fingerprints (keccak256 of each contract's code on chain):
 
@@ -64,12 +65,14 @@ another game (another CHEON, META or MAP); connecting twice; an empty name or on
 
 | Page | Who | What |
 |---|---|---|
-| `world-launch.html` | anyone | 1. launch a World (5 transactions), or bring one you launched before, checked against the template. 2. start a new hub with it, or connect it to the hub in the link (`?hub=`), after naming it and ticking that connecting is for good. 3. for a duel market host: deploy HubDeeds for your gate and register it as the market's land |
+| `world-launch.html` | anyone | 1. launch a World (5 transactions, or 1 with the World launcher), or bring one you launched before, checked against the template. 2. start a new hub with it, or connect it to the hub in the link (`?hub=`), after naming it and ticking that connecting is for good. 3. for a duel market host: deploy HubDeeds for your gate and register it as the market's land. 4. optional: land rent across the hub (HubRent, the room's square in every World), registered on the gate; a World that joins later is added with one button |
 | `worlds.html` | players | the hub's Worlds, each square's height and your Buzz per World; tick Worlds and claim in all of them at once, with a free check first |
 | `targets.html` | players and builders | targets on the hub, with a free check and a try; rooms with their record and withdrawals; builders open a room and post targets (see Targets below) |
-| `play.html` | players | unchanged for a one-World market. In hub mode a World picker on the Territory card chooses the World to see and play, and each duel shows both sides' squares |
+| `play.html` | players | unchanged for a one-World market. In hub mode a World picker on the Territory card chooses the World to see and play, and each duel shows both sides' squares. With HubRent the card shows that World's rent and the deed holder collects it |
+| `relay.html` | the host | the land rent panel reads HubRent as it reads LandRent: set a rent per token, stock it, take back stock nobody is owed |
 
-Build the two new pages with `node build_world_pages.js <world build dir> <WorldHub+HubDeeds combined json>`.
+Build the two new pages with `node build_world_pages.js <world build dir> <combined json> <launcher json>`: DuelGate, LandDeeds,
+WorldHub, HubDeeds and HubRent compiled together, and WorldLauncher with its runtime code.
 
 ## Gas (rehearsal, mainnet copy)
 
@@ -81,6 +84,8 @@ Build the two new pages with `node build_world_pages.js <world build dir> <World
 | Connect a World | 208,103 | about 180 |
 | Claim in 2 Worlds at once | about 4.8M | about 4,100 |
 | HubDeeds for a market + register | 1,330,661 + 52,740 | about 1,180 |
+| HubRent for a market (2 squares) + register | 2,306,098 + 52,763 | about 2,020 |
+| Add a World's square to HubRent | 124,245 | about 106 |
 | Put a square on a duel | about 160,000 to 200,000 | about 150 |
 | Winner claims 2 squares | 4,992,457 | about 4,270 |
 
@@ -121,6 +126,22 @@ launcher takes only the template's exact bytes: each part is checked against its
 Tested in `rehearse_launcher.js`: the code is refused if one byte differs or the part is wrong, and a loaded part
 cannot be replaced. Two launches by two wallets: each wallet owns its own World and the launcher owns nothing.
 All five code fingerprints match a World built the page's way, and WorldHub connects it from its owner.
+
+On the page: step 1 of `world-launch.html` has "Or launch it in one transaction with the World launcher". The page
+uses a launcher only if its code is exactly the page's (keccak256 of its runtime code; it has no immutables, so every
+copy is the same) and its four part hashes are the page's template bytes. With no launcher named, anyone can deploy
+one and load its four parts from the page; that is done once on mainnet, for everyone. After that a launch is one
+transaction. The page then checks the World as it checks any World: the template's five fingerprints, wired to each
+other, owned by this wallet, and not owned by the launcher. The link the page gives for the hub also names the
+launcher (`world-launch.html?hub=...&launcher=...`), and such a link opens the panel by itself.
+
+Tested on a fresh mainnet copy (`test_launcher_page.js`, output in `../retest/launcher-page/`): 25 of 25, no page
+errors. Maria's CHEON named as a launcher is refused. Dan deploys a launcher from the page and loads the four parts.
+Ben launches in one transaction: all five steps show done, he owns WORLD, WAR and GWAT, and the launcher owns none.
+He starts a hub with that World, and the hub's fingerprints equal the launched World's. Cat follows the hub link,
+launches in one transaction, and connects as World 1.
+
+![The World launcher on the launch page](world_launcher_page.png)
 
 ## Targets: goals with prizes in a builder's World
 
@@ -218,6 +239,38 @@ because the roll moved before it landed costs its gas.
 - Prize tokens that take a fee on transfer are refused.
 - The page lists withdrawals for the last 7 days only (a public node limits how far back a log read goes).
 
+## Land rent across the hub (HubRent)
+
+LandRent pays rent on one World's land. A market whose land is HubDeeds has squares in many Worlds, so it needs a
+rent that knows which World each square is in. `HubRent` is LandRent with one change: a square is (World, latitude,
+longitude), and a claim checks the holder of that square in that World. Everything else is LandRent's, unchanged:
+
+- The host lists squares (at most 16) and sets a rent per token (at most 8). The host stocks the tokens. A deed
+  holder who won the square in a duel collects that day's rent, every day, for a set number of days after the win.
+  A void or refunded duel earns nothing. The host can take back only stock nobody is owed.
+- The host can add a square for a World that joined the hub later (`addSquare`). It earns rent from the next day,
+  so nobody collects on a square added the same day.
+- A square in a World the rent does not list earns nothing, and the play page says so.
+- It keeps LandRent's views (`rent`, `free`, `squareCount`, `currentDay`, `roll`), so the Treasury tops it up
+  exactly as it tops up LandRent.
+
+On the launch page this is step 4. The page deploys HubRent with the room's own square in every World on the hub
+(up to 16), registers it on the gate, and later adds each World that joins. It also recognises a HubRent already
+on the gate. The host sets the rent and stocks it on the relay desk.
+
+Rehearsed on a mainnet copy, then through the pages (`../retest/hubrent/`):
+
+- The rehearsal: 14 of 14 checks and 23 of 23 refusals. Rent was paid on day 0 for the squares won in duels.
+  The same latitude and longitude in another World was refused, and so was a void duel. A World added later earned
+  from the next day. A duel with a square on each side paid both. The rent stopped when its days ran out. The
+  Treasury topped it up as it tops up LandRent. Every token balance matched to the wei.
+- The pages: 29 of 29, no page errors. On the launch page, HubRent was deployed and registered, then World 3 was
+  added when it joined. On the relay desk, the rent was set and stocked, and another wallet could only read. On
+  the play page, the winner collected; the World without rent said so; and the loser was told only the deed holder
+  collects.
+
+![HubRent on the launch page](hub_rent_launch.png)
+
 ## Tests
 
 | Run | Result |
@@ -230,18 +283,25 @@ because the roll moved before it landed costs its gas.
 | `rehearse_targets.js` (RoomToken, room, RoomWatch, Targets, wins, flags, closing) | 17 of 17 checks, 16 of 16 refusals |
 | `test_targets_page.js` (targets page: setup, builder, players, rooms, the end) | 36 of 36 |
 | `rehearse_launcher.js` (WorldLauncher: loading the code, two one-transaction launches, ownership, fingerprints, hub) | 31 of 31 checks, 7 of 7 refusals |
+| `rehearse_hub_rent.js` (HubRent after the worlds rehearsal: rent across Worlds, a World added later, expiry, the Treasury) | 14 of 14 checks, 23 of 23 refusals |
+| `test_hub_rent_pages.js` (launch page step 4, relay desk, play page in hub mode) | 29 of 29 |
+| `test_launcher_page.js` (the World launcher from the launch page: deploy, load, two launches, a hub) | 25 of 25 |
 
 Run them on a fresh local copy: `rehearse_worlds.js WORLD_BUILD HUB_JSON SOLC MODIFIED_WORLD_JSON OUT_JSON`, then
 `test_world_pages.js OUT_JSON HUB_JSON SOLC RPC`, then `test_play_hub.js OUT_JSON RPC` (the last needs Dan's World
 from the second). Targets: `rehearse_targets.js WORLD_BUILD REACH_JSON OUT_JSON`, then
 `test_targets_page.js OUT_JSON RPC` on the same copy. The probe: `probe_reach.js WORLD_BUILD ROOMTOKEN_JSON [ROLLS]`. The launcher:
-`rehearse_launcher.js WORLD_BUILD LAUNCHER_JSON` (WorldLauncher.sol and WorldHub.sol compiled together).
+`rehearse_launcher.js WORLD_BUILD LAUNCHER_JSON` (WorldLauncher.sol and WorldHub.sol compiled together). Hub rent, after
+the worlds rehearsal on the same copy: `rehearse_hub_rent.js OUT_JSON HUB_JSON HUBRENT_JSON ECO_JSON RENT_JSON`, then
+`test_hub_rent_pages.js RENT_JSON HUB_PAGES_JSON WORLD_BUILD SOLC RPC`. The launcher page, on a fresh copy:
+`test_launcher_page.js RPC`.
 
 ## Limits
 
 - Only the template. A modified World (Clad's, for example) cannot join a hub of this template; it could start a
   hub of its own.
-- Land rent does not work with HubDeeds yet (the play page says so).
+- One HubRent lists at most 16 squares and 8 tokens. A World that joins later earns rent only once the host adds
+  its square, and only from the next day.
 - A gate takes one land add-on, for good: a market that registered LandDeeds cannot switch to HubDeeds.
 - World refuses some claims on some blocks (a division inside Maria's META hits zero); the pages say so, and the
   next move changes it.

@@ -10,7 +10,9 @@ handles a private key.
 | `play.html` | players | joining, loading a LAU, staking, moving, refunds |
 
 Optional add-ons have their own setup: `land-setup.html` (land and land rent), the relay desk's Power-ups panel
-(power-ups) and `hall-setup.html` (the daily arcade). Each add-on is registered on your gate once, for good, and
+(power-ups) and `hall-setup.html` (the daily arcade). Land across a hub of Worlds, and its rent, are set up on
+`world-launch.html` (`../worlds/README.md`). `treasury.html` makes a Treasury that sends each duel's cut back into
+the game by fixed shares. Each add-on is registered on your gate once, for good, and
 every page finds it there. The link players need never changes: it carries only your gate address.
 
 This is the gate v4 version (`../contracts/DuelGate.sol`; what v4 adds: `../gate-v4/README.md`). What the independent review found and what changed
@@ -351,6 +353,37 @@ Not tested: a real wallet extension, and a real duel on mainnet.
 Tested on the local mainnet copy in headless Chromium (`../world-fixes/test_land_setup_page.js`, latest output in
 `../retest/v4/test_land_setup_page.out.txt`): 23 checks, all passed. The play page then read the new land through
 the gate, and a player claimed the square on the new World from it.
+
+# Treasury page
+
+`treasury.html` makes and runs the market's Treasury (`../contracts/Treasury.sol`, ours; how it works:
+`../economy/ECONOMY.md`, section 10). Built from `treasury.template.html` by `build_treasury_page.js` (it inserts our
+compiled Treasury). Open it with `?gate=<your gate>`; once a Treasury is made the page gives the link with
+`&treasury=` added, for the relay.
+
+- **Make it** (the market creator only, once): six shares in percent that must add up to 100 (gas to the relay,
+  your own share, land rent, arcade prizes, target prizes, liquidity), the relay wallet (checked: it must be at
+  level 5 on the market token), the hub's Targets contract if there is a target share, and up to 8 partner tokens
+  for liquidity and charters (WPLS, AFF, Fomalhaute, Eris and Tethys are ticked). None of it can be changed later.
+  About 4.66 million gas.
+- **The books**, for anyone: per token what came in, the cuts owed and paid, any cut not paid in, and what is held;
+  each bucket and what a release would send now. It also checks the market's land rent (LandRent or HubRent) and
+  prize hall, and says if either has no rent or prize set in a token, because the Treasury sends nothing for that token.
+- **Cuts to pay in**: the page reads the gate's settled duels and lists the ones whose cut is not paid in. The
+  relay pays them all in one transaction (it approves the total first). Anyone can see a cut that was not paid in.
+- **Send a bucket**: anyone can send gas to the relay, the host share to you, land rent to the land (once a day) and
+  arcade prizes to the hall (once a period), each only where it is fixed to go. Anyone can pay in a token or count
+  tokens sent by plain transfer.
+- **Your buckets** (only the market creator sees this panel): make the Treasury an owner of your World, post a
+  target from the target bucket, and bring an ended target's prize back. Add liquidity to a PulseX pool with a
+  partner token (its pool tokens stay in the Treasury for good). Charter a pool and pay its liquidity providers
+  (at most 2% of its side a day, inside a price band set by the slippage you choose). If you hold shares of a pool
+  you charter, you are paid too: tell your players.
+
+Tested on the local mainnet copy in headless Chromium, on a hub market with HubRent and a prize hall
+(`../economy/test_treasury_page.js`, output in `../retest/treasury-page/`): 42 checks, all passed, no page errors.
+
+![Treasury page](../economy/treasury_books.png)
 
 # Host pages' look
 

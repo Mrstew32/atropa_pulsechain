@@ -343,7 +343,7 @@ async function openLand(text) {
 }
 const wkey = () => "hubworld:" + chainId + ":" + G.gate.toLowerCase();   // the World this browser last picked for this market
 async function pickWorld(l, k) {   // every World on a hub is the same template, so the same square, buttons and items work in each
-  const q = l.realms[k]; l.wid = k; l.wname = "World " + k + " (" + q.name + ")";
+  const q = l.realms[k]; l.wid = k; l.wname = "World " + k + " (" + q.name + ")"; if (LR && LR.hub) LR.i = k in LR.idx ? LR.idx[k] : -1;   // the rent follows the picked World
   l.world = new ethers.Contract(q.world, WORLD_ABI, rp); l.war = new ethers.Contract(q.war, WAR_ABI, rp); l.gwat = new ethers.Contract(q.gwat, GWAT_ABI, rp);
   l.vitus = new ethers.Contract(await l.world.Vitus(), ITEM_ABI, rp); l.h2o = new ethers.Contract(await l.war.Water(), ITEM_ABI, rp);
   l.vitInfo = await tokenInfo(l.vitus.target); l.h2oInfo = await tokenInfo(l.h2o.target);
@@ -355,22 +355,30 @@ const RENT_ABI = ["function Deeds() view returns (address)", "function Host() vi
   "function squares(uint256) view returns (int256 lat, int256 lon)", "function tokenList() view returns (address[])", "function today(uint256) view returns (address[] toks, uint256[] amounts, bool done)",
   "function whyNot(uint256 i, address who, uint256 duelId) view returns (string)", "function collect(uint256 i, uint256 duelId)",
   "event RentCollected(uint256 indexed day, uint256 indexed square, address indexed holder, address token, uint256 amount)"];
+// HubRent (ours) is LandRent for land across a hub of Worlds: the same functions, and each square also names its World.
+const HUBRENT_ABI = RENT_ABI.map(f => f.startsWith("function squares(") ? "function squares(uint256) view returns (uint256 world, int256 lat, int256 lon)" : f);
 // Fomalhaute, Fornax and Eris all call themselves "CHATLOG Shio" (SHIO) on chain, so the page names the five tokens itself.
 const RENT_NAMES = { "0x7ae73c498a308247be73688c09c96b3fd06ddb84": "Fomalhaute", "0xf6c50ffe7efbdee63a92e52a4d5e9aff7fb4a4d7": "Fornax", "0xe843765114992e18061498aed708537ce9d924fa": "Eris", "0xb6be11f0a788014c1f68c92f8d6ccc1abf78f2ab": "Tethys" };
 const rentName = (t, info) => RENT_NAMES[String(t).toLowerCase()] || info.symbol;
 async function openRent(text) {
   if (!L) throw new Error("Land rent needs the land contract too.");
-  if (L.hubMode) throw new Error("land rent does not work yet with land across a hub of Worlds.");
   if (!ethers.isAddress(text) || (await rp.getCode(text)) === "0x") throw new Error("The rent contract address is not a contract on this chain.");
-  const r = new ethers.Contract(text, RENT_ABI, rp); const x = { addr: ethers.getAddress(text), r }; let deeds;
+  const r = new ethers.Contract(text, L.hubMode ? HUBRENT_ABI : RENT_ABI, rp); const x = { addr: ethers.getAddress(text), r, hub: L.hubMode }; let deeds;
   try { deeds = await r.Deeds(); } catch (e) { throw new Error("That address is not a land rent contract."); }
   if (!eq(deeds, L.addr)) throw new Error("This rent contract pays rent on another land contract (" + deeds + ").");
   x.period = await r.PeriodBlocks(); x.active = await r.ActiveDays(); x.i = -1; const n = Number(await r.squareCount());
+  if (L.hubMode) {   // the room's square in each World it lists: the picked World's is the one this page reads and collects
+    x.idx = {}; for (let k = 0; k < n; k++) { const q = await r.squares(k); if (q.lat === L.lat && q.lon === L.lon) x.idx[Number(q.world)] = k; }
+    if (!Object.keys(x.idx).length) throw new Error("This rent contract does not list this room's square in any World.");
+    x.n = n; x.i = L.wid in x.idx ? x.idx[L.wid] : -1; return x; }
   for (let k = 0; k < n && x.i < 0; k++) { const q = await r.squares(k); if (q.lat === L.lat && q.lon === L.lon) x.i = k; }
   if (x.i < 0) throw new Error("This rent contract does not list this room's square.");
   return x;
 }
 async function readRent(views, head) {
+  if (LR.hub) { const n = Number(await LR.r.squareCount()); if (n !== LR.n) { LR.n = n; LR.idx = {};   // the host listed another World's square since the page read it
+      for (let k = 0; k < n; k++) { const q = await LR.r.squares(k); if (q.lat === L.lat && q.lon === L.lon) LR.idx[Number(q.world)] = k; } LR.i = L.wid in LR.idx ? LR.idx[L.wid] : -1; } }
+  if (LR.i < 0) return { none: true, worlds: Object.keys(LR.idx || {}).map(Number) };   // hub land: the host pays no rent on this square in the picked World
   const x = { head: BigInt(head) }; x.day = await LR.r.currentDay(); x.ends = await LR.r.dayEnds(x.day); const t = await LR.r.today(LR.i); x.done = t.done;
   x.items = []; for (let k = 0; k < t.toks.length; k++) x.items.push({ token: t.toks[k], amount: t.amounts[k], info: await tokenInfo(t.toks[k]) });
   // the newest settled land duel on this square that this wallet won is the proof collect() asks for
@@ -737,8 +745,10 @@ function render(views, head, H) {
     LI.appendChild(el("div", "line dim", x.claimers ? "Claims on World in this room: " + x.claimers + ". WAR.Faa draws for one of them: if this block's draw beats the best one so far for that position, H2O goes into the caller's YUE." : "No claim in this room holds Buzz right now (nobody has claimed on World yet, or a payout used it up), so there is nothing to draw H2O for."));
     const big = L.roomSupply >= GWAT_MIN; const gw = el("div", "line dim", big ? (x.myGwat ? "Found a room: you already founded one off this one (" + x.myGwat + "). Maria's GWAT allows one per player per room." : x.claimers ? "Found a room: Maria's GWAT lets each player found one new room off this one, owned by them, with GWAT tokens to their wallet." : "Found a room: possible once someone claims in this room on World (it needs a claim that still holds Buzz).") : "Found a room: not possible here. Maria's GWAT needs a room with at least 777 tokens, and this one has " + amt(L.roomSupply, 18) + "."); gw.id = "gwat"; LI.appendChild(gw);
     if (rentErr || P.rentErr) { const rl = el("div", "line bad", "Land rent is not available on this page: " + (rentErr || P.rentErr)); rl.id = "rentLine"; LI.appendChild(rl); }
+    else if (LR && P.rent && P.rent.none) { const rl = el("div", "line dim", "Rent: the host pays no rent on this square in " + L.wname + ". It pays rent on it in World " + P.rent.worlds.join(", World ") + "."); rl.id = "rentLine"; LI.appendChild(rl); }
     else if (LR && P.rent) { const x = P.rent, paid = x.items.filter(it => it.amount > 0n), list = paid.map(it => amt(it.amount, it.info.decimals) + " " + rentName(it.token, it.info)).join(", "), left = x.ends > x.head ? x.ends - x.head : 0n;
-      const rl = el("div", "line" + (x.why ? "" : " ok"), (paid.length ? "Rent: this square pays its deed holder " + list + " today." : "Rent: this square pays nothing today (the host has not stocked or set rent for it).") +
+      const sqn = L.hubMode ? "this square in " + L.wname : "this square";
+      const rl = el("div", "line" + (x.why ? "" : " ok"), (paid.length ? "Rent: " + sqn + " pays its deed holder " + list + " today." : "Rent: " + sqn + " pays nothing today (the host has not stocked or set rent for it).") +
         " Day " + x.day + " ends at block " + x.ends + " (" + mins(Number(left)) + ")." + (x.done ? " Today's rent was already collected." : ""));
       rl.id = "rentLine"; Object.assign(rl.dataset, { day: String(x.day), done: x.done ? "1" : "0", why: x.why, proof: x.proof ? String(x.proof.id) : "" }); LI.appendChild(rl);
       const keep = (n) => n + " day" + (n === 1n ? "" : "s"); let h;
@@ -754,7 +764,7 @@ function render(views, head, H) {
     if (L.roomSupply >= GWAT_MIN && x.claimers && !x.myGwat) LA.appendChild(button("b-gwat", "Found a room off this one (GWAT, about 4.3M gas)", play, doGwat, "ghost"));
     LA.appendChild(button("b-wvit", "Take my VITUS out of my YUE", x.vitYue > 0n, () => doTakeOut("VITUS"), "ghost"));
     LA.appendChild(button("b-wh2o", "Take my H2O out of my YUE", x.h2oYue > 0n, () => doTakeOut("H2O"), "ghost"));
-    if (LR && P.rent && !P.rent.why) LA.appendChild(button("b-rent", "Collect today's rent", true, doCollect, "gold"));
+    if (LR && P.rent && !P.rent.none && !P.rent.why) LA.appendChild(button("b-rent", "Collect today's rent", true, doCollect, "gold"));
     if (x.vitWallet > 0n) LA.appendChild(button("b-svit", "Sell my VITUS for WM", true, () => doSell("VITUS"), "ghost"));
     if (x.h2oWallet > 0n) LA.appendChild(button("b-sh2o", "Sell my H2O for Call", true, () => doSell("H2O"), "ghost"));
     paint("st-land"); }

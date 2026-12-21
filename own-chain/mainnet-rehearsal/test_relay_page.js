@@ -69,7 +69,8 @@ const has = async (page, sel) => (await page.locator(sel).count()) > 0 && !(awai
   await R.screenshot({ path: path.join(__dirname, "relay_page_before_post.png"), fullPage: true });
   await press(R, "#post-101"); console.log("       relay: " + await text(R, "#st-101")); let b1s = await snap(); console.log("       after posting (AFF): " + delta(b0, b1s));
   check(b1s[W1] - b0[W1] === E(80) && b1s[L1] - b0[L1] === -E(100) && b1s.relay - b0.relay === E(20) && b1s.escrow === b0.escrow && b1s.gate === b0.gate && b1s.token === b0.token, `${W1} +80, ${L1} -100, cut 20 sits with the relay, nothing left in escrow, gate or market token`);
-  check(await has(R, "#cut-101"), "relay page offers to send the cut on"); await press(R, "#cut-101"); b1s = await snap(); check(b1s.relay === b0.relay && b1s.creator - b0.creator === E(20), "after sending the cut: relay 0, market creator +20"); check(!(await R.locator("#cut-101").count()), "the cut button is gone once sent");
+  check(await has(R, "#cut-101"), "relay page offers to send the cut on");
+  { const ln = await R.locator("#d-101 .line a").first(); check((await ln.count()) === 1 && (await ln.getAttribute("href")).startsWith("treasury.html?gate="), "and points to the Treasury page, to pay the cut in there instead"); } await press(R, "#cut-101"); b1s = await snap(); check(b1s.relay === b0.relay && b1s.creator - b0.creator === E(20), "after sending the cut: relay 0, market creator +20"); check(!(await R.locator("#cut-101").count()), "the cut button is gone once sent");
 
   console.log("\n== C. promises declared ahead, then duel 102: only one player moves ==");
   await C.fill("#pcount", "3"); await idle(C); await C.click("#declare"); await C.waitForSelector("#st-declare.ok, #st-declare.bad", { timeout: 240000 }); await idle(C); console.log("       creator: " + await text(C, "#st-declare")); await refresh(C); const pl = await text(C, "#promList"); check(pl.includes("3 x 180"), `promises card -> "${pl}"`);

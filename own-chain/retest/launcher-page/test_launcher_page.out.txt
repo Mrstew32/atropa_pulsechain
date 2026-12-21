@@ -1,0 +1,37 @@
+local copy at block 28365301
+
+== A. Dan deploys a World launcher from the page and loads its code ==
+[PASS] no launcher named: the page offers to deploy one, with its gas
+[PASS] a contract that is not the launcher (Maria's CHEON) is refused, and nothing can be launched with it
+       World launcher 0x92D93d61782193D98D7737649d76d9Eb2E47B97A is deployed. Load its four parts next (anyone can; once each, for everyone). Tx 0x
+[PASS] deployed from the page: the address fills in, 0 of 4 parts are loaded, and the next button loads WORLD
+[PASS] launching waits until every part is loaded
+[PASS] part 1 of 4 loaded from the page: Part 1 of 4 (WORLD) is loaded. Tx 0x19ec89bd3384cf
+[PASS] part 2 of 4 loaded from the page: Part 2 of 4 (WAR) is loaded. Tx 0x3962ec2aae9561a6
+[PASS] part 3 of 4 loaded from the page: Part 3 of 4 (GWAT, first half) is loaded. Tx 0x371
+[PASS] part 4 of 4 loaded from the page: Part 4 of 4 (GWAT, second half) is loaded. Tx 0xee
+[PASS] the launcher is ready; the load button goes away and the launch button opens
+
+== B. Ben launches a World in one transaction and starts a hub with it ==
+[PASS] a link that names the launcher opens the one-transaction panel by itself
+[PASS] Ben opens the link with the launcher: the page checks its code, sees it ready, and offers no second deploy
+[PASS] the launch shows its gas: Launch: About 16.72 million gas (about 5042 PLS at today's gas price).
+       Your World is launched in one transaction: WORLD 0x0FC1918629e9f54222d769C3650e26c91E07AfC6, WAR 0xed6138EA3AAab617D5D1AfCC2ffe7c6248664844, GWAT 0x3995FFf2A9876b49Bb5CBA3A705baeE8E2dede40. You own al
+[PASS] one transaction from the page: the launcher built a World for Ben
+[PASS] all five launch steps show done, built by the launcher; the bar shows 5/5
+[PASS] on chain: Ben owns WORLD, WAR and GWAT, the launcher owns none; VITUS and H2O are their own
+[PASS] the page offers no second launch for this wallet
+[PASS] the launched World goes straight on to step 2: start a hub
+       You started hub 0x981a7614afb87Cd0F56328f72660f3FbFa2EF30e. Your World is World 0. Tx 0xfbfbc8a5d7ef6484f2559f75d85fc9cfafb504971cd842f06ae1704c42b941ea
+[PASS] Ben's launched World starts a hub as World 0 (the hub checked its code against the template)
+[PASS] the hub's template fingerprints are exactly the launched World's five
+[PASS] the link to share names the hub and the launcher
+
+== C. Cat follows the link: one transaction, then she connects ==
+[PASS] Cat's page reads the launcher (1 World launched so far) and the hub
+[PASS] Cat launches her own World in one transaction; Ben does not own it
+[PASS] the hub check passes for her launched World
+[PASS] Cat's World is World 1 on Ben's hub
+[PASS] no page errors
+
+RESULT: 25 passed, 0 failed

@@ -18,6 +18,7 @@ below. Nothing here has been sent to mainnet or testnet; every test ran on local
 | PrizeHall (with Calm the Machine) | ours + your game | add-on | daily arcade: a pass bought with tokens, runs on chain seeds, prizes from stock you set aside |
 | WorldHub | ours | optional, anyone starts one | joins Worlds launched from the one template; a player claims a square in many Worlds in one transaction. No owner, no leaving |
 | HubDeeds | ours | add-on, instead of LandDeeds | a market's land across a hub: each side of a duel can carry a square from a different World |
+| HubRent | ours | add-on, instead of LandRent | land rent for land across a hub: a square is a World and a spot, and its deed holder collects as with LandRent |
 | RoomToken | ours | optional, any builder | a plain token that names its builder, so Maria's `MAP.New` opens a room they own (a personal minter's token has no owner) |
 | Targets | ours | optional, one per hub | a World's owner posts goals with prizes in their World: a square, a Charge, a Yuan to enter. Players win with what is on their own LAU and YUE |
 | RoomWatch | ours | optional, with Targets | a public record of what each room holds; any drop is flagged for good |
@@ -65,7 +66,7 @@ desk records the duel for the arcade's points (PrizeHall).
 | Your cut | 10% of the pot, in the stake token | fixed in the gate: the promise must equal 90% of the pot or the relay cannot accept |
 | Land | no money; the deed changes hands | the duel's winner claims it |
 | Land across a hub | no money; each side's deed goes to the winner | the duel's winner claims both |
-| The cut, with a Treasury | relay → Treasury (`payFor`) → GAS to the relay, RENT to LandRent, ARCADE to PrizeHall, TARGETS to targets, LP into PulseX pools | anyone releases gas, rent and arcade, only where they are fixed to go and only up to what is needed; you post targets and add liquidity; the pool tokens never leave |
+| The cut, with a Treasury | relay → Treasury (`payFor`, on `treasury.html`) → GAS to the relay, RENT to LandRent or HubRent, ARCADE to PrizeHall, TARGETS to targets, LP into PulseX pools | anyone releases gas, rent and arcade, only where they are fixed to go and only up to what is needed; you post targets and add liquidity; the pool tokens never leave |
 | Rent | your stock in LandRent → the deed holder | the holder collects; you can take back only stock not set aside |
 | Power-ups | nothing moves | PowerLog only logs; tokens stay in the player's wallet and LAU |
 | Bundles | basket → PowerBundle → bundle to the maker; bundle back → basket back | whoever holds the bundle; nobody else |
@@ -116,12 +117,11 @@ From `review/README.md`:
 5. The relay can choose not to post (players then refund).
 6. An optional extra check on World fix 7 was not added.
 7. Not audited.
-8. Land rent does not work with land across a hub (HubDeeds) yet.
-9. A builder can pull tokens out of their own room to make a Charge target harder. RoomWatch flags it; nothing
+8. A builder can pull tokens out of their own room to make a Charge target harder. RoomWatch flags it; nothing
    stops it.
-10. Maria's Z-Machine has no owner check (`zmachine-items/README.md`): anyone can re-link an item. The play page
-    flags it and anyone can put it back. Her command parser is too big for mainnet, so her text-adventure commands
-    do not run there.
+9. Maria's Z-Machine has no owner check (`zmachine-items/README.md`): anyone can re-link an item. The play page
+   flags it and anyone can put it back. Her command parser is too big for mainnet, so her text-adventure commands
+   do not run there.
 
 ## Launch checklist
 
@@ -150,11 +150,14 @@ In order. Nothing goes to mainnet until you decide to send it from your own wall
       and stake token carefully: they are fixed for good. Keep `addresses.json`.
 - [ ] Optional, each once, for good: land (`land-setup.html`, 18,826,212 gas, about 11,800 PLS), land rent, power-ups
       (relay desk), arcade (`hall-setup.html`).
-- [ ] Optional, instead of one-World land: launch a World from the template (`world-launch.html`, 17,651,726 gas),
-      start a hub or join one (connecting is for good), and register HubDeeds as your market's land (1,483,775 gas).
+- [ ] Optional, instead of one-World land: launch a World from the template (`world-launch.html`, 17,651,726 gas in five
+      transactions, or 16,723,492 in one with the World launcher once its code is on mainnet: deploy 1,007,684 and
+      load 14,453,057, once for everyone), start a hub or join one (connecting is for good), and register HubDeeds as
+      your market's land (1,483,775 gas). Land rent across the hub is step 4 of the same page (HubRent, 2,306,098 gas,
+      plus 52,763 to register; 124,245 for each World that joins later).
 - [ ] Optional, once per hub: RoomWatch and Targets (`targets.html`, 2,585,153 gas). Builders then open their rooms
       and post targets from the same page.
-- [ ] Optional, once per market: the Treasury (3,926,276 gas; no page yet). Set rent and the hall's prize in the
+- [ ] Optional, once per market: the Treasury (`treasury.html`, 4,659,215 gas). Set rent and the hall's prize in the
       stake token first, choose the shares for your stake (`economy/ECONOMY.md`, sections 4 and 10), and make it an
       owner of your World if it is to post targets.
 - [ ] Optional: link the five items from the Items panel of `play.html` (five transactions, about 44,000 gas
@@ -175,4 +178,5 @@ In order. Nothing goes to mainnet until you decide to send it from your own wall
 **Open it**
 
 - [ ] Share the link with the notice above.
-- [ ] Keep the relay desk open while people play: accept, post, send the cut. Check the hall a few times a day.
+- [ ] Keep the relay desk open while people play: accept, post, send the cut (with a Treasury, the relay pays the
+      day's cuts in on `treasury.html` instead). Check the hall a few times a day.

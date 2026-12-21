@@ -1,0 +1,67 @@
+local copy at block 28366556; market gate 0x965EF5eDcC3835D39456160F44a68d08Bf401789; its land rent is HubRent 0xe80650f9f6E6cf7B4Db4f6c6398a7FAdE2cB562D (3 squares)
+       3 settled duels on this gate; their cuts: 60.0 AFF
+       by script: a prize hall 0xc3E7d94487267BC5204d55422649b0f2ED8C2A69 (3 AFF a period of 200 blocks) on the gate, and Targets 0x77D8094bba9048DC14c02fB8c17bA88363207910 on the hub
+
+== A. another wallet opens the page: it cannot make the Treasury ==
+[PASS] Cat connects: no Treasury is named for this market yet, and the page says it is the rehearsal chain
+[PASS] the make panel shows, but its button is off for Cat: only the market creator makes it
+
+== B. the host makes the Treasury from the page ==
+[PASS] the host connects: the page offers to make one
+[PASS] the default shares add up to 100%, and the gas to make it shows
+[PASS] shares that add up to 99.88% are flagged at once
+[PASS] a gas wallet that is not the market's relay (Cat) is refused before anything is sent: Not done: That wallet is not this market's relay (it is not at level 5 on the market token).
+       Treasury 0xFe8E6f2f1641E55F817F2Aa23D8937fF976938A7 is made (tx 0xdf64fffa31a647c941fc4b999732ca69ee50ca3a98e283c93a45b9c39ce648a5). Shares: Gas 14.31%, Host 0.00%, Land rent 34.31%, Arcade prizes 17.
+[PASS] the host makes the Treasury from the page
+[PASS] on chain: its host, relay, Targets, router and gate are as set
+[PASS] its shares read back: 1431, 0, 3431, 1713, 1713, 1712 (basis points)
+[PASS] the partner tokens are the page's defaults: WPLS, AFF, Fomalhaute, Eris and Tethys
+[PASS] the page moves to the books; the host's own panel shows; nothing has come in yet
+[PASS] the books name the market's HubRent (2 AFF a square a day), its prize hall (3 AFF a period) and Targets
+
+== C. the relay pays the cuts in ==
+[PASS] the relay opens the link the page gave: the Treasury is read, the bar says Relay, and the host's panel is hidden
+[PASS] the scan finds every settled duel's cut not paid in: 3 of 3 settled duels have a cut not paid in yet: 60 AFF in all.
+       Paid in the cut of 3 duels, split at once by the shares. Tx 0xa3570b5c18c4fde8e8ea63fdffea99c451800906a66e0bd1c6dd84edc4e3bdf3
+[PASS] paid in from the page in one transaction: 60.0 AFF from the relay, nothing short
+[PASS] split by the shares to the wei: 8.586 | 0.0 | 20.586 | 10.278 | 10.278 | 10.272
+[PASS] the books show AFF: cuts paid 60, not paid in 0
+[PASS] a second look finds nothing to pay, and the pay button is off
+
+== D. anyone sends the buckets where they are fixed to go ==
+[PASS] Cat reads the same Treasury as a visitor; the host's panel is hidden
+[PASS] the host bucket (share 0) has nothing to send: its button is off
+[PASS] Cat releases the gas bucket: 8.586 AFF to the relay
+[PASS] due to the land: 6.0 AFF (a day's rent for every square, less what it holds free)
+[PASS] Cat releases land rent: 6.0 AFF into HubRent
+[PASS] a second land rent release the same day is not offered
+[PASS] Cat releases the arcade bucket: one period's prize, 3 AFF, into the prize hall
+[PASS] a second arcade release the same period is not offered
+
+== E. paying in ==
+[PASS] Cat pays in 5 AFF from the page: it came in, and pays no duel's cut
+[PASS] 2 AFF Ann sent by plain transfer are counted from the page; everything held is in a bucket
+
+== F. the host's buckets: a target ==
+[PASS] the host's page remembers the Treasury for this market
+[PASS] the Treasury is not an owner of World 0 yet
+[PASS] posting before the Treasury is an owner is stopped with a plain reason
+[PASS] the host makes the Treasury an owner of World 0 from the page
+       Posted target 0 in World 0: 1 AFF for each of 2 winners, from the target bucket. Players see it on targets.html. Tx 0x1519fb3f57273eaf3d0a77c7842dbc376632a63c1f
+[PASS] target 0 posted from the target bucket: 2 AFF (1 each for 2 winners) moved into Targets
+[PASS] bringing the prize back before the target ends is refused: Not done: it has not ended yet
+[PASS] after it ends with no winner, its 2 AFF come back to the target bucket
+
+== G. the host's buckets: liquidity and a charter ==
+       Added 5 AFF from the liquidity bucket to the PulseX AFF/Fomalhaute pool. Its pool tokens stay in the Treasury for good. Tx 0xdf1f87b99d35866c556d72ffc42f1bace48
+[PASS] 5 AFF of the liquidity bucket go into the AFF/Fomalhaute pool from the page; its pool tokens stay in the Treasury
+[PASS] the liquidity bucket went down by at most 5 AFF (what the pool did not take came back)
+[PASS] paying a pool that has no charter is refused: Not done: that pool has no running charter
+[PASS] the host charters the pool for 30 days from the page, and the page reminds them to tell players if they hold its shares
+[PASS] the host pays the chartered pool 1 AFF from the page: its AFF side grows by exactly 1, no pool shares are made
+
+== H. the books add up ==
+[PASS] what the AFF buckets hold (43.420909848289720043) is exactly the Treasury's AFF balance
+[PASS] no page errors
+
+RESULT: 42 passed, 0 failed

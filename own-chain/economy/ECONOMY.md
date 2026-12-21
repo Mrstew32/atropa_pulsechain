@@ -259,6 +259,15 @@ transfer, withdraw or approve function, so nothing can move the pool tokens out.
 3. Make it an owner of your World (`World.addOwner`) so it can post targets.
 4. The relay approves the Treasury and pays the day's duels in one `payFor` call.
 
+All four are on `../mainnet-setup/treasury.html`. Its test on a mainnet copy covered a hub market with HubRent and a
+prize hall: 42 of 42 checks, no page errors (`test_treasury_page.js`, output in `../retest/treasury-page/`). The
+host made the Treasury from the page with the default shares. The relay paid three duels' cuts (60 AFF) in one
+transaction, split by the shares to the wei. Another wallet released gas, rent (into HubRent) and the arcade prize,
+paid in, and counted a plain transfer. The host made the Treasury an owner of World 0, then posted a target and
+brought its prize back. The host also added 5 AFF of liquidity, chartered the pool and paid it 1 AFF. At the end
+the AFF buckets held exactly the Treasury's AFF balance. Making it on gate v4 measured 4,659,215 gas with five
+partner tokens.
+
 ### What the fork test showed (42 of 42 checks, 48 of 48 refusals, with the charters)
 
 - Seven real duels at 100 AFF a side: 180 to the winner and 20 to the relay each time.
@@ -420,5 +429,7 @@ Two rules for players and lenders:
 - `minters_fork.js`: on a local fork, checks World money and rank on the live Index and Personal minters (12 of 12).
 - `rehearse_treasury.js`: on a local fork, the Treasury with real duels, land, the hall, a target, two PulseX
   pools and a charter; output in `rehearse_treasury.out.txt`. How it works is in sections 10 and 11.
+- `test_treasury_page.js`: on a local fork after the hub rent rehearsal, `treasury.html` driven in headless Chromium;
+  output in `../retest/treasury-page/`.
 - `rehearse_stock_bundle_loan.js`: on a local fork, what play mints, a PowerBundle, and a loan used as a power-up in a
   real duel; output in `rehearse_stock_bundle_loan.out.txt`. Section 11.

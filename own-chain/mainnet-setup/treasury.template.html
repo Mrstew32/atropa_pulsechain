@@ -1,0 +1,359 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Treasury - PulseChain</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="arena.css">
+<style>
+  table.grid td, table.grid th { padding:7px 6px; vertical-align:top; } table.grid th { text-align:left; color:var(--dim); font-weight:600; font-size:13px; }
+  table.grid code { font-size:12px; word-break:break-all; } .num { text-align:right; font-variant-numeric:tabular-nums; } .wrap { overflow-x:auto; }
+  .facts { margin:10px 0 0; padding-left:18px; } .facts li { margin:4px 0; } .row3 { display:grid; grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); gap:10px; }
+  .checks { display:flex; flex-wrap:wrap; gap:8px 18px; margin-top:6px; } .checks label { display:flex; gap:6px; align-items:center; margin:0; font-weight:400; }
+  h3 { margin:18px 0 6px; font-size:1.05rem; } .btns { display:flex; flex-wrap:wrap; gap:8px; margin-top:10px; } .bad td { color:#ffb3a7; }
+</style>
+</head>
+<body>
+<header class="hero">
+  <div class="scene" data-scene="keep"></div>
+  <div class="in">
+    <span class="eyebrow">Market creator and relay &middot; the 10% cut</span>
+    <h1>Treasury</h1>
+    <p class="intro">Each duel's 10% cut goes back into the game here, split at once by shares fixed when the Treasury is made: gas for the relay, the host's own share, land rent, the arcade's prizes, target prizes, and liquidity on PulseX.</p>
+    <p class="keyline">Nothing here can change the shares, the wallets or the partner tokens once it is made. Anyone can read the books, and anyone can send a bucket where it is fixed to go. This page never sees your key.</p>
+  </div>
+</header>
+<main>
+  <div id="hud" class="hud" hidden></div>
+
+  <section class="panel">
+    <h2>The market</h2>
+    <label for="gate">Your market's gate address</label><input id="gate" placeholder="0x..." autocomplete="off" spellcheck="false">
+    <label for="trAddr">Treasury address (leave empty to make one below)</label><input id="trAddr" placeholder="0x..." autocomplete="off" spellcheck="false">
+    <div class="connect"><button id="connect">Connect wallet</button><span id="who"></span></div>
+    <div id="pre" class="st"></div>
+  </section>
+
+  <section class="panel" id="makePanel" hidden>
+    <h2>Make the Treasury (once, for this market)</h2>
+    <p class="dim">Only the market creator makes it. The shares are in percent and must add up to 100. The stake decides the gas share: gas costs the same whatever the stake, so at 100 a side the relay's gas takes about 72% of the cut, at 250 about 29%, at 500 about 14%, at 1,000 about 7% and at 2,000 about 4% (own-chain/economy/ECONOMY.md, section 4). These shares cannot be changed later.</p>
+    <div class="row3">
+      <div><label for="sh0">Gas (to the relay)</label><input id="sh0" type="number" min="0" max="100" step="0.01" value="14.31"></div>
+      <div><label for="sh1">Host (to you)</label><input id="sh1" type="number" min="0" max="100" step="0.01" value="0"></div>
+      <div><label for="sh2">Land rent</label><input id="sh2" type="number" min="0" max="100" step="0.01" value="34.31"></div>
+      <div><label for="sh3">Arcade prizes</label><input id="sh3" type="number" min="0" max="100" step="0.01" value="17.13"></div>
+      <div><label for="sh4">Target prizes</label><input id="sh4" type="number" min="0" max="100" step="0.01" value="17.13"></div>
+      <div><label for="sh5">Liquidity</label><input id="sh5" type="number" min="0" max="100" step="0.01" value="17.12"></div>
+    </div>
+    <div id="shSum" class="st dim"></div>
+    <label for="gasWallet">The relay wallet (it gets the gas share; it must be the market's relay)</label><input id="gasWallet" placeholder="0x..." autocomplete="off" spellcheck="false">
+    <label for="tgIn">Targets contract for your hub (needed for a target share; leave empty for none)</label><input id="tgIn" placeholder="0x..." autocomplete="off" spellcheck="false">
+    <label>Partner tokens liquidity may buy and charters may pay (at most 8)</label>
+    <div class="checks" id="partners"></div>
+    <label for="partnerOther">Another partner token (optional)</label><input id="partnerOther" placeholder="0x..." autocomplete="off" spellcheck="false">
+    <p style="margin-top:12px"><button id="btn-make" class="fight" disabled>Make the Treasury</button> <span id="makeGas" class="dim"></span></p>
+    <div id="st-make" class="st"></div>
+  </section>
+
+  <section class="panel" id="booksPanel" hidden>
+    <h2>The books</h2>
+    <ul class="facts dim" id="trFacts"></ul>
+    <h3>Per token</h3>
+    <div class="wrap"><table id="tokens" class="grid"></table></div>
+    <h3>The buckets</h3>
+    <div class="wrap"><table id="buckets" class="grid"></table></div>
+    <div id="setupLines" class="st dim"></div>
+  </section>
+
+  <section class="panel" id="cutsPanel" hidden>
+    <h2>Cuts to pay in</h2>
+    <p class="dim">Maria's escrow pays each duel's cut to the wallet that sends the settling post: the relay. The relay pays it in here, many duels in one transaction. Anyone can see a cut that was not paid in.</p>
+    <div id="cuts" class="st dim"></div>
+    <div class="btns"><button id="b-scan" class="ghost" disabled>Look for settled duels</button><button id="b-payfor" class="fight" disabled>Pay these cuts in</button></div>
+    <div id="st-cuts" class="st"></div>
+  </section>
+
+  <section class="panel" id="relPanel" hidden>
+    <h2>Send a bucket where it is fixed to go</h2>
+    <p class="dim">Anyone can do this. Gas goes to the relay, the host share to the market creator, land rent to the market's land rent (up to one day's rent for every square, once a day) and arcade prizes to its prize hall (up to one period's prize, once a period).</p>
+    <label for="relTok">Token</label><select id="relTok"></select>
+    <div class="btns"><button id="b-rel0" class="gold" disabled>Gas</button><button id="b-rel1" class="gold" disabled>Host</button><button id="b-rel2" class="gold" disabled>Land rent</button><button id="b-rel3" class="gold" disabled>Arcade prizes</button></div>
+    <div id="st-rel" class="st"></div>
+    <h3>Pay in</h3>
+    <p class="dim">Pass fees or a gift, split by the same shares. They pay no duel's cut. Tokens sent here by a plain transfer are counted with the second button.</p>
+    <div class="row3"><div><label for="payTok">Token address</label><input id="payTok" placeholder="0x..." autocomplete="off" spellcheck="false"></div><div><label for="payAmt">Amount</label><input id="payAmt" type="number" min="0" step="any" value="0"></div></div>
+    <div class="btns"><button id="b-payin" class="fight" disabled>Pay in</button><button id="b-sweep" class="ghost" disabled>Count what was sent by plain transfer</button></div>
+    <div id="st-pay" class="st"></div>
+  </section>
+
+  <section class="panel" id="hostPanel" hidden>
+    <h2>The market creator's buckets</h2>
+    <p class="dim">Only you can use the target and liquidity buckets, and only for what they are for. Pool tokens the Treasury gets stay in it for good.</p>
+    <h3>Target prizes</h3>
+    <p class="dim">The Treasury posts the target, so it must be an owner of the World first. A prize nobody wins comes back to the bucket (anyone can bring it back once the target ends).</p>
+    <div class="row3">
+      <div><label for="tWorld">World id on the hub</label><input id="tWorld" type="number" min="0" value="0"></div>
+      <div><label for="tdLat">Latitude offset from the room's square</label><input id="tdLat" type="number" value="0"></div>
+      <div><label for="tdLon">Longitude offset</label><input id="tdLon" type="number" value="0"></div>
+      <div><label for="tCharge">Charge to reach (0: none)</label><input id="tCharge" type="text" value="1"></div>
+      <div><label for="tPer">Prize per winner</label><input id="tPer" type="number" min="0" step="any" value="1"></div>
+      <div><label for="tWinners">Winners</label><input id="tWinners" type="number" min="1" max="1000" value="1"></div>
+      <div><label for="tBlocks">Runs for (blocks, 360 or more)</label><input id="tBlocks" type="number" min="360" value="8640"></div>
+    </div>
+    <div class="btns"><button id="b-owner" class="ghost" disabled>Make the Treasury an owner of that World</button><button id="b-target" class="fight" disabled>Post the target</button></div>
+    <div class="row3" style="margin-top:8px"><div><label for="tId">Target id to bring back</label><input id="tId" type="number" min="0" value="0"></div></div>
+    <div class="btns"><button id="b-reclaim" class="ghost" disabled>Bring an ended target's prize back</button></div>
+    <div id="st-tgt" class="st"></div>
+    <h3>Liquidity and charters</h3>
+    <div class="row3">
+      <div><label for="lPartner">Partner token</label><select id="lPartner"></select></div>
+      <div><label for="lAmt">Amount from the liquidity bucket</label><input id="lAmt" type="number" min="0" step="any" value="0"></div>
+      <div><label for="lSlip">Slippage allowed (%)</label><input id="lSlip" type="number" min="0.1" max="20" step="0.1" value="2"></div>
+      <div><label for="lDays">Charter for (days, 1 to 366)</label><input id="lDays" type="number" min="1" max="366" value="30"></div>
+    </div>
+    <div class="btns"><button id="b-lp" class="fight" disabled>Add liquidity</button><button id="b-charter" class="ghost" disabled>Charter the pool</button><button id="b-sub" class="gold" disabled>Pay the chartered pool</button></div>
+    <div id="st-lp" class="st"></div>
+  </section>
+</main>
+<script src="ethers.umd.min.js"></script>
+<script src="arena.js"></script>
+<script>
+"use strict";
+// Compiled from own-chain/contracts/Treasury.sol (ours): solc 0.8.21, optimizer 200 runs, shanghai.
+const TREASURY_BIN = "__TREASURY_BIN__";
+const ROUTER = "0x165C3410fC91EF562C50559f7d2289fEbed552d9";   // PulseX router
+const KNOWN = { WPLS: "0xA1077a294dDE1B09bB078844df40758a5D0f9a27", AFF: "0x24F0154C1dCe548AdF15da2098Fdd8B8A3B8151D", Fomalhaute: "0x7aE73C498A308247BE73688c09c96B3fd06dDB84",
+  Fornax: "0xF6C50fFE7efbDeE63A92E52A4D5E9afF7fb4A4D7", Eris: "0xE843765114992e18061498aeD708537cE9d924FA", Tethys: "0xB6be11F0A788014C1F68C92F8D6CcC1AbF78F2aB", Phobos: "0xb0Ba7D36B7F0505879179ecE7401F24eB653c6E1" };
+const PARTNER_DEFAULT = ["WPLS", "AFF", "Fomalhaute", "Eris", "Tethys"];
+const BUCKETS = ["Gas", "Host", "Land rent", "Arcade prizes", "Target prizes", "Liquidity"];
+const GAS = { make: 4659215n, payTwo: 412940n, release: 220744n, target: 618759n, lp: 353768n };   // measured in own-chain/economy/rehearse_treasury.js (retest/v4)
+const TR_ABI = ["constructor(address gate, address gasWallet, address targets, address router, uint16[6] bps, address[] partners)",
+  "function Gate() view returns (address)", "function Host() view returns (address)", "function GasWallet() view returns (address)", "function TargetBoard() view returns (address)", "function Router() view returns (address)",
+  "function shares() view returns (uint256[6])", "function bucket(address) view returns (uint256[6])", "function sent(address) view returns (uint256[6])", "function tokenList() view returns (address[])",
+  "function partnerList() view returns (address[])", "function poolList() view returns (address[])", "function charterList() view returns (address[])", "function owed(address) view returns (uint256)",
+  "function cutsPaid(address) view returns (uint256)", "function received(address) view returns (uint256)", "function held(address) view returns (uint256)", "function short(address) view returns (uint256)",
+  "function cutOf(uint256) view returns (uint8 state, address token, uint256 cut, bool isCounted, bool isPaid)", "function due(address, uint8) view returns (uint256)", "function lpHeld(address) view returns (uint256)",
+  "function charterEnds(address) view returns (uint256)", "function targetPrize(uint256) view returns (address)",
+  "function payFor(uint256[] duelIds)", "function payIn(address token, uint256 amount)", "function sweep(address token) returns (uint256)", "function release(address token, uint8 b) returns (uint256)",
+  "function postTarget((uint256 worldId, address room, int256 dLat, int256 dLon, uint256 minCharge, address prize, uint256 perWinner, uint32 winners, uint256 blocks, address yuanToken, uint256 minYuan) q) returns (uint256)",
+  "function reclaim(uint256 id) returns (uint256)", "function addLiquidity(address token, address other, uint256 amount, uint256 minOther, uint256 minToken, uint256 minOtherIn, uint256 deadline) returns (uint256)",
+  "function charter(address token, address other, uint256 dayCount) returns (address)", "function subsidize(address token, address other, uint256 amount, uint256 minPrice, uint256 maxPrice, uint256 deadline)",
+  "event Released(address indexed token, uint8 indexed bucket, address indexed to, uint256 amount)"];
+const GATE_ABI = ["function DUEL_BASE() view returns (uint256)", "function Mailbox() view returns (address)", "function Room() view returns (address)", "function addon(uint8) view returns (address)",
+  "event DuelSettled(uint256 indexed duelId, address indexed winner, address indexed loser, uint256 paid, uint256 cut)"];
+const MAIL_ABI = ["function Creator() view returns (address)", "function _hu(address) view returns (uint8)"];
+const ERC = ["function balanceOf(address) view returns (uint256)", "function decimals() view returns (uint8)", "function symbol() view returns (string)", "function allowance(address,address) view returns (uint256)", "function approve(address,uint256) returns (bool)"];
+const RENT_ABI = ["function rent(address) view returns (uint256)", "function squareCount() view returns (uint256)"], HALL_ABI = ["function budget(address) view returns (uint256)"];
+const TG_ABI = ["function Hub() view returns (address)"], HUB_ABI = ["function count() view returns (uint256)", "function worldAt(uint256) view returns (address)"];
+const WORLD_ABI = ["function owner(address) view returns (bool)", "function addOwner(address newOwner)"];
+const ROUTER_ABI = ["function factory() view returns (address)", "function getAmountsOut(uint256, address[]) view returns (uint256[])"], FACTORY_ABI = ["function getPair(address,address) view returns (address)"];
+const PAIR_ABI = ["function token0() view returns (address)", "function getReserves() view returns (uint112, uint112, uint32)"];
+const Q = new URLSearchParams(location.search), REHEARSAL = Q.get("rehearsal") === "1", ALLOWED = REHEARSAL ? [369n, 31337n] : [369n];
+const CHUNK = 50000;   // blocks per log query
+
+const $ = (id) => document.getElementById(id);
+const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; return e; };
+const eq = (a, b) => String(a).toLowerCase() === String(b).toLowerCase();
+const short = (e) => (e && (e.reason || (e.info && e.info.error && e.info.error.message) || e.shortMessage || e.message) || String(e)).slice(0, 300);
+const amt = (v, d) => { const t = ethers.formatUnits(v, d); return t.endsWith(".0") ? t.slice(0, -2) : t; };
+const near = (v, d) => { const t = amt(v, d), k = t.indexOf("."); return k < 0 || t.length - k <= 5 ? t : t.slice(0, k + 5); };
+const pls = (g) => { const x = Number(ethers.formatEther(g * gasPrice)); return x >= 1 ? " (about " + x.toFixed(0) + " PLS at today's gas price)" : ""; };
+const gasText = (g) => "About " + (Number(g) / 1e6).toFixed(2) + " million gas" + pls(g) + ".";
+let provider, signer, wallet, chainId, gasPrice = 0n, G = null, T = null, busy = false, cutsFound = null, done = 0;   // G: the market; T: the Treasury, once read; done: actions finished
+const info = {};   // token => { sym, dec }
+async function tok(t) { const k = t.toLowerCase(); if (info[k]) return info[k]; const c = new ethers.Contract(t, ERC, provider); let sym = t.slice(0, 8), dec = 18;
+  const known = Object.keys(KNOWN).find(n => eq(KNOWN[n], t)); try { sym = await c.symbol(); } catch (e) {} if (known) sym = known; try { dec = Number(await c.decimals()); } catch (e) {} return (info[k] = { sym, dec, c }); }
+const hasCode = async (a) => ethers.isAddress(a) && (await provider.getCode(a)) !== "0x";
+const key = () => "treasury:" + chainId + ":" + G.gate.toLowerCase();
+
+// ---- the market and its Treasury ----------------------------------------------------------------------------------
+async function readMarket() {
+  const a = $("gate").value.trim(); if (!(await hasCode(a))) throw new Error("The gate address is missing or is not a contract on this chain.");
+  const g = new ethers.Contract(a, GATE_ABI, provider); let base; try { base = await g.DUEL_BASE(); } catch (e) {} if (base !== 1n << 128n) throw new Error("That address is not a duel gate of this version.");
+  const mail = new ethers.Contract(await g.Mailbox(), MAIL_ABI, provider);
+  return { gate: ethers.getAddress(a), c: g, mail, creator: await mail.Creator(), room: await g.Room(), rent: await g.addon(3), hall: await g.addon(4) };
+}
+async function readTreasury(a) {
+  if (!(await hasCode(a))) throw new Error("The Treasury address is not a contract on this chain.");
+  const c = new ethers.Contract(a, TR_ABI, provider); let gate; try { gate = await c.Gate(); } catch (e) { throw new Error("That address is not a Treasury."); }
+  if (!eq(gate, G.gate)) throw new Error("That Treasury belongs to another market (gate " + gate + ").");
+  const x = { addr: ethers.getAddress(a), c, host: await c.Host(), gasWallet: await c.GasWallet(), targets: await c.TargetBoard(), router: await c.Router(), shares: (await c.shares()).map(Number), rows: [] };
+  x.partners = await c.partnerList(); x.pools = await c.poolList(); x.charters = await c.charterList();
+  for (const t of await c.tokenList()) { const i = await tok(t); x.rows.push({ t, ...i, received: await c.received(t), owed: await c.owed(t), paid: await c.cutsPaid(t), short: await c.short(t), held: await c.held(t),
+    bucket: (await c.bucket(t)).map(BigInt), sent: (await c.sent(t)).map(BigInt), due: await Promise.all([0, 1, 2, 3].map(b => c.due(t, b))) }); }
+  return x;
+}
+function fact(ul, text, cls) { ul.appendChild(el("li", cls || "", text)); }
+async function drawBooks() {
+  const x = T, ul = $("trFacts"); ul.textContent = "";
+  fact(ul, "Treasury " + x.addr + " for gate " + G.gate + ". " + (eq(x.host, wallet) ? "You are the market creator." : eq(x.gasWallet, wallet) ? "You are the relay." : "This wallet can read it, pay in and release buckets."));
+  fact(ul, "Shares: " + x.shares.map((s, b) => BUCKETS[b] + " " + (s / 100).toFixed(2) + "%").join(", ") + ". Fixed for good.");
+  fact(ul, "Gas goes to the relay " + x.gasWallet + "; the host share to " + x.host + ".");
+  fact(ul, x.partners.length ? "Liquidity may buy, and charters may pay: " + (await Promise.all(x.partners.map(async p => (await tok(p)).sym))).join(", ") + "." : "No partner tokens: the liquidity bucket can only fill.");
+  if (x.pools.length) fact(ul, "PulseX pools it added to (their pool tokens stay here for good): " + x.pools.join(", ") + ".");
+  const tb = $("tokens"); tb.textContent = ""; const hr = tb.insertRow(); for (const h of ["Token", "Came in", "Cuts owed", "Cuts paid", "Not paid in", "Held"]) hr.appendChild(el("th", h === "Token" ? "" : "num", h));
+  for (const r of x.rows) { const tr = tb.insertRow(); if (r.short > 0n) tr.className = "bad"; tr.dataset.token = r.t; tr.insertCell().textContent = r.sym;
+    for (const v of [r.received, r.owed, r.paid, r.short, r.held]) { const c = tr.insertCell(); c.className = "num"; c.textContent = near(v, r.dec); } }
+  if (!x.rows.length) { const tr = tb.insertRow(); const c = tr.insertCell(); c.colSpan = 6; c.className = "dim"; c.textContent = "Nothing has come in yet."; }
+  const bt = $("buckets"); bt.textContent = ""; const h2 = bt.insertRow(); h2.appendChild(el("th", "", "Token")); for (const b of BUCKETS) h2.appendChild(el("th", "num", b));
+  for (const r of x.rows) { const tr = bt.insertRow(); tr.dataset.token = r.t; tr.insertCell().textContent = r.sym;
+    r.bucket.forEach((v, b) => { const c = tr.insertCell(); c.className = "num"; c.textContent = near(v, r.dec) + (b < 4 && r.due[b] !== v ? " (sends " + near(r.due[b], r.dec) + ")" : ""); c.title = "given out so far: " + amt(r.sent[b], r.dec); }); }
+  const lines = [];
+  const rentTok = x.rows.length ? x.rows : [{ t: KNOWN.AFF, sym: "AFF", dec: 18 }];
+  if (G.rent === ethers.ZeroAddress) lines.push("This market has no land rent: the land rent bucket fills and waits.");
+  else { const r = new ethers.Contract(G.rent, RENT_ABI, provider), n = await r.squareCount(); for (const w of rentTok) { const per = await r.rent(w.t); lines.push("Land rent " + G.rent + ": " + (per > 0n ? amt(per, w.dec) + " " + w.sym + " a square a day for " + n + " square" + (n === 1n ? "" : "s") + "." : "no rent set in " + w.sym + ", so the Treasury sends it none. Set the rent in the cut token on the relay desk.")); } }
+  if (G.hall === ethers.ZeroAddress) lines.push("This market has no prize hall: the arcade bucket fills and waits.");
+  else { const h = new ethers.Contract(G.hall, HALL_ABI, provider); for (const w of rentTok) { const b = await h.budget(w.t); lines.push("Prize hall " + G.hall + ": " + (b > 0n ? "a prize of " + amt(b, w.dec) + " " + w.sym + " a period." : "no prize set in " + w.sym + ", so the Treasury sends it none.")); } }
+  if (x.targets === ethers.ZeroAddress) lines.push("No Targets contract: the target bucket cannot be used."); else lines.push("Targets " + x.targets + ": the Treasury posts targets there, as an owner of the World.");
+  const sl = $("setupLines"); sl.textContent = ""; for (const t of lines) sl.appendChild(el("div", "", t));
+  for (const s of ["relTok"]) { const sel = $(s), keep = sel.value; sel.textContent = ""; for (const r of x.rows) { const o = el("option", "", r.sym); o.value = r.t; sel.appendChild(o); } if (keep) sel.value = keep; }
+  const lp = $("lPartner"), keepP = lp.value; lp.textContent = ""; for (const p of x.partners) { const o = el("option", "", (await tok(p)).sym); o.value = p; lp.appendChild(o); } if (keepP) lp.value = keepP;
+  if (!$("payTok").value && x.rows.length) $("payTok").value = x.rows[0].t;
+}
+function drawHud() {
+  const U = $("hud"); U.textContent = ""; U.hidden = !signer; if (!signer) return; U.appendChild(crest(wallet, 60)); const who = el("div");
+  who.appendChild(el("div", "hudname", T && eq(T.host, wallet) ? "Market creator" : T && eq(T.gasWallet, wallet) ? "Relay" : G && eq(G.creator, wallet) ? "Market creator" : "Visitor"));
+  const owedAll = T ? T.rows.filter(r => r.short > 0n).length : 0; who.appendChild(el("div", "small", T ? (owedAll ? owedAll + " token" + (owedAll === 1 ? "" : "s") + " with cuts not paid in" : "Every counted cut is paid in") : "No Treasury read yet")); U.appendChild(who);
+}
+function render() {
+  const creator = !!(G && signer && eq(G.creator, wallet));
+  $("makePanel").hidden = !G || !!T || !signer; $("btn-make").disabled = !creator || busy; $("makeGas").textContent = gasText(GAS.make);
+  const sum = [0, 1, 2, 3, 4, 5].reduce((s, b) => s + Math.round(Number($("sh" + b).value || 0) * 100), 0);
+  $("shSum").className = "st " + (sum === 10000 ? "ok" : "bad"); $("shSum").textContent = "The shares add up to " + (sum / 100).toFixed(2) + "%" + (sum === 10000 ? "." : ": they must add up to 100%.") + (G && !creator && signer ? " Only the market creator (" + G.creator + ") can make the Treasury." : "");
+  for (const p of ["booksPanel", "cutsPanel", "relPanel"]) $(p).hidden = !T; $("hostPanel").hidden = !T || !eq(T.host, wallet);
+  $("b-scan").disabled = !T || busy; $("b-payfor").disabled = !T || busy || !cutsFound || !cutsFound.ids.length;
+  for (let b = 0; b < 4; b++) { const r = T && T.rows.find(z => eq(z.t, $("relTok").value)); $("b-rel" + b).disabled = !T || busy || !r || r.due[b] === 0n; $("b-rel" + b).textContent = BUCKETS[b] + (r ? ": " + near(r.due[b], r.dec) + " " + r.sym : ""); }
+  $("b-payin").disabled = $("b-sweep").disabled = !T || busy;
+  for (const b of ["b-owner", "b-target", "b-reclaim"]) $(b).disabled = !T || busy || T.targets === ethers.ZeroAddress;
+  for (const b of ["b-lp", "b-charter", "b-sub"]) $(b).disabled = !T || busy || !T.partners.length;
+  drawHud();
+}
+async function refresh() { if (T) { T = await readTreasury(T.addr); await drawBooks(); } render(); }
+
+$("connect").onclick = async () => {
+  const pre = $("pre"); pre.className = "st dim"; pre.textContent = "Connecting..."; signer = null; G = null; T = null; cutsFound = null;
+  try {
+    if (!window.ethereum) throw new Error("No browser wallet found. Open this page in a browser that has your wallet extension.");
+    provider = new ethers.BrowserProvider(window.ethereum); await provider.send("eth_requestAccounts", []); const s = await provider.getSigner(); wallet = await s.getAddress(); chainId = (await provider.getNetwork()).chainId;
+    $("who").textContent = wallet + " on chain " + chainId;
+    if (!ALLOWED.includes(chainId)) throw new Error("Switch your wallet to PulseChain (chain id 369) and connect again.");
+    try { gasPrice = (await provider.getFeeData()).gasPrice || 0n; } catch (e) { gasPrice = 0n; }
+    signer = s; G = await readMarket();
+    const a = $("trAddr").value.trim() || localStorage.getItem(key()) || ""; if (a) { $("trAddr").value = a; T = await readTreasury(a); localStorage.setItem(key(), T.addr); await drawBooks(); }
+    if (!$("gasWallet").value) { const last = localStorage.getItem("relay-desk:relay:" + chainId) || ""; if (ethers.isAddress(last)) $("gasWallet").value = last; }
+    pre.className = "st ok"; pre.textContent = (T ? "Treasury " + T.addr + " read." : eq(G.creator, wallet) ? "No Treasury named for this market yet: you can make one below." : "No Treasury named for this market. Paste its address above, or ask the market creator for it.") + (chainId === 31337n ? " REHEARSAL CHAIN - not mainnet." : "");
+  } catch (e) { pre.className = "st bad"; pre.textContent = short(e); if (!G) signer = null; }
+  done++; render();
+};
+async function act(st, fn) {   // runs one action, then reads the books again
+  if (busy) return; busy = true; render(); const s = $(st); s.className = "st dim"; s.textContent = "Checking...";
+  try { const msg = await fn((t) => { s.textContent = t; }); s.className = "st ok"; s.textContent = msg; } catch (e) { s.className = "st bad"; s.textContent = "Not done: " + short(e); }
+  busy = false; try { await refresh(); } catch (e) {} done++; render();
+}
+const sendTx = async (say, what, p) => { say(what + ". Waiting for your wallet, then for the transaction to be mined..."); return (await p).wait(); };
+
+// ---- making it ---------------------------------------------------------------------------------------------------
+(() => { const box = $("partners"); for (const n of Object.keys(KNOWN)) { const l = el("label"); const c = el("input"); c.type = "checkbox"; c.value = KNOWN[n]; c.id = "p-" + n; c.checked = PARTNER_DEFAULT.includes(n); l.appendChild(c); l.appendChild(document.createTextNode(n)); box.appendChild(l); } })();
+$("btn-make").onclick = () => act("st-make", async (say) => {
+  if (!eq(G.creator, wallet)) throw new Error("Only the market creator (" + G.creator + ") makes its Treasury.");
+  const bps = [0, 1, 2, 3, 4, 5].map(b => Math.round(Number($("sh" + b).value || 0) * 100)); if (bps.some(v => v < 0 || v > 10000) || bps.reduce((s, v) => s + v, 0) !== 10000) throw new Error("The shares must add up to 100%.");
+  const gw = $("gasWallet").value.trim(); if (!ethers.isAddress(gw)) throw new Error("Enter the relay wallet's address.");
+  if (Number(await G.mail._hu(gw)) !== 5) throw new Error("That wallet is not this market's relay (it is not at level 5 on the market token).");
+  const tg = $("tgIn").value.trim(); if (tg && !(await hasCode(tg))) throw new Error("The Targets address is not a contract on this chain.");
+  if (bps[4] > 0 && !tg) throw new Error("A target share needs the Targets contract for your hub (or set the target share to 0).");
+  if (tg) { try { await new ethers.Contract(tg, TG_ABI, provider).Hub(); } catch (e) { throw new Error("That address is not a Targets contract."); } }
+  const partners = [...document.querySelectorAll("#partners input:checked")].map(c => c.value); const other = $("partnerOther").value.trim();
+  if (other) { if (!(await hasCode(other))) throw new Error("The other partner token is not a contract on this chain."); if (!partners.some(p => eq(p, other))) partners.push(ethers.getAddress(other)); }
+  if (partners.length > 8) throw new Error("At most 8 partner tokens."); if (bps[5] > 0 && !partners.length) throw new Error("A liquidity share needs at least one partner token.");
+  say("Waiting for your wallet, then for the transaction to be mined...");
+  const c = await new ethers.ContractFactory(TR_ABI, TREASURY_BIN, signer).deploy(G.gate, gw, tg || ethers.ZeroAddress, ROUTER, bps, partners); const rc = await c.deploymentTransaction().wait(); const a = await c.getAddress();
+  const t = await readTreasury(a); if (!eq(t.host, wallet) || !eq(t.gasWallet, gw) || t.shares.join() !== bps.join()) throw new Error("The Treasury at " + a + " does not read back as set.");
+  T = t; $("trAddr").value = a; localStorage.setItem(key(), a); localStorage.setItem("relay-desk:relay:" + chainId, gw); await drawBooks();
+  return "Treasury " + a + " is made (tx " + rc.hash + "). Shares: " + bps.map((s, b) => BUCKETS[b] + " " + (s / 100).toFixed(2) + "%").join(", ") + ". Give the relay this page's link so it pays the cuts in: treasury.html?gate=" + G.gate + "&treasury=" + a;
+});
+
+// ---- the cuts ----------------------------------------------------------------------------------------------------
+async function deployBlock(addr, head) { let lo = 0, hi = head; while (hi - lo > 1) { const mid = Math.floor((lo + hi) / 2); (await provider.getCode(addr, mid)) !== "0x" ? (hi = mid) : (lo = mid); } return hi; }
+$("b-scan").onclick = () => act("st-cuts", async (say) => {
+  const head = await provider.getBlockNumber(), from = await deployBlock(G.gate, head), topic = G.c.interface.getEvent("DuelSettled").topicHash, ids = [];
+  for (let a = from; a <= head; a += CHUNK) { say("Reading settled duels: block " + a + " of " + head + "..."); for (const l of await provider.getLogs({ address: G.gate, topics: [topic], fromBlock: a, toBlock: Math.min(head, a + CHUNK - 1) })) ids.push(BigInt(l.topics[1])); }
+  const open = [], per = {}; for (const id of ids) { const c = await T.c.cutOf(id); if (Number(c.state) !== 4 || c.isPaid) continue; open.push({ id, token: c.token, cut: c.cut }); per[c.token] = (per[c.token] || 0n) + c.cut; }
+  open.sort((a, b) => (a.token.toLowerCase() < b.token.toLowerCase() ? -1 : a.token.toLowerCase() > b.token.toLowerCase() ? 1 : 0));   // one token after another: each run is taken in one go
+  cutsFound = { ids: open.map(o => o.id), per };
+  const box = $("cuts"); box.textContent = ""; box.className = "st " + (open.length ? "" : "ok");
+  if (!open.length) { box.textContent = ids.length + " settled duel" + (ids.length === 1 ? "" : "s") + " found; every cut is paid in."; return "Every cut is paid in."; }
+  const parts = []; for (const [t, v] of Object.entries(per)) { const i = await tok(t); parts.push(amt(v, i.dec) + " " + i.sym); }
+  box.textContent = open.length + " of " + ids.length + " settled duels have a cut not paid in yet: " + parts.join(", ") + " in all."; box.dataset.count = String(open.length);
+  return "Found " + open.length + " cut" + (open.length === 1 ? "" : "s") + " to pay in. " + (eq(T.gasWallet, wallet) ? "You are the relay: press Pay these cuts in." : "The relay normally pays them: the escrow paid the cut to the relay's wallet.");
+});
+$("b-payfor").onclick = () => act("st-cuts", async (say) => {
+  if (!cutsFound || !cutsFound.ids.length) throw new Error("Look for settled duels first.");
+  for (const [t, v] of Object.entries(cutsFound.per)) { const i = await tok(t), have = await i.c.balanceOf(wallet); if (have < v) throw new Error("This wallet holds " + amt(have, i.dec) + " " + i.sym + "; the cuts need " + amt(v, i.dec) + ".");
+    if ((await i.c.allowance(wallet, T.addr)) < v) await sendTx(say, "Letting the Treasury take " + amt(v, i.dec) + " " + i.sym, i.c.connect(signer).approve(T.addr, v)); }
+  await T.c.connect(signer).payFor.staticCall(cutsFound.ids);
+  const rc = await sendTx(say, "Paying in " + cutsFound.ids.length + " cut" + (cutsFound.ids.length === 1 ? "" : "s"), T.c.connect(signer).payFor(cutsFound.ids));
+  const n = cutsFound.ids.length; cutsFound = { ids: [], per: {} }; $("cuts").textContent = "Paid in. Look again to check."; $("cuts").className = "st ok";
+  return "Paid in the cut of " + n + " duel" + (n === 1 ? "" : "s") + ", split at once by the shares. Tx " + rc.hash;
+});
+
+// ---- releases and paying in --------------------------------------------------------------------------------------
+for (let b = 0; b < 4; b++) $("b-rel" + b).onclick = () => act("st-rel", async (say) => {
+  const t = $("relTok").value, i = await tok(t); await T.c.connect(signer).release.staticCall(t, b);
+  const rc = await sendTx(say, "Releasing the " + BUCKETS[b].toLowerCase() + " bucket", T.c.connect(signer).release(t, b)); let sent = 0n;
+  for (const l of rc.logs) { try { const e = T.c.interface.parseLog(l); if (e && e.name === "Released") sent += e.args.amount; } catch (er) {} }
+  return "Sent " + amt(sent, i.dec) + " " + i.sym + " from the " + BUCKETS[b].toLowerCase() + " bucket where it is fixed to go. Tx " + rc.hash;
+});
+$("relTok").onchange = render;
+$("b-payin").onclick = () => act("st-pay", async (say) => {
+  const t = $("payTok").value.trim(); if (!(await hasCode(t))) throw new Error("Enter a token address."); const i = await tok(t); let a; try { a = ethers.parseUnits(String($("payAmt").value || "0"), i.dec); } catch (e) { throw new Error("Enter an amount."); }
+  if (a === 0n) throw new Error("Enter an amount."); if ((await i.c.balanceOf(wallet)) < a) throw new Error("This wallet holds only " + amt(await i.c.balanceOf(wallet), i.dec) + " " + i.sym + ".");
+  if ((await i.c.allowance(wallet, T.addr)) < a) await sendTx(say, "Letting the Treasury take " + amt(a, i.dec) + " " + i.sym, i.c.connect(signer).approve(T.addr, a));
+  await T.c.connect(signer).payIn.staticCall(t, a); const rc = await sendTx(say, "Paying in " + amt(a, i.dec) + " " + i.sym, T.c.connect(signer).payIn(t, a));
+  return "Paid in " + amt(a, i.dec) + " " + i.sym + ", split by the shares. It pays no duel's cut. Tx " + rc.hash;
+});
+$("b-sweep").onclick = () => act("st-pay", async (say) => {
+  const t = $("payTok").value.trim(); if (!(await hasCode(t))) throw new Error("Enter a token address."); const i = await tok(t); const x = await T.c.connect(signer).sweep.staticCall(t);
+  const rc = await sendTx(say, "Counting " + amt(x, i.dec) + " " + i.sym, T.c.connect(signer).sweep(t)); return "Counted " + amt(x, i.dec) + " " + i.sym + " sent by plain transfer, split by the shares. Tx " + rc.hash;
+});
+
+// ---- the market creator: targets, liquidity, charters --------------------------------------------------------------
+async function tgWorld() { const hub = new ethers.Contract(await new ethers.Contract(T.targets, TG_ABI, provider).Hub(), HUB_ABI, provider), k = BigInt($("tWorld").value || "0");
+  if (k >= (await hub.count())) throw new Error("The hub has no World " + k + "."); return { k, w: new ethers.Contract(await hub.worldAt(k), WORLD_ABI, signer) }; }
+$("b-owner").onclick = () => act("st-tgt", async (say) => { const { k, w } = await tgWorld();
+  if (await w.owner(T.addr)) return "The Treasury is already an owner of World " + k + ".";
+  if (!(await w.owner(wallet))) throw new Error("Your wallet is not an owner of World " + k + ", so it cannot add one.");
+  const rc = await sendTx(say, "Making the Treasury an owner of World " + k, w.addOwner(T.addr, { gasLimit: 1000000n })); return "The Treasury is an owner of World " + k + " now, so it can post targets there. Tx " + rc.hash; });
+$("b-target").onclick = () => act("st-tgt", async (say) => {
+  const { k, w } = await tgWorld(); if (!(await w.owner(T.addr))) throw new Error("The Treasury is not an owner of World " + k + " yet: press the button to its left first.");
+  const t = $("relTok").value, i = await tok(t), per = ethers.parseUnits(String($("tPer").value || "0"), i.dec), n = Number($("tWinners").value || "0");
+  const q = { worldId: k, room: G.room, dLat: BigInt($("tdLat").value || "0"), dLon: BigInt($("tdLon").value || "0"), minCharge: BigInt($("tCharge").value || "0"), prize: t, perWinner: per, winners: n, blocks: BigInt($("tBlocks").value || "0"), yuanToken: ethers.ZeroAddress, minYuan: 0n };
+  const id = await T.c.connect(signer).postTarget.staticCall(q); const rc = await sendTx(say, "Posting target " + id, T.c.connect(signer).postTarget(q));
+  return "Posted target " + id + " in World " + k + ": " + amt(per, i.dec) + " " + i.sym + " for each of " + n + " winner" + (n === 1 ? "" : "s") + ", from the target bucket. Players see it on targets.html. Tx " + rc.hash; });
+$("b-reclaim").onclick = () => act("st-tgt", async (say) => { const id = BigInt($("tId").value || "0"); const left = await T.c.connect(signer).reclaim.staticCall(id);
+  const p = await T.c.targetPrize(id), i = await tok(p); const rc = await sendTx(say, "Bringing back target " + id + "'s prize", T.c.connect(signer).reclaim(id)); return "Brought " + amt(left, i.dec) + " " + i.sym + " back to the target bucket. Tx " + rc.hash; });
+async function poolOf(t, o) { const r = new ethers.Contract(ROUTER, ROUTER_ABI, provider), f = new ethers.Contract(await r.factory(), FACTORY_ABI, provider), p = await f.getPair(t, o); if (p === ethers.ZeroAddress) throw new Error("There is no PulseX pool for that pair."); return { r, p }; }
+const slip = () => { const s = Math.round(Number($("lSlip").value || "0") * 100); if (!(s >= 10 && s <= 2000)) throw new Error("Slippage must be 0.1% to 20%."); return BigInt(s); };
+$("b-lp").onclick = () => act("st-lp", async (say) => {
+  const t = $("relTok").value, o = $("lPartner").value, i = await tok(t), oi = await tok(o), a = ethers.parseUnits(String($("lAmt").value || "0"), i.dec), s = slip(); if (eq(t, o)) throw new Error("Pick a partner token other than the bucket token.");
+  const { r } = await poolOf(t, o); const half = a / 2n, out = (await r.getAmountsOut(half, [t, o]))[1], minOther = out * (10000n - s) / 10000n;
+  const dl = BigInt((await provider.getBlock("latest")).timestamp + 1200);
+  const args = [t, o, a, minOther, (a - half) * (10000n - s) / 10000n, minOther * (10000n - s) / 10000n, dl]; await T.c.connect(signer).addLiquidity.staticCall(...args);
+  const rc = await sendTx(say, "Adding liquidity: " + amt(a, i.dec) + " " + i.sym + " to the " + i.sym + "/" + oi.sym + " pool", T.c.connect(signer).addLiquidity(...args));
+  return "Added " + amt(a, i.dec) + " " + i.sym + " from the liquidity bucket to the PulseX " + i.sym + "/" + oi.sym + " pool. Its pool tokens stay in the Treasury for good. Tx " + rc.hash; });
+$("b-charter").onclick = () => act("st-lp", async (say) => { const t = $("relTok").value, o = $("lPartner").value, d = BigInt($("lDays").value || "0"), i = await tok(t), oi = await tok(o);
+  const p = await T.c.connect(signer).charter.staticCall(t, o, d); const rc = await sendTx(say, "Chartering the " + i.sym + "/" + oi.sym + " pool for " + d + " days", T.c.connect(signer).charter(t, o, d));
+  return "Chartered the PulseX " + i.sym + "/" + oi.sym + " pool " + p + " for " + d + " days: you can pay its liquidity providers from the liquidity bucket, at most 2% of its side a day. If you hold shares of that pool, you are paid too: tell your players. Tx " + rc.hash; });
+$("b-sub").onclick = () => act("st-lp", async (say) => {
+  const t = $("relTok").value, o = $("lPartner").value, i = await tok(t), oi = await tok(o), a = ethers.parseUnits(String($("lAmt").value || "0"), i.dec), s = slip(); const { p } = await poolOf(t, o);
+  const pair = new ethers.Contract(p, PAIR_ABI, provider), [r0, r1] = await pair.getReserves(), t0 = await pair.token0(), [rT, rO] = eq(t0, t) ? [r0, r1] : [r1, r0]; if (rT === 0n) throw new Error("That pool is empty.");
+  const price = rO * 10n ** 18n / rT, dl = BigInt((await provider.getBlock("latest")).timestamp + 1200), args = [t, o, a, price * (10000n - s) / 10000n, price * (10000n + s) / 10000n, dl];
+  await T.c.connect(signer).subsidize.staticCall(...args); const rc = await sendTx(say, "Paying " + amt(a, i.dec) + " " + i.sym + " into the chartered pool", T.c.connect(signer).subsidize(...args));
+  return "Paid " + amt(a, i.dec) + " " + i.sym + " into the chartered " + i.sym + "/" + oi.sym + " pool: every share of it is worth more. Tx " + rc.hash; });
+
+for (let b = 0; b < 6; b++) $("sh" + b).oninput = render;
+(() => { $("gate").value = Q.get("gate") || ""; $("trAddr").value = Q.get("treasury") || ""; render(); })();
+</script>
+</body>
+</html>
