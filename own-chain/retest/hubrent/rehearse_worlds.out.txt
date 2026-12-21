@@ -1,4 +1,4 @@
-local copy of PulseChain mainnet, block 28365132
+local copy of PulseChain mainnet, block 28365448
 
 == 1. three Worlds launched from the template, by three different people ==
 [ok]   World A (the host's): WORLD at 0xC4A11bC51F20ef17ae1b94D1991C9219ceF22Ed0  gas 4548269
@@ -10,7 +10,7 @@ local copy of PulseChain mainnet, block 28365132
 [ok]   World B (Ben's): World.Genesis() builds VITUS  gas 1727442
 [ok]   World B (Ben's): WAR at 0x121525a50836042846362fAAB126168b998D1cF2  gas 3948811
 [ok]   World B (Ben's): WAR.Genesis() builds H2O  gas 1808666
-[ok]   World B (Ben's): GWAT at 0x9ae40d21177F53928da4dFF6389dEA33DF2E4558  gas 5578738
+[ok]   World B (Ben's): GWAT at 0x9ae40d21177F53928da4dFF6389dEA33DF2E4558  gas 5618538
 [ok]   World C (Cat's, stays on its own): WORLD at 0x072B5bdBFC5e66B55317Ef4B4d1AE7d61592ebB2  gas 4548269
 [ok]   World C (Cat's, stays on its own): World.Genesis() builds VITUS  gas 1727442
 [ok]   World C (Cat's, stays on its own): WAR at 0xD34052d665891976eE71E097EaAF03Df51e9e3d5  gas 3948811
@@ -57,15 +57,15 @@ local copy of PulseChain mainnet, block 28365132
 [ok]   relay gets level 5  gas 46892
 [ok]   gate gets level 5  gas 46892
 [ok]   host gives up control of the escrow: it stays tied to the gate  gas 23974
-[ok]   Ann: LAU  gas 10924539
+[ok]   Ann: LAU  gas 10924680
 [ok]   Ann: username  gas 160435
 [ok]   Ann: SEI.Start  gas 2856328
 [ok]   Ann: registers on the market (ha)  gas 43477
-[ok]   Ben: LAU  gas 10924363
+[ok]   Ben: LAU  gas 10924730
 [ok]   Ben: username  gas 160435
 [ok]   Ben: SEI.Start  gas 2856328
 [ok]   Ben: registers on the market (ha)  gas 43477
-[ok]   Cat: LAU  gas 10924551
+[ok]   Cat: LAU  gas 10924515
 [ok]   Cat: username  gas 160435
 [ok]   Cat: SEI.Start  gas 2856328
 [ok]   Cat: registers on the market (ha)  gas 43477
@@ -76,10 +76,13 @@ local copy of PulseChain mainnet, block 28365132
 [refused, as it should be] claim with a World listed twice -> a World is listed twice
 [refused, as it should be] claim in a World the hub does not have -> no such World on the hub
 [refused, as it should be] claim with too little gas for both Worlds (the whole claim reverts instead of skipping a World) -> not enough gas for every World: send more gas
-[pass] a wallet's gas estimate covers every World: the same results as with 30 million gas  estimate 5086887 gas; results 2, 2
-[ok]   Ann: hub.claimEverywhere(Zurich square, Worlds 0 and 1)  gas 5018188
+[pass] a wallet's gas estimate covers every World: the same results as with 30 million gas  estimate 5447417 gas; results 0, 0
+[ok]   Ann: hub.claimEverywhere(Zurich square, Worlds 0 and 1)  gas 4680573
+       results per World: World 0: refused on this block | World 1: refused on this block
+[ok]   Ann plays one move in the room (World refuses some blocks; the next move changes that)  gas 658140
+[ok]   Ann: hub.claimEverywhere(Zurich square, Worlds 0 and 1) (try 2)  gas 4984005
        results per World: World 0: claimed | World 1: claimed
-       square height (Bun) per World: 0, 0 -> 54146, 162438
+       square height (Bun) per World: 0, 0 -> 108292, 216584
        Ann's Buzz per World: 0, 0 -> 11112006825558016, 11112006825558016 | her VITUS from each World's own VITUS: 0, 0 -> 14, 14
 [pass] one transaction claimed the square in both connected Worlds
 [pass] World C (not connected) was not touched
@@ -104,49 +107,49 @@ local copy of PulseChain mainnet, block 28365132
 [ok]   duel 1: relay accepts  gas 210919
 [ok]   duel 1: Ann moves  gas 685621
 [ok]   duel 1: Ben moves  gas 721971
-[ok]   duel 1: relay posts Ben as winner (4745210699802551689 vs 3062918952985560653); escrow pays 180  gas 246636
-[refused, as it should be] Ann (the loser) claims -> only the winner, from their own wallet
+[ok]   duel 1: relay posts Ann as winner (4963503361921418881 vs 2517683482154787041); escrow pays 180  gas 246493
+[refused, as it should be] Ben (the loser) claims -> only the winner, from their own wallet
 [refused, as it should be] the relay claims -> only the winner, from their own wallet
-[refused, as it should be] Ben claims with too little gas for the World claims (the whole claim reverts, so no World claim is spent) -> not enough gas for the World claim: send more gas
-[pass] a wallet's gas estimate covers both World claims: at that limit the claim goes through, and running out inside a World would revert it  estimate 5076331 gas
-[ok]   duel 1: Ben claims both squares  gas 4993103
-       event DeedDecided(340282366920…, 0, 0, 289749667149…, 297133789743…, nobody, Ben)
-       event WorldClaimed(340282366920…, 0, 0, Ben, true)
-       event DeedDecided(340282366920…, 1, 1, 289749667149…, 297133789743…, nobody, Ben)
-       event WorldClaimed(340282366920…, 1, 1, Ben, true)
-       deeds: World 0: Ben, World 1: Ben | Ben's Buzz per World 0, 0 -> 11112006825558016, 11112006825558016
-[pass] Ben holds both deeds, one in each World
-[pass] the claim ran on both Worlds in the same transaction (or the deed moved anyway on a refused block)  World 0: claimed, World 1: claimed
-[refused, as it should be] Ben claims duel 1 again -> nothing left to claim on this duel
+[refused, as it should be] Ann claims with too little gas for the World claims (the whole claim reverts, so no World claim is spent) -> not enough gas for the World claim: send more gas
+[pass] a wallet's gas estimate covers both World claims: at that limit the claim goes through, and running out inside a World would revert it  estimate 5469048 gas
+[ok]   duel 1: Ann claims both squares  gas 4778142
+       event DeedDecided(340282366920…, 0, 0, 289749667149…, 297133789743…, nobody, Ann)
+       event WorldClaimed(340282366920…, 0, 0, Ann, true)
+       event DeedDecided(340282366920…, 1, 1, 289749667149…, 297133789743…, nobody, Ann)
+       event WorldClaimed(340282366920…, 1, 1, Ann, false)
+       deeds: World 0: Ann, World 1: Ann | Ann's Buzz per World 11112006825558016, 11112006825558016 -> 22224013651116032, 11112006825558016
+[pass] Ann holds both deeds, one in each World
+[pass] the claim ran on both Worlds in the same transaction (or the deed moved anyway on a refused block)  World 0: claimed, World 1: refused this block
+[refused, as it should be] Ann claims duel 1 again -> nothing left to claim on this duel
 
-== 8. a held square: only Ben can put it on a duel ==
-[ok]   duel 2: Cat stakes 100 AFF and names Ben  gas 509781
-[refused, as it should be] Cat puts Ben's World 1 square on her challenge -> only the square's holder puts it on a duel
-[ok]   duel 2: Ben puts the World 1 square on their side of Cat's challenge  gas 178032
-[pass] defends (gate v4 home turf): on duel 2 Ben defends the World 1 square they hold; Cat, with nothing on her side, does not; Ann, outside the duel, does not
+== 8. a held square: only Ann can put it on a duel ==
+[ok]   duel 2: Cat stakes 100 AFF and names Ann  gas 509793
+[refused, as it should be] Cat puts Ann's World 1 square on her challenge -> only the square's holder puts it on a duel
+[ok]   duel 2: Ann puts the World 1 square on their side of Cat's challenge  gas 178032
+[pass] defends (gate v4 home turf): on duel 2 Ann defends the World 1 square they hold; Cat, with nothing on her side, does not; Ben, outside the duel, does not
        Cat puts nothing on her side: a one-sided land duel
-[ok]   duel 2: Ben matches the stake  gas 348528
+[ok]   duel 2: Ann matches the stake  gas 348528
 [ok]   duel 2: host records the promise (180 to the winner)  gas 52417
 [ok]   duel 2: relay accepts  gas 210931
 [ok]   duel 2: Cat moves  gas 719821
-[ok]   duel 2: Ben moves  gas 687771
-[ok]   duel 2: relay posts Ben as winner (3986420529272867289 vs 2384759503364270089); escrow pays 180  gas 219276
-[ok]   duel 2: Ben claims  gas 2667232
-       deeds: World 0: Ben, World 1: Ben
+[ok]   duel 2: Ann moves  gas 687771
+[ok]   duel 2: relay posts Ann as winner (3265897729324662997 vs 1321954865759324757); escrow pays 180  gas 219276
+[ok]   duel 2: Ann claims  gas 2667253
+       deeds: World 0: Ann, World 1: Ann
 [pass] defends: once duel 2's land is decided nobody defends on it any more
 [pass] the World 1 deed went to duel 2's winner; World 0's did not move
 
 == 9. a refunded land duel decides nothing ==
-[ok]   duel 3: Ann stakes 100 AFF and names Ben  gas 509781
-[ok]   duel 3: Ben puts their World 0 square on Ann's challenge, then never matches  gas 178020
+[ok]   duel 3: Ben stakes 100 AFF and names Ann  gas 509793
+[ok]   duel 3: Ann puts their World 0 square on Ben's challenge, then never matches  gas 178020
 [ok]   duel 3: refund  gas 134880
 [ok]   resolve duel 3 (anyone may)  gas 72519
 [pass] duel 3's land is void and the holder is unchanged
-[refused, as it should be] Ann claims the void duel's land -> the duel is not settled
+[refused, as it should be] Ben claims the void duel's land -> the duel is not settled
 
 == money check: AFF moved only by the duels ==
-  Ann: 300.0 AFF (started with 400)
-  Ben: 560.0 AFF (started with 400)
+  Ann: 560.0 AFF (started with 400)
+  Ben: 300.0 AFF (started with 400)
   Cat: 300.0 AFF (started with 400)
   relay (the cut) 40.0 | escrow 0.0 | WorldHub 0.0 | HubDeeds 0.0 | total 1200.0
 [pass] the hub and the deeds hold no money; the total is what was lent
@@ -163,7 +166,7 @@ checks: 17/17 passed | refusals: 25/25 refused
      1727442  World B (Ben's): World.Genesis() builds VITUS
      3948811  World B (Ben's): WAR
      1808666  World B (Ben's): WAR.Genesis() builds H2O
-     5578738  World B (Ben's): GWAT
+     5618538  World B (Ben's): GWAT
      4548269  World C (Cat's, stays on its own): WORLD
      1727442  World C (Cat's, stays on its own): World.Genesis() builds VITUS
      3948811  World C (Cat's, stays on its own): WAR
@@ -189,19 +192,21 @@ checks: 17/17 passed | refusals: 25/25 refused
        46892  relay gets level 5
        46892  gate gets level 5
        23974  host gives up control of the escrow: it stays tied to the gate
-    10924539  Ann: LAU
+    10924680  Ann: LAU
       160435  Ann: username
      2856328  Ann: SEI.Start
        43477  Ann: registers on the market (ha)
-    10924363  Ben: LAU
+    10924730  Ben: LAU
       160435  Ben: username
      2856328  Ben: SEI.Start
        43477  Ben: registers on the market (ha)
-    10924551  Cat: LAU
+    10924515  Cat: LAU
       160435  Cat: username
      2856328  Cat: SEI.Start
        43477  Cat: registers on the market (ha)
-     5018188  Ann: hub.claimEverywhere(Zurich square, Worlds 0 and 1)
+     4680573  Ann: hub.claimEverywhere(Zurich square, Worlds 0 and 1)
+      658140  Ann plays one move in the room (World refuses some blocks; the next move changes that)
+     4984005  Ann: hub.claimEverywhere(Zurich square, Worlds 0 and 1) (try 2)
      1431057  HubDeeds (ours) for this market
        52718  host registers HubDeeds on the gate (add-on 2, once, for good)
       526881  duel 1: Ann stakes 100 AFF and names Ben
@@ -212,18 +217,18 @@ checks: 17/17 passed | refusals: 25/25 refused
       210919  duel 1: relay accepts
       685621  duel 1: Ann moves
       721971  duel 1: Ben moves
-      246636  duel 1: relay posts Ben as winner (4745210699802551689 vs 3062918952985560653); escrow pays 180
-     4993103  duel 1: Ben claims both squares
-      509781  duel 2: Cat stakes 100 AFF and names Ben
-      178032  duel 2: Ben puts the World 1 square on their side of Cat's challenge
-      348528  duel 2: Ben matches the stake
+      246493  duel 1: relay posts Ann as winner (4963503361921418881 vs 2517683482154787041); escrow pays 180
+     4778142  duel 1: Ann claims both squares
+      509793  duel 2: Cat stakes 100 AFF and names Ann
+      178032  duel 2: Ann puts the World 1 square on their side of Cat's challenge
+      348528  duel 2: Ann matches the stake
        52417  duel 2: host records the promise (180 to the winner)
       210931  duel 2: relay accepts
       719821  duel 2: Cat moves
-      687771  duel 2: Ben moves
-      219276  duel 2: relay posts Ben as winner (3986420529272867289 vs 2384759503364270089); escrow pays 180
-     2667232  duel 2: Ben claims
-      509781  duel 3: Ann stakes 100 AFF and names Ben
-      178020  duel 3: Ben puts their World 0 square on Ann's challenge, then never matches
+      687771  duel 2: Ann moves
+      219276  duel 2: relay posts Ann as winner (3265897729324662997 vs 1321954865759324757); escrow pays 180
+     2667253  duel 2: Ann claims
+      509793  duel 3: Ben stakes 100 AFF and names Ann
+      178020  duel 3: Ann puts their World 0 square on Ben's challenge, then never matches
       134880  duel 3: refund
        72519  resolve duel 3 (anyone may)

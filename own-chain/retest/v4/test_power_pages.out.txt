@@ -1,4 +1,4 @@
-local copy at block 28366349; PowerLog 0x2C93ec22CAc0559EAd85E8E86bd5A5486C7D8c06: cap +10%, cooldown 300 blocks, reveal window 30 blocks
+local copy at block 28366544; PowerLog 0x2C93ec22CAc0559EAd85E8E86bd5A5486C7D8c06: cap +10%, cooldown 300 blocks, reveal window 30 blocks
 
 == A. the host's power-up desk on relay.html ==
 [PASS] the gate has PowerLog 0x2C93ec22CAc0559EAd85E8E86bd5A5486C7D8c06 registered as its power-up add-on
@@ -17,41 +17,41 @@ local copy at block 28366349; PowerLog 0x2C93ec22CAc0559EAd85E8E86bd5A5486C7D8c0
 [PASS] Ann's page lists the three power tokens with what is free for her, matching PowerLog.free (31.0, 1.0, 1.0)
 [PASS] the shared rule on the page: Charge 100 vs 95 with +6% for the second flips the result, +5% does not, 100 vs 80 with +25% ties, a closed seal that could still turn it waits, a forfeit ignores seals, and 100 vs 80 is decided early because even the +12% cap on the closed seal cannot turn it (win,B,true,A | win,A,false,A | tie,A | revealing | forfeit,A | win,A,false,A,true)
 [PASS] Ben's card for duel 11 shows Ann's free power ("Your opponent's power-ups free right now: 31 Fornax (+12%), 1 Tethys (+1%), 1 Eris (+0.01%). That is what they could sea") and a power-up picker
-[PASS] Ann seals 10 Fornax from her page: the chain holds only the fingerprint, her browser keeps the choice ("Your power-up: sealed in block 28366354: 10 Fornax (+5%).")
-       Ben: Sealed 5 Tethys (+5%) in block 28366355. Stake matched. The host's relay accepts the duel next. Tx 0x0496faeaf83556ca9e956e026b3204a551559988ee685b22e06896787619025e
-[PASS] Ben matches without sealing first: his page seals 5 Tethys in block 28366355, then matches the stake in block 28366357
+[PASS] Ann seals 10 Fornax from her page: the chain holds only the fingerprint, her browser keeps the choice ("Your power-up: sealed in block 28366549: 10 Fornax (+5%).")
+       Ben: Sealed 5 Tethys (+5%) in block 28366550. Stake matched. The host's relay accepts the duel next. Tx 0xc2152bc59efc1d59f18f6110940b820c487aa699b4bdadf3ea8412df6ffc282d
+[PASS] Ben matches without sealing first: his page seals 5 Tethys in block 28366550, then matches the stake in block 28366552
 [PASS] v4: once the relay has accepted, neither page offers a power-up picker (seals are closed)
 [PASS] Ben's move is one transaction: his seal is already in
 [PASS] Ben's page does not offer to open his seal before Ann has moved, and says why
 [PASS] Ann had already sealed, so her move is one transaction
-       both moved: Charge Ann 2949686669446750493, Ben 913656574382513077; with both seals closed (each up to +12%) the rule says "win"
+       both moved: Charge Ann 4322888478540551853, Ben 3205293252152983849; with both seals closed (each up to +12%) the rule says "win"
 [PASS] both moved: the Charges are so far apart that no power-up up to the cap could turn it, so the desk can decide now (it does not have to wait for the seals)
 [PASS] both players' pages now offer 'Open my seal'
-       Ben: Opened: 5 Tethys, +5% on your Charge in this duel. That much counts as used for 300 blocks (about 50 min); nothing left your wallet. Tx 0x2525c3f1ab18d73d8cdab3b2f87b78d48cf0d09ed2
+       Ben: Opened: 5 Tethys, +5% on your Charge in this duel. That much counts as used for 300 blocks (about 50 min); nothing left your wallet. Tx 0x6e101a6d3db8f8a483c02705ea2d301404d4036daa
 [PASS] Ben opens: 5 Tethys counted for +5%
 [PASS] with Ann's seal still closed the desk decides "win": her seal could not turn it
 [PASS] Ann opens: 10 Fornax counted for +5%; her page shows both boosts
-       Charge from the chain: Ann 2949686669446750493, Ben 913656574382513077; both +5%; expected Ann
+       Charge from the chain: Ann 4322888478540551853, Ben 3205293252152983849; both +5%; expected Ann
 [PASS] the desk decides "win" with both boosts applied
 [PASS] the result it will post names the PowerLog and both boosts
 [PASS] posted and paid: the gate's winner is Ann, as Charge times (1 + boost) says
 
 == C. a second duel: refusals, the cooldown, a seal never opened ==
-[PASS] Ann's card: 10 Fornax cooling down, 21.0 free ("Fornax: +0.5% a token. You hold 31 (wallet and LAU); 10 used and cooling down, the first of it free again at block 28366663 (about 50 min); 21 free no")
+[PASS] Ann's card: 10 Fornax cooling down, 21.0 free ("Fornax: +0.5% a token. You hold 31 (wallet and LAU); 10 used and cooling down, the first of it free again at block 28366858 (about 50 min); 21 free no")
 [PASS] Cat cannot seal 2.0 Fornax with 1.0 free: "Seal was not done: Only 1 Fornax is free for you right now."
 [PASS] Cat seals the 1.0 Fornax she has free
 [PASS] Ann cannot seal all 31.0 of her Fornax while 10 cool down: "Seal was not done: Only 21 Fornax is free for you right now."
 [PASS] Ann seals no power-up instead (her page still sends a seal, so it gives nothing away)
 [PASS] Cat had already sealed, so matching the stake does not seal again
-[PASS] on another browser Ann's card says the seal cannot be opened there: "Your power-up: sealed in block 28366369. This browser does not have the choice, so it cannot be opened here and counts a"
+[PASS] on another browser Ann's card says the seal cannot be opened there: "Your power-up: sealed in block 28366564. This browser does not have the choice, so it cannot be opened here and counts a"
 [PASS] Ann opens her seal: no power-up
 [PASS] Cat's seal is still closed but could not turn it, so the desk decides "win" now
-[PASS] Cat's line on the desk gives the last block to open her seal: 28366523
-[PASS] after block 28366523 Cat's closed seal counts for nothing ("Player B power-up: sealed but never opened.") and the desk decides "win"; Cat's page no longer offers to open it
+[PASS] Cat's line on the desk gives the last block to open her seal: 28366718
+[PASS] after block 28366718 Cat's closed seal counts for nothing ("Player B power-up: sealed but never opened.") and the desk decides "win"; Cat's page no longer offers to open it
 [PASS] duel 12 posted on Charge alone
 
 == D. the cooldown ends ==
-[PASS] at block 28366663 the 10 Fornax are free again: Ann's card shows 31.0 free of 31.0 held, and no token ever moved
+[PASS] at block 28366858 the 10 Fornax are free again: Ann's card shows 31.0 free of 31.0 held, and no token ever moved
 
 == E. power-ups for a market that has none: deploy and register from the desk ==
        two fresh markets with no add-ons: 0xFe8E6f2f1641E55F817F2Aa23D8937fF976938A7, 0xC89B9D55e83448D60729639bae0425DDC7c115fa

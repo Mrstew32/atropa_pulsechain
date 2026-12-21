@@ -1,4 +1,4 @@
-local copy of PulseChain mainnet, block 28364861; gate under test: all.json
+local copy of PulseChain mainnet, block 28365194; gate under test: all.json
 
 == a market, built as setup.html builds it (the escrow not given up yet) ==
 [ok]   PKMinter(CHO): the market token at 0xC4A11bC51F20ef17ae1b94D1991C9219ceF22Ed0
@@ -51,7 +51,7 @@ local copy of PulseChain mainnet, block 28364861; gate under test: all.json
 [PASS] and accepts market 1, whose escrow has no owner: "Market PKI Tester (㊵), hosted by 0x765414e37D836d3EFDe7613d2C576D063A8340BE. If no result is posted you can take your st"
 
 == 7. a normal duel on market 1, moves through the gate ==
-[ok]   duel 7: the relay posts Ben as the winner (Charge 2216339593128981609 vs 4667617336864665769)  gas 244256
+[ok]   duel 7: the relay posts Ann as the winner (Charge 3925188106065350649 vs 223123910372818117)  gas 244112
 [PASS] duels pay as before with the escrow given up: winner +180, relay's wallet +20
 
 checks: 16 passed, 0 failed

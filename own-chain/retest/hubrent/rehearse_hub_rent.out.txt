@@ -1,7 +1,7 @@
-local copy of PulseChain mainnet, block 28365830 (after rehearse_worlds.js)
+local copy of PulseChain mainnet, block 28366148 (after rehearse_worlds.js)
 
 == 1. where the earlier rehearsal left the land ==
-       the hub has 2 Worlds; the room's square is held by Ben in World 0 and Ben in World 1; the gate has no rent add-on yet
+       the hub has 2 Worlds; the room's square is held by Ann in World 0 and Ann in World 1; the gate has no rent add-on yet
 [pass] the market has HubDeeds as its land and no rent add-on
 
 == 2. the host opens HubRent: the room's square in World 0 and in World 1 ==
@@ -33,16 +33,16 @@ local copy of PulseChain mainnet, block 28365830 (after rehearse_worlds.js)
 [pass] day 0: 0.5 Fomalhaute a square, Eris shared from the short stock (0.15 each), no AFF yet
 
 == 4. day 0: the holders collect ==
-       Ben's land win in World 0: duel 1 (side A); Ben's in World 1: duel 2 (side B)
-[refused, as it should be] Ann (no deed in World 0) collects World 0's rent -> only the deed holder collects the rent
-[refused, as it should be] Ben names duel 2, which decided the same latitude and longitude in World 1, not World 0 -> that duel did not decide this square
-[refused, as it should be] Ben names duel 3, a refunded (void) land duel -> that duel did not decide this square
-[ok]   Ben collects World 0's rent, naming duel 1  gas 248561
-       Ben got 0.5 Fomalhaute, 0.15 Eris, 0.0 AFF in their own wallet
-[pass] Ben got exactly day 0's rent for one square
-[refused, as it should be] Ben collects World 0's rent a second time on day 0 -> today's rent for this square was already collected
-[ok]   Ben collects World 1's rent, naming duel 2 (side B of that duel)  gas 175868
-       Ben got 0.5 Fomalhaute, 0.15 Eris, 0.0 AFF in their own wallet
+       Ann's land win in World 0: duel 1 (side A); Ann's in World 1: duel 2 (side B)
+[refused, as it should be] Ben (no deed in World 0) collects World 0's rent -> only the deed holder collects the rent
+[refused, as it should be] Ann names duel 2, which decided the same latitude and longitude in World 1, not World 0 -> that duel did not decide this square
+[refused, as it should be] Ann names duel 3, a refunded (void) land duel -> that duel did not decide this square
+[ok]   Ann collects World 0's rent, naming duel 1  gas 248561
+       Ann got 0.5 Fomalhaute, 0.15 Eris, 0.0 AFF in their own wallet
+[pass] Ann got exactly day 0's rent for one square
+[refused, as it should be] Ann collects World 0's rent a second time on day 0 -> today's rent for this square was already collected
+[ok]   Ann collects World 1's rent, naming duel 2 (side B of that duel)  gas 175868
+       Ann got 0.5 Fomalhaute, 0.15 Eris, 0.0 AFF in their own wallet
 [pass] World 1's square pays its own holder the same rent
 
 == 5. a World connected later: the host adds its square ==
@@ -58,28 +58,29 @@ local copy of PulseChain mainnet, block 28365830 (after rehearse_worlds.js)
        day 1: free AFF before 4.0; each square pays 1.333333333333333333 AFF today; the Treasury sent 5.999999999999999999 AFF; free AFF now 6.0
 [pass] day 1 shares the 4 AFF between 3 squares, and the Treasury tops the land up to a full day for 3 squares (6 AFF free)
 [pass] World 2's square earns from day 1
-[ok]   duel 4: Ann stakes 100 AFF and names Ben  gas 509781
-[ok]   duel 4: Ann puts the room's square in World 2 (nobody holds it) on side A  gas 177943
-[ok]   duel 4: Ben puts the World 1 square they hold on side B  gas 178032
-[ok]   duel 4: Ben matches the stake  gas 348528
+[ok]   duel 4: Ben stakes 100 AFF and names Ann  gas 509793
+[ok]   duel 4: Ben puts the room's square in World 2 (nobody holds it) on side A  gas 177943
+[ok]   duel 4: Ann puts the World 1 square they hold on side B  gas 178032
+[ok]   duel 4: Ann matches the stake  gas 348528
 [ok]   duel 4: host records the promise (180 to the winner)  gas 52417
 [ok]   duel 4: relay accepts  gas 210931
-[ok]   duel 4: Ann moves  gas 685621
-[ok]   duel 4: Ben moves  gas 687771
-[ok]   duel 4: relay posts Ben as winner (3571711450450702321 vs 2084759503364270089); escrow pays 180  gas 219276
-[ok]   duel 4: Ben claims both squares  gas 4901649
+[ok]   duel 4: Ben moves  gas 685621
+[ok]   duel 4: Ann moves  gas 687771
+[ok]   duel 4: relay posts Ben as winner (1530352650076007929 vs 1224563239984589441); escrow pays 180  gas 219133
+[ok]   duel 4: Ben claims both squares  gas 5057908
 [pass] Ben holds the deeds to both squares on duel 4
 [refused, as it should be] Ann (lost duel 4) collects World 2's rent -> only the deed holder collects the rent
-[ok]   Ben collects World 2's rent, naming duel 4 (the square was on side A)  gas 215188
+[refused, as it should be] Ann names their older win for World 1 after losing the deed -> only the deed holder collects the rent
+[ok]   Ben collects World 2's rent, naming duel 4 (the square was on side A)  gas 232288
        Ben got 0.5 Fomalhaute, 0.0 Eris, 1.333333333333333333 AFF in their own wallet
 [ok]   Ben collects World 1's rent, naming the same duel (the square was on side B)  gas 191097
        Ben got 0.5 Fomalhaute, 0.0 Eris, 1.333333333333333333 AFF in their own wallet
 [pass] one duel with a square on each side pays its winner for both squares
-       Ben does not collect World 0's rent on day 1: it goes back to the host's stock when day 2 opens
+       Ann does not collect World 0's rent on day 1: it goes back to the host's stock when day 2 opens
 
 == 7. day 2: a land win pays for 2 days ==
-[pass] Ben's World 0 win (before HubRent opened, so day 0) no longer pays on day 2  "your last land win on this square is too old: win a land duel on it to earn rent again"
-[refused, as it should be] Ben collects World 0's rent on day 2 -> your last land win on this square is too old: win a land duel on it to earn rent again
+[pass] Ann's World 0 win (before HubRent opened, so day 0) no longer pays on day 2  "your last land win on this square is too old: win a land duel on it to earn rent again"
+[refused, as it should be] Ann collects World 0's rent on day 2 -> your last land win on this square is too old: win a land duel on it to earn rent again
 [ok]   Ben collects World 2's rent on day 2 (duel 4 was staked on day 1)  gas 356946
        Ben got 0.333333333333333333 Fomalhaute, 0.0 Eris, 2.0 AFF in their own wallet
 [refused, as it should be] Ben collects World 2's rent on day 3 -> your last land win on this square is too old: win a land duel on it to earn rent again
@@ -99,7 +100,7 @@ local copy of PulseChain mainnet, block 28365830 (after rehearse_worlds.js)
 [pass] HubRent paid out exactly what came in, no more
 [pass] HubRent holds no AFF stake money: the duel's 180 and 20 went the gate's way
 
-checks: 14/14 passed | refusals: 23/23 refused
+checks: 14/14 passed | refusals: 24/24 refused
 
 == gas ==
      2306098  HubRent (ours): a day is 200 blocks, a land win pays for 2 days
@@ -112,22 +113,22 @@ checks: 14/14 passed | refusals: 23/23 refused
      4389949  Treasury (ours): the whole cut to RENT, for this rehearsal
       213066  host pays 10 AFF into the Treasury (all of it lands in RENT)
       334534  Cat (anyone) releases RENT: HubRent opens day 0 first, then is topped up to a day's AFF rent for both squares
-      248561  Ben collects World 0's rent, naming duel 1
-      175868  Ben collects World 1's rent, naming duel 2 (side B of that duel)
+      248561  Ann collects World 0's rent, naming duel 1
+      175868  Ann collects World 1's rent, naming duel 2 (side B of that duel)
       208103  Cat connects World C to the hub (World 2), for good
       124245  host adds the room's square in World 2: it earns from the next day
       309375  Cat releases RENT on day 1: HubRent opens the day (3 squares share the 4 AFF), then is topped up
-      509781  duel 4: Ann stakes 100 AFF and names Ben
-      177943  duel 4: Ann puts the room's square in World 2 (nobody holds it) on side A
-      178032  duel 4: Ben puts the World 1 square they hold on side B
-      348528  duel 4: Ben matches the stake
+      509793  duel 4: Ben stakes 100 AFF and names Ann
+      177943  duel 4: Ben puts the room's square in World 2 (nobody holds it) on side A
+      178032  duel 4: Ann puts the World 1 square they hold on side B
+      348528  duel 4: Ann matches the stake
        52417  duel 4: host records the promise (180 to the winner)
       210931  duel 4: relay accepts
-      685621  duel 4: Ann moves
-      687771  duel 4: Ben moves
-      219276  duel 4: relay posts Ben as winner (3571711450450702321 vs 2084759503364270089); escrow pays 180
-     4901649  duel 4: Ben claims both squares
-      215188  Ben collects World 2's rent, naming duel 4 (the square was on side A)
+      685621  duel 4: Ben moves
+      687771  duel 4: Ann moves
+      219133  duel 4: relay posts Ben as winner (1530352650076007929 vs 1224563239984589441); escrow pays 180
+     5057908  duel 4: Ben claims both squares
+      232288  Ben collects World 2's rent, naming duel 4 (the square was on side A)
       191097  Ben collects World 1's rent, naming the same duel (the square was on side B)
       356946  Ben collects World 2's rent on day 2 (duel 4 was staked on day 1)
       201846  anyone opens day 3 (roll)

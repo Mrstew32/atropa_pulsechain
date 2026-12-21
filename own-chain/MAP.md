@@ -93,15 +93,19 @@ desk records the duel for the arcade's points (PrizeHall).
 
 ## What has been tested
 
-Every suite on fresh local copies of mainnet with gate v4: `retest/README.md`. In short: the gate alone 94 checks;
-the v4 pages 14; escrow paths 16; setup page 8 of 8 steps; relay desk 49; play page 42; land 27 + 23 + 18 (and 3 of
-3 home turf reads); rent 12 + 34; power-ups 16 + 47; prize hall 32 checks and 36 refusals; arcade pages 61; one
-market with every add-on 28; Worlds and the hub 17 checks and 25 refusals, their pages 36, the play page in hub mode
-16; treasury 42 checks and 48 refusals; bundles and loans 22 and 20; items 19; the LAU retry 6. Earlier, on gate v3:
-the reach probe 19; targets 17 checks and 16 refusals, their page 36 (`worlds/README.md`); items (property 31) 35
-checks with 6 open doors shown (`zmachine-items/README.md`).
-The rerun found two things: identical holdings can tie exactly (the dev's Charge), and the World claim gas guard in
-LandDeeds, HubDeeds and WorldHub was too small; it is now 1/4 of the gas sent.
+Every suite on fresh local copies of mainnet with gate v4, rerun after hub rent, the Treasury page and the
+launcher panel were added: `retest/README.md`. In short: the gate alone 94 checks; the v4 pages 14; escrow paths 16;
+setup page 8 of 8 steps; relay desk 50; play page 42; land 26 + 23 + 18 (and 3 of 3 home turf reads); rent 12 + 34;
+power-ups 16 + 47; prize hall 32 checks and 36 refusals; arcade pages 59; one market with every add-on 28; Worlds
+and the hub 17 checks and 25 refusals, their pages 36, the play page in hub mode 16; hub rent 14 checks and 24
+refusals, its pages 29; the Treasury 42 checks and 48 refusals, its page 42; the World launcher page 25; bundles and
+loans 22 and 20; items 19; the LAU retry 6. Earlier, on gate v3: the reach probe 19; targets 17 checks and 16
+refusals, their page 36 (`worlds/README.md`); items (property 31) 35 checks with 6 open doors shown
+(`zmachine-items/README.md`).
+Nothing failed. A few counts move by one or two from block to block, because some checks only run when the dice give
+them something (H2O to take out, a won arcade run to hand in). The first gate v4 run found two things: identical
+holdings can tie exactly (the dev's Charge), and the World claim gas guard in LandDeeds, HubDeeds and WorldHub was
+too small; it is now 1/4 of the gas sent.
 Not tested: a real wallet extension, and real mainnet.
 
 ## Still open (decide before real stakes)

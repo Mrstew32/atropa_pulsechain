@@ -260,7 +260,8 @@ on the gate. The host sets the rent and stocks it on the relay desk.
 
 Rehearsed on a mainnet copy, then through the pages (`../retest/hubrent/`):
 
-- The rehearsal: 14 of 14 checks and 23 of 23 refusals. Rent was paid on day 0 for the squares won in duels.
+- The rehearsal: 14 of 14 checks and 23 of 23 refusals (24 of 24 on a later block, when the other player won the
+  World duel and its old winner also tried to collect after losing the deed). Rent was paid on day 0 for the squares won in duels.
   The same latitude and longitude in another World was refused, and so was a void duel. A World added later earned
   from the next day. A duel with a square on each side paid both. The rent stopped when its days ran out. The
   Treasury topped it up as it tops up LandRent. Every token balance matched to the wei.
@@ -283,7 +284,7 @@ Rehearsed on a mainnet copy, then through the pages (`../retest/hubrent/`):
 | `rehearse_targets.js` (RoomToken, room, RoomWatch, Targets, wins, flags, closing) | 17 of 17 checks, 16 of 16 refusals |
 | `test_targets_page.js` (targets page: setup, builder, players, rooms, the end) | 36 of 36 |
 | `rehearse_launcher.js` (WorldLauncher: loading the code, two one-transaction launches, ownership, fingerprints, hub) | 31 of 31 checks, 7 of 7 refusals |
-| `rehearse_hub_rent.js` (HubRent after the worlds rehearsal: rent across Worlds, a World added later, expiry, the Treasury) | 14 of 14 checks, 23 of 23 refusals |
+| `rehearse_hub_rent.js` (HubRent after the worlds rehearsal: rent across Worlds, a World added later, expiry, the Treasury) | 14 of 14 checks, 23 or 24 refusals (one depends on who wins) |
 | `test_hub_rent_pages.js` (launch page step 4, relay desk, play page in hub mode) | 29 of 29 |
 | `test_launcher_page.js` (the World launcher from the launch page: deploy, load, two launches, a hub) | 25 of 25 |
 

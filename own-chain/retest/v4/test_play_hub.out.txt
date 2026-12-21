@@ -1,12 +1,12 @@
 roles: "Ben" is the rehearsal's Ann (holds World 0's deed), "Ann" its Ben, "Cat" its Cat
-local copy at block 28365717; 3 Worlds on the hub: 0 Atropa, 1 Ben's World, 2 Dan's World; deeds held by Ben, Ben, nobody
+local copy at block 28366150; 3 Worlds on the hub: 0 Atropa, 1 Ben's World, 2 Dan's World; deeds held by Ben, Ben, nobody
 
 == A. the Territory card spans every World on the hub ==
 [PASS] the market's land is the HubDeeds on the gate, across 3 Worlds: "Land: 0x850341720c41e13D6e1bc897cac4200BB875D8B3 (across 3 Worlds on hub 0x54D2feC9858b0542f7d89227f7BB2cbBBFC00606). Re"
 [PASS] the World picker lists every World: World 0: Atropa | World 1: Ben's World (yours) | World 2: Dan's World
-[PASS] World 0 picked: the card shows its own deed (Ben) and height (1082920), as on chain
-[PASS] World 1 picked: the card shows its own deed (Ben) and height (1191212), as on chain
-[PASS] World 2 picked: the card shows its own deed (nobody) and height (812190), as on chain
+[PASS] World 0 picked: the card shows its own deed (Ben) and height (1137066), as on chain
+[PASS] World 1 picked: the card shows its own deed (Ben) and height (758044), as on chain
+[PASS] World 2 picked: the card shows its own deed (nobody) and height (758044), as on chain
 [PASS] after a reload the page remembers the picked World, and the start card's land box names it
 
 == B. a duel with a square from a different World on each side ==
@@ -15,13 +15,13 @@ local copy at block 28365717; 3 Worlds on the hub: 0 Atropa, 1 Ben's World, 2 Da
 [PASS] Ann starts duel 4 against Ben with the square in World 2 on her side (on chain: side 0 = World 2, waiting)
 [PASS] Ben's duel card shows Ann's square in World 2, and offers to put his own square in World 0 on, then match
 [PASS] Ben puts his square in World 0 on his side (on chain: side 1 = World 0, waiting)
-       duel 4 settled (state 4): Ann wins
-[PASS] Ann's page offers 'Claim the land (2 Worlds)'; Ben's page says the winner can claim the deeds
-       Ann: The deed of your square in World 2 (Dan's World) is yours. It is claimed on World 2 (Dan's World) in your name too. The deed of your opponent's square in World 0 (Atropa) is yours. It is claimed on World 0 (Atropa) in your name too. Tx 0xc2c3336a47261277f8807d
-[PASS] Ann holds both deeds now: World 2 and World 0; each square decided one more time
+       duel 4 settled (state 4): Ben wins
+[PASS] Ben's page offers 'Claim the land (2 Worlds)'; Ann's page says the winner can claim the deeds
+       Ben: The deed of your opponent's square in World 2 (Dan's World) is yours. The claim on World 2 (Dan's World) did not go through this time (World refuses claims on some blocks); the deed moved anyway, and you can claim the square there later from the Territory card
+[PASS] Ben holds both deeds now: World 2 and World 0; each square decided one more time
 [PASS] the page tells the winner what happened in each World
-[PASS] the claim went out with the wallet's estimate plus a quarter (limit 6302690, used 4958924)
-[PASS] both land lines on Ann's duel read settled, and the claim button is gone
+[PASS] the claim went out with the wallet's estimate plus a quarter (limit 6949373, used 4786329)
+[PASS] both land lines on Ben's duel read settled, and the claim button is gone
 
 == C. land rent stays off in hub mode ==
 [PASS] no rent line: this market registered no LandRent, and the page would refuse one in hub mode

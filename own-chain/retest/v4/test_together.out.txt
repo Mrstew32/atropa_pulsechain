@@ -1,4 +1,4 @@
-local copy at block 28367243; one gate 0x0FF8725B918D0136f00C060CbEbe8142Fe05D57a with LandDeeds 0xB559707fBD21e02806995DF53a4f216f83f285B8, LandRent 0x2C93ec22CAc0559EAd85E8E86bd5A5486C7D8c06 and PowerLog 0xDF5081C53151F41a3A7958b3aBa350726A0706E7
+local copy at block 28367569; one gate 0x0FF8725B918D0136f00C060CbEbe8142Fe05D57a with LandDeeds 0xB559707fBD21e02806995DF53a4f216f83f285B8, LandRent 0x2C93ec22CAc0559EAd85E8E86bd5A5486C7D8c06 and PowerLog 0xDF5081C53151F41a3A7958b3aBa350726A0706E7
 
 == A. the host adds a prize hall to the same gate, stocks the rent, and the players get what they need ==
        PrizeHall for the same gate at 0x7F99d15B224F7B59E0384DFc87d55Bb11282bB09: a day is 600 blocks here, points in AFF
@@ -9,8 +9,8 @@ local copy at block 28367243; one gate 0x0FF8725B918D0136f00C060CbEbe8142Fe05D57
        hall: the host sends 60 Fomalhaute in (gas 51526)
        rent: 5 Fomalhaute a square a day, from the next day (gas 30821)
        rent: the host sends 30 Fomalhaute in (gas 34426)
-       host gives Ann 3 Eris for a hall pass (gas 51514)
-       host gives Ben 3 Eris for a hall pass (gas 34402)
+       host gives Ann 3 Eris for a hall pass (gas 34414)
+       host gives Ben 3 Eris for a hall pass (gas 51502)
        host gives Cat 3 Eris for a hall pass (gas 51514)
 
 == B. the relay desk, given only the gate ==
@@ -35,20 +35,20 @@ local copy at block 28367243; one gate 0x0FF8725B918D0136f00C060CbEbe8142Fe05D57
        Ann holds the square; Ben challenges for it
 [PASS] Ben starts duel 13 against the holder; Ann's page offers to put the square on it
 [PASS] Ann puts the square on duel 13 (LandDeeds: waiting, holder then Ann)
-[PASS] both sealed: Ben 5.0 Fornax, Ann 2.0 Tethys (only fingerprints on chain)
-[PASS] both moved: Charge 4246564553474068969 vs 3503688138712627681 is too far apart for any power-up up to +10% to turn, so the desk can decide without waiting
-[PASS] once opened, Ben's 5.0 Fornax are cooling down on chain, and Ben's card says so
-       Charge from the chain: Ben 4246564553474068969 (+2.5%), Ann 3503688138712627681 (+2%); expected Ben
-[PASS] the desk decides "win" with both boosts applied (250 and 200 basis points)
-[PASS] posted and paid: the gate's winner is Ben, as Charge times (1 + boost) says
-[PASS] AFF: Ben +80 (180 back for a 100 stake), Ann -100, the host +20; nothing created or lost (0.0), the gate holds none
-[PASS] Ben's page offers 'Claim the land'
-[PASS] Ben claims: LandDeeds now names Ben as the holder, and the duel says so
+[PASS] both sealed: Ben 1.0 Fornax, Ann 3.0 Tethys (only fingerprints on chain)
+[PASS] both moved: Charge 1256633300388002173 vs 1613656574382513077 is too far apart for any power-up up to +10% to turn, so the desk can decide without waiting
+[PASS] once opened, Ben's 1.0 Fornax are cooling down on chain, and Ben's card says so
+       Charge from the chain: Ben 1256633300388002173 (+0.5%), Ann 1613656574382513077 (+3%); expected Ann
+[PASS] the desk decides "win" with both boosts applied (50 and 300 basis points)
+[PASS] posted and paid: the gate's winner is Ann, as Charge times (1 + boost) says
+[PASS] AFF: Ann +80 (180 back for a 100 stake), Ben -100, the host +20; nothing created or lost (0.0), the gate holds none
+[PASS] Ann's page offers 'Claim the land'
+[PASS] Ann claims: LandDeeds now names Ann as the holder, and the duel says so
 
 == E. the next rent day: the deed holder collects ==
-       (block 28367685: rent day 10) Ben: You can collect it: your land win in duel 13 keeps this square paying you through day 11 (until block 28368084). Win another land duel on it to keep earning after that.
-[PASS] Ben collects day 10's rent on the play page: +5.0 Fomalhaute, the new rate
-[PASS] Ann is told only the deed holder collects
+       (block 28368011: rent day 10) Ann: You can collect it: your land win in duel 13 keeps this square paying you through day 11 (until block 28368410). Win another land duel on it to keep earning after that.
+[PASS] Ann collects day 10's rent on the play page: +5.0 Fomalhaute, the new rate
+[PASS] Ben is told only the deed holder collects
 [PASS] LandRent: 5 Fomalhaute paid out, the rest (32.0) is free stock or set aside
 
 == F. the next hall day: the desk records the duel for the prize hall ==

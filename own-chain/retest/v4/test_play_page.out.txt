@@ -12,7 +12,7 @@
        Market KING STU MARKET (KSM), hosted by 0x765414e37D836d3EFDe7613d2C576D063A8340BE. If no result is posted you can take your stake back after 300 blocks (about 50 min). Moves are due within 40 blocks 
 [PASS] Cy starts with no LAU
 [PASS] page offers 'Create my LAU' and nothing later in the chain yet; start form hidden
-       LAU created at 0x562555Eb750c6DB0E8A13BBA21b806F2a6183A27. Tx 0xe1d828cacc21b277ed9644f7dbca0f94335b59398fd208bc359c9d305928c16e
+       LAU created at 0x562555Eb750c6DB0E8A13BBA21b806F2a6183A27. Tx 0xf0e9df8c9f3501d95aaa0ce82c38e966d606defd13e568546dee3f030f29783f
 [PASS] LAU created through the live factory
 [PASS] after a reload the page still knows the new LAU and offers the username step
 [PASS] the username box holds at most 12 characters (typed 13, kept 12)
@@ -23,7 +23,7 @@
 [PASS] start form still hidden until registered on the market
        Registered on KING STU MARKET. Tx 0x77aa58923237168a939333248d8f5bdc90fec991ba6f92f377319118ace9878d
 [PASS] registered (level 1); nothing left to do in 'Get ready'; start form shown
-       gas Cy used to get ready: 13984921 in 4 transactions
+       gas Cy used to get ready: 13984882 in 4 transactions
 
 == C. strength: what the LAU holds ==
 [PASS] with an empty LAU the page shows a Charge of 0
@@ -31,11 +31,11 @@
 [PASS] tokens in the wallet do not count: Charge still 0
        6 SHIO moved into your LAU. Tx 0x90b34a1160f185bf82390d53249b2fa221e77c890fd6fe135d466b4900f6aff6
 [PASS] both deposits landed in the LAU
-[PASS] Charge is now 1607639278994545609, below the 6 Fomalhaute in the LAU
+[PASS] Charge is now 3183833622990254653, below the 6 Fomalhaute in the LAU
        1 SHIO moved back to your wallet. Tx 0x74137edb458a9b4f5fd5efccf00e26f79939c0eec85d9e2fb4bf8e131f901e7f
 [PASS] taking 1 Fomalhaute back out works: LAU 5, wallet 1
 [PASS] taking out more than the LAU holds is refused
-       In your LAU: 0.02 qZů (room token) and 5 SHIO (Fomalhaute). | In your wallet: 0 qZů and 1 SHIO. | If you moved right now your Charge would be 0.607639. | The room sells its own token for 1000000 Zů each (448.306222772111704849 left), through Purchase on the room contract.
+       In your LAU: 0.02 qZů (room token) and 5 SHIO (Fomalhaute). | In your wallet: 0 qZů and 1 SHIO. | If you moved right now your Charge would be 3.18383. | The room sells its own token for 1000000 Zů each (448.306222772111704849 left), through Purchase on the room contract.
 
 == D. a duel played through the pages ==
 [PASS] relay desk shows the link for players -> play.html?gate=0x0FF8725B918D0136f00C060CbEbe8142Fe05D57a
@@ -45,16 +45,16 @@
        Ann: Stake matched. The host's relay accepts the duel next. Tx 0x04572c84735283a3ac8c90f3ea88e8d50b4cd860ac557c63169cbff61298e604
 [PASS] Cy's page: both stakes in, waiting for the host
 [PASS] after the relay accepts, both players' pages say it is their move
-[PASS] Cy moved through the page: page shows Charge 607639278994545609; the gate recorded 607639278994545609 for the mined move
+[PASS] Cy moved through the page: page shows Charge 3183833622990254653; the gate recorded 3183833622990254653 for the mined move
 [PASS] Cy cannot move twice from the page
 [PASS] Ann's page shows Cy's score before she moves (the second-mover view)
-[PASS] Ann moved through the page: page shows 4244110625317981957; the gate recorded 4244110625317981957
+[PASS] Ann moved through the page: page shows 3983371878469304597; the gate recorded 3983371878469304597
 [PASS] both pages agree before the result is posted: Ann is ahead
 [PASS] relay desk reads the same two scores
        after the duel (AFF): Cy -100 | Ann +80 | host +20 | relay +0 | escrow +0 | gate +0
 [PASS] Ann +80, Cy -100, host +20, relay 0, nothing left in escrow or gate
 [PASS] winner's page says 'You won', loser's page says 'You lost'
-       gas: start a duel (approve + stake) 556758 | match it (approve + join) 395493 | one move 699921 | host: promise 52417, accept 210931, post 237320, send cut 30295
+       gas: start a duel (approve + stake) 556758 | match it (approve + join) 395493 | one move 699921 | host: promise 52417, accept 210931, post 237330, send cut 30295
 
 == E. only one player moves ==
 [PASS] Cy's page: still his move while the deadline is open

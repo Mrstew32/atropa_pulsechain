@@ -1,4 +1,4 @@
-local copy of PulseChain mainnet, block 28364944
+local copy of PulseChain mainnet, block 28365389
 
 == 1. the host sets up a market (as setup.html does): AFF duels in the Zurich room ==
 [ok]   PKMinter(CHO): the market token at 0xC4A11bC51F20ef17ae1b94D1991C9219ceF22Ed0  gas 6563695
@@ -16,8 +16,8 @@ local copy of PulseChain mainnet, block 28364944
 
 == 3. three duels are played and settled; one more is matched and runs out; one is only staked ==
 [ok]   duel 1: Ben wins: 180 AFF to Ben, the 20 AFF cut to the relay wallet (tx.origin)  gas 246550
-[ok]   duel 2: Ben wins: 180 AFF to Ben, the 20 AFF cut to the relay wallet (tx.origin)  gas 219190
-[ok]   duel 3: Ben wins: 180 AFF to Ben, the 20 AFF cut to the relay wallet (tx.origin)  gas 219190
+[ok]   duel 2: Ann wins: 180 AFF to Ann, the 20 AFF cut to the relay wallet (tx.origin)  gas 219037
+[ok]   duel 3: Ben wins: 180 AFF to Ben, the 20 AFF cut to the relay wallet (tx.origin)  gas 219180
 [PASS] each settled duel's cut is 20 AFF, and the escrow paid it to the relay wallet  duel 1: 20, duel 2: 20, duel 3: 20
 [ok]   duel 4: the refund window is over; anyone sends both stakes back (no cut)  gas 192932
 [PASS] duel 4 is refunded (state 5) and duel 5 is only staked (state 1)
@@ -117,7 +117,7 @@ local copy of PulseChain mainnet, block 28364944
 [refused, as it should be] the host posts more than the bucket holds (11.44 AFF) -> not that much in the targets bucket
 [ok]   the host posts target 0: a Charge of 1 wei on the Zurich room's own square, 2 AFF each for 3 winners  gas 618759
 [PASS] the 6 AFF prize moved from the bucket into Targets; the Treasury is the target's builder
-[ok]   Ann hits target 0  gas 3173996
+[ok]   Ann hits target 0  gas 3173986
 [PASS] Ann's claim landed in the host's World and she won the target  tries 1
 [refused, as it should be] reclaim before the target ends -> it has not ended yet
 [refused, as it should be] reclaim a target the Treasury did not post -> this treasury did not post that target
@@ -139,14 +139,14 @@ local copy of PulseChain mainnet, block 28364944
 [refused, as it should be] release the pool tokens through HOST -> that bucket is empty
 [PASS] the Treasury has no transfer, withdraw, remove, rescue or approve function: nothing moves the pool tokens out
 [ok]   Ben pays in 10 AFF (anyone can: pass fees, gifts)  gas 126363
-[ok]   the host adds the LP bucket (1.774807 AFF) to the AFF/WPLS pool  gas 328228
+[ok]   the host adds the LP bucket (1.774807 AFF) to the AFF/WPLS pool  gas 328236
 [PASS] two pools now, each pool token held here for good  0x856DAe0C, 0x15517265
 
 == 13. when the relay does not pay ==
 [ok]   duel 6: Ann wins: 180 AFF to Ann, the 20 AFF cut to the relay wallet (tx.origin)  gas 219180
 [ok]   Cat (anyone) counts duel 6  gas 84269
 [PASS] the relay has not paid duel 6's cut yet: 20 AFF short, for anyone to see (the 15 AFF of gifts do not cover it)
-[ok]   duel 7: Ann wins: 180 AFF to Ann, the 20 AFF cut to the relay wallet (tx.origin)  gas 219037
+[ok]   duel 7: Ann wins: 180 AFF to Ann, the 20 AFF cut to the relay wallet (tx.origin)  gas 219047
 [ok]   the relay pays duels 6 and 7 in one call (one is counted, one is not)  gas 231321
 [PASS] square again: 5 duels, 100 AFF of cuts, each duel paid once, one CutPaid event each
 
@@ -173,8 +173,8 @@ local copy of PulseChain mainnet, block 28364944
 [PASS] the price moved no more than the day's cap allows (2%)
 [PASS] the books: exactly 183.322944 AFF went out of the LP bucket into the pool
 [refused, as it should be] a second payment the same day that would pass the day's cap -> over the day's cap for that pool (2% of its side)
-[ok]   the host adds 26.371963 AFF of liquidity to the same pool (the next deposit is when PulseX takes its protocol share)  gas 277306
-       PulseX's fee address 0xd6cA7ee0 got 175807719051732960 pool shares, worth about 44.4012 AFF: the protocol's share of the pool's growth, from swap fees and the payment alike
+[ok]   the host adds 26.371963 AFF of liquidity to the same pool (the next deposit is when PulseX takes its protocol share)  gas 268973
+       PulseX's fee address 0xd6cA7ee0 got 175807719051732930 pool shares, worth about 44.4012 AFF: the protocol's share of the pool's growth, from swap fees and the payment alike
 [PASS] most of the payment stays with the pool's liquidity providers  the protocol took about 24.2% of what was paid in
 [ok]   a day later the cap starts over: the host pays 92.709802 AFF again  gas 118062
 [refused, as it should be] after the 30 days the pool is paid no more -> that pool has no running charter
@@ -200,8 +200,8 @@ gas:
        46892  gate gets level 5
        23974  host gives up control of the escrow: it stays tied to the gate
       246550  duel 1: Ben wins: 180 AFF to Ben, the 20 AFF cut to the relay wallet (tx.origin)
-      219190  duel 2: Ben wins: 180 AFF to Ben, the 20 AFF cut to the relay wallet (tx.origin)
-      219190  duel 3: Ben wins: 180 AFF to Ben, the 20 AFF cut to the relay wallet (tx.origin)
+      219037  duel 2: Ann wins: 180 AFF to Ann, the 20 AFF cut to the relay wallet (tx.origin)
+      219180  duel 3: Ben wins: 180 AFF to Ben, the 20 AFF cut to the relay wallet (tx.origin)
       192932  duel 4: the refund window is over; anyone sends both stakes back (no cut)
      4548269  WORLD (template)
      1727442  World.Genesis()
@@ -236,18 +236,18 @@ gas:
       184888  next period: Cat releases ARCADE
        47859  the host makes the Treasury an owner of their World (World.addOwner)
       618759  the host posts target 0: a Charge of 1 wei on the Zurich room's own square, 2 AFF each for 3 winners
-     3173996  Ann hits target 0
+     3173986  Ann hits target 0
        81462  the target ends; Cat (anyone) brings the unwon prize back
       353768  the host adds the LP bucket (11.44 AFF) to the AFF/Fomalhaute pool: half swapped, both pooled (at least 97% of the quote)
       126363  Ben pays in 10 AFF (anyone can: pass fees, gifts)
-      328228  the host adds the LP bucket (1.774807 AFF) to the AFF/WPLS pool
+      328236  the host adds the LP bucket (1.774807 AFF) to the AFF/WPLS pool
       219180  duel 6: Ann wins: 180 AFF to Ann, the 20 AFF cut to the relay wallet (tx.origin)
        84269  Cat (anyone) counts duel 6
-      219037  duel 7: Ann wins: 180 AFF to Ann, the 20 AFF cut to the relay wallet (tx.origin)
+      219047  duel 7: Ann wins: 180 AFF to Ann, the 20 AFF cut to the relay wallet (tx.origin)
       231321  the relay pays duels 6 and 7 in one call (one is counted, one is not)
       101471  the host charters the AFF/Fomalhaute pool for 30 days
        93500  the host pays in 2,500 AFF (a gift, split by the shares like any money that comes in)
       152262  the host pays the pool 183.322944 AFF from the LP bucket, straight in, and the pool counts it
-      277306  the host adds 26.371963 AFF of liquidity to the same pool (the next deposit is when PulseX takes its protocol share)
+      268973  the host adds 26.371963 AFF of liquidity to the same pool (the next deposit is when PulseX takes its protocol share)
       118062  a day later the cap starts over: the host pays 92.709802 AFF again
        47986  the host charters it again, a new charter after the old one ended

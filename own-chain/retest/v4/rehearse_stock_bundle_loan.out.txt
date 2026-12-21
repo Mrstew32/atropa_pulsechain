@@ -1,4 +1,4 @@
-local copy of PulseChain mainnet, block 28364953
+local copy of PulseChain mainnet, block 28365397
 
 == 1. a market (as setup.html builds it) and two players ==
 [ok]   PKMinter(CHO): the market token at 0xC4A11bC51F20ef17ae1b94D1991C9219ceF22Ed0  gas 6563695
@@ -31,7 +31,7 @@ local copy of PulseChain mainnet, block 28364953
        Phobos: cap 58364, supply 547, unsold stock in the room 448.306223; its price list: AFF 0, Eris 0, Fomalhaute 0, Fornax 0, Tethys 0
 [PASS] Phobos is the one power token still minting: room play adds to its stock, sold at the room owner's prices
 [ok]   Ann sells 1 Tethys back to Tethys itself (Redeem)  gas 72053
-[PASS] she gets exactly 1 AFF from its reserve: a floor of 1 AFF, while PulseX pays about 1406 AFF for one
+[PASS] she gets exactly 1 AFF from its reserve: a floor of 1 AFF, while PulseX pays about 1401 AFF for one
 [ok]   Ann chats on her LAU  gas 124944
        mint: 1 ANN into its own stock
 [PASS] a chat mints 1 ANN into her LAU's own stock
@@ -54,7 +54,7 @@ local copy of PulseChain mainnet, block 28364953
 [refused, as it should be] the host makes 10 without approving the basket -> approve every basket token first
 [ok]   the host hands in 10 baskets and makes 10 PWR5  gas 289479
 [PASS] the bundle holds exactly what its 10 units need, token by token
-       one PWR5 at PulseX prices: about 922.7 AFF (Fornax 225.8, Fomalhaute 142.1, Eris 302.9, Tethys 142.2, Phobos 109.8)
+       one PWR5 at PulseX prices: about 919.5 AFF (Fornax 225.0, Fomalhaute 141.6, Eris 301.8, Tethys 141.7, Phobos 109.4)
 [refused, as it should be] Cat unmakes 2 while holding 1 -> you do not hold that many
 [ok]   Cat unmakes 1 PWR5 and gets the basket  gas 232269
 [PASS] she got exactly one basket, the unit was burned (supply 9), and nothing was kept
@@ -80,9 +80,9 @@ local copy of PulseChain mainnet, block 28364953
 [PASS] her debt shows as a balance below zero: -0.5 PWR5 (Maria's AD idea)
 [refused, as it should be] the host takes back more than is not lent (4.5) -> that much is not in the offer right now
 [refused, as it should be] the host claims Ann's collateral before it is due -> not due yet
-[ok]   duel 2: Ann seals a power-up (hidden: 0.5 PWR5)  gas 101647
+[ok]   duel 2: Ann seals a power-up (hidden: 0.5 PWR5)  gas 101635
 [ok]   duel 2: Ben seals (no power-up)  gas 101702
-[ok]   duel 2: Ann opens her seal  gas 180411
+[ok]   duel 2: Ann opens her seal  gas 180399
 [ok]   duel 2: Ben opens his seal  gas 73427
 [PASS] PowerLog counts Ann's borrowed bundle: +5% on her Charge, from 0.5 PWR5 she holds but does not own
 [PASS] nothing was spent: the bundle is still in her wallet
@@ -125,11 +125,11 @@ gas:
      1557955  LoanDesk (ours)
       248025  the host offers 5 PWR5: 1,000 AFF collateral and 4 AFF a day per bundle, up to 7 days
       288571  Ann borrows 0.5 PWR5 for 1 day
-      101647  duel 2: Ann seals a power-up (hidden: 0.5 PWR5)
+      101635  duel 2: Ann seals a power-up (hidden: 0.5 PWR5)
       101702  duel 2: Ben seals (no power-up)
       667564  duel 2: Ann moves
       669714  duel 2: Ben moves
-      180411  duel 2: Ann opens her seal
+      180399  duel 2: Ann opens her seal
        73427  duel 2: Ben opens his seal
        99939  Ann repays the 0.5 PWR5
       271471  Ben borrows 0.5 PWR5 for 1 day

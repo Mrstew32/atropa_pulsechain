@@ -1,3 +1,50 @@
+# Hub rent, the Treasury page and one-transaction World launch on a mainnet copy (2026-12-21)
+
+New: `HubRent` (land rent on hub land), `treasury.html`, and the World launcher panel on `world-launch.html`. The
+relay desk now points to the Treasury page for paying cuts. Then every suite was rerun on gate v4. Fresh local
+copies of PulseChain mainnet (anvil fork, chain 31337, mainnet's 24,576-byte code limit, blocks 28,365,194 to
+28,366,556). Nothing was sent to mainnet or testnet. The outputs in `v4/` are now from this rerun; the first gate v4
+run's outputs are in the git history (commit d3fd400a7).
+
+| Suite | Result |
+|---|---|
+| `../worlds/rehearse_hub_rent.js` (rent across Worlds, a World added later, expiry, the Treasury tops it up) | 14 of 14 checks; 23 of 23 refusals, then 24 of 24 on a later block (`hubrent/`) |
+| `../worlds/test_hub_rent_pages.js` (launch step 4, the relay desk, the play page) | 29 of 29 |
+| `../economy/test_treasury_page.js` (make it, pay 3 cuts at once, release, targets, liquidity, a charter, a subsidy, the books) | 42 of 42 (`treasury-page/`) |
+| `../worlds/test_launcher_page.js` (deploy the launcher, load its 4 parts, a whole World in one transaction, a second builder) | 25 of 25 (`launcher-page/`) |
+| `../duel-safety/test_escrow_paths.js` | 16 of 16 |
+| `../mainnet-rehearsal/test_setup_page.js`, relay prep, `test_relay_page.js`, `test_play_page.js` | 8 of 8 steps (8,997,016 gas), ok, 50 of 50 (one new: the cut points to the Treasury page), 42 of 42 |
+| `../world-fixes/rehearse_land_duel.js`, then the land page, land setup page and land extras | 20 of 20 refusals and 3 of 3 `defends` reads; 26, 23 (18,826,212 gas), 18 |
+| `../world-fixes/rehearse_land_rent.js`, `test_land_rent_pages.js` | 12 checks and 15 of 15 refusals; 34 of 34 |
+| `../world-fixes/rehearse_power.js`, `test_power_pages.js` | 16 checks and 13 of 13 refusals; 47 of 47 |
+| `../prize-hall/rehearse_prize_hall.js`, `test_arcade_pages.js` | 32 checks and 36 of 36 refusals; 59 of 59 |
+| `../together/test_together.js` (after land, rent and power on the same copy) | 28 of 28 |
+| `../worlds/rehearse_worlds.js`, `test_world_pages.js`, `test_play_hub.js` | 17 of 17 checks and 25 of 25 refusals; 36 of 36; 16 of 16 |
+| `../economy/rehearse_treasury.js`, `rehearse_stock_bundle_loan.js` | 42 of 42 checks and 48 of 48 refusals; 22 of 22 checks and 20 of 20 refusals |
+| `../zmachine-items/test_items_page.js`, `lau-retry/test_lau_retry.js` | 19 of 19; 6 of 6 |
+
+Nothing failed. Some counts move with the block the copy starts from, because some checks only run when the dice
+give them something to check:
+
+- **H2O.** Maria's World hands out H2O only when a block's draw beats the best one recorded. When it does not,
+  there is no H2O in the YUE, so "take H2O out" and "take out more than the YUE holds" are skipped. The first land
+  rehearsal of this rerun had 19 of 19 refusals for that reason (World also refused Ann's first claim on that
+  block); run again on a later block it had 20 of 20. The land page had 26 checks instead of 27 for the same reason.
+- **The arcade bot.** On this block's seeds the bot lost its two runs, and only a won run is handed in on chain, so
+  the arcade page had 59 checks instead of 61.
+- **Who wins.** In the hub rent rehearsal the other player won the World duel this time, which adds one refusal
+  (the old winner tries to collect after losing the deed): 24 instead of 23.
+
+Two things about running the tests themselves:
+
+- **A stall in the test tool, not in the contracts.** When the machine was busy, ethers sometimes checked for a
+  receipt before the local chain had mined the transaction, then waited for a new block that never came, because
+  nothing else was sending. The land setup page, World pages and arcade pages hung that way in the first pass
+  (four tracks at a time) and were stopped. Run two tracks at a time they all passed. On mainnet new blocks keep
+  coming, so a page does not hang like this.
+- **Disk.** Each stopped local copy leaves about 1.3 GB in `/root/.foundry/anvil/tmp`. The runner now clears that
+  folder between waves when no copy is running.
+
 # Gate v4 on a mainnet copy (2026-12-21)
 
 Gate v4 (`../gate-v4/README.md`): the Charge each player can count is capped at the Fomalhaute their LAU held when

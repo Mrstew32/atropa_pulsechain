@@ -15,23 +15,24 @@
 [PASS] accept is disabled while there is no promise
        No unused promise of 180 Ⓐ yet. The market creator has to declare one before the relay can accept.
 [PASS] market creator page offers to declare the promise for this duel
-       creator: Promise declared: 180 Ⓐ to the winner. Tx 0x91fbc2e7b4c265745ddff8e9ea74e3ae7b024245960301ece768e5d8b7daa7ef
+       creator: Promise declared: 180 Ⓐ to the winner. Tx 0xe41b73549dc064f040481c808f20799053c46d0960208ecd9f052ab03965db5d
 [PASS] outsider page shows the duel with no buttons
 [PASS] accept is enabled once the promise exists
-       relay: Accepted at block 28364892. Both players can move up to block 28364932. Tx 0x56d3711c39579612b08aedaca53298041a2e5676878a028d11504ab317739e20
+       relay: Accepted at block 28365440. Both players can move up to block 28365480. Tx 0x892f8ccd71b5eb02946e6fb3f3e47d2b3edbef9168d8cc31e98fb5ee805d368b
 [PASS] duel is accepted and waiting for moves; no post button: true
 [PASS] a direct CHEON.Su by Ann (not through the gate) is not counted as her move
 [PASS] one player moved, deadline not reached: still waiting, no post button
 [PASS] a second move by Ann is refused by the gate -> "you already moved in this duel"
-[PASS] Ann: page shows Charge 894203390812196733 in block 28364894; the gate's Moved event says 894203390812196733 in block 28364894 (move gas 685621)
-[PASS] Ben: page shows Charge 4625011615433440401; the gate recorded 4625011615433440401
-[PASS] page decides a win; true winner is Ben
-       Will be posted: {"game":"world-duel","market":"KSM","duel":"101","room":"0xb0Ba7D36B7F0505879179ecE7401F24eB653c6E1","rule":"gate-move/40+cap","player":"0x3C44CdDdB6a900fa2b585dd299e03d12FA4293BC","lau":"0x16CED579604c2F4B165Bbc5Ea2Ef95B6ede7B15b","outcome":"win","score":["4625011615433440401","894203390812196733"],"moved":[28364895,28364894],"pay":{"token":"Ⓐ","amount":"180"}}
+[PASS] Ann: page shows Charge 4745210699802551689 in block 28365442; the gate's Moved event says 4745210699802551689 in block 28365442 (move gas 685621)
+[PASS] Ben: page shows Charge 2375675618862294809; the gate recorded 2375675618862294809
+[PASS] page decides a win; true winner is Ann
+       Will be posted: {"game":"world-duel","market":"KSM","duel":"101","room":"0xb0Ba7D36B7F0505879179ecE7401F24eB653c6E1","rule":"gate-move/40+cap","player":"0x70997970C51812dc3A010C7d01b50e0d17dc79C8","lau":"0xD9F3B993B761bF5B3e6E447a2356A2f08a4b3B78","outcome":"win","score":["4745210699802551689","2375675618862294809"],"moved":[28365442,28365443],"pay":{"token":"Ⓐ","amount":"180"}}
 [PASS] a player's page has no post button
-       relay: Result posted and paid. Tx 0x60de3df72e9b6968a5d18cfdde94a4467e26d4fa16c912ac94b1163eaeb620b3
-       after posting (AFF): Ann -100 | Ben +80 | creator +0 | relay +20 | escrow +0 | gate +0 | token +0
-[PASS] Ben +80, Ann -100, cut 20 sits with the relay, nothing left in escrow, gate or market token
+       relay: Result posted and paid. Tx 0x0aba5d68f6b62759983560034b2425b8e7f9c876346a57e4af281af9e5b5a252
+       after posting (AFF): Ann +80 | Ben -100 | creator +0 | relay +20 | escrow +0 | gate +0 | token +0
+[PASS] Ann +80, Ben -100, cut 20 sits with the relay, nothing left in escrow, gate or market token
 [PASS] relay page offers to send the cut on
+[PASS] and points to the Treasury page, to pay the cut in there instead
 [PASS] after sending the cut: relay 0, market creator +20
 [PASS] the cut button is gone once sent
 
@@ -48,21 +49,21 @@
 
 == D. duel 103: nobody moves ==
 [PASS] after the deadline: no result, no post button, refund not open yet
-       [detail] duel 103: state 3 decision none | load: Read up to block 28364997. | buttons []
+       [detail] duel 103: state 3 decision none | load: Read up to block 28365545. | buttons []
          100 Ⓐ each. Pot 200 Ⓐ: 180 Ⓐ to the winner, 20 Ⓐ cut.
          Player A 0x70997970C51812dc3A010C7d01b50e0d17dc79C8 vs player B 0x3C44CdDdB6a900fa2b585dd299e03d12FA4293BC
-         Accepted in block 28364955. Last block for a move: 28364995 (passed).
+         Accepted in block 28365503. Last block for a move: 28365543 (passed).
          Player A 0x709979...dc79C8 has not moved.
          Player B 0x3C44Cd...4293BC has not moved.
          Loadouts locked at acceptance: player A's Charge counts up to 5, player B's up to 7 (the Fomalhaute on each LAU then).
          Nobody moved. No result will be posted.
-         Player A's stake can be refunded from about block 28365252, player B's a little later (its own refund time).
+         Player A's stake can be refunded from about block 28365800, player B's a little later (its own refund time).
 
 == E. duel 104: a balance change and a move in the same block ==
-[PASS] a Fomalhaute transfer into Ben's LAU and Ben's move landed in the same block (28365004), transfer first
-[PASS] the page shows the Charge the gate recorded for that move (1396486866247591689): nothing is replayed, so a same-block change cannot fool it
+[PASS] a Fomalhaute transfer into Ben's LAU and Ben's move landed in the same block (28365552), transfer first
+[PASS] the page shows the Charge the gate recorded for that move (1601192179062648161): nothing is replayed, so a same-block change cannot fool it
 [PASS] Ann's move in the same duel is read correctly
-[PASS] duel 104 decided on the recorded Charges (Ann); left unposted on purpose, to be refunded below
+[PASS] duel 104 decided on the recorded Charges (Ben); left unposted on purpose, to be refunded below
 
 == F. duel 105 is never accepted; then time passes beyond the refund window ==
 [PASS] duel 105: page will not accept a duel that is past its refund time
@@ -80,4 +81,4 @@
 [PASS] the sent cut is remembered
 
 page errors: none
-RESULT: 49 passed, 0 failed
+RESULT: 50 passed, 0 failed

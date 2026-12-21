@@ -1,4 +1,4 @@
-local copy at block 28366466; hub 0x54D2feC9858b0542f7d89227f7BB2cbBBFC00606 with 3 Worlds; the rehearsal's HubRent 0xe80650f9f6E6cf7B4Db4f6c6398a7FAdE2cB562D lists 3 squares, day 3
+local copy at block 28366784; hub 0x54D2feC9858b0542f7d89227f7BB2cbBBFC00606 with 3 Worlds; the rehearsal's HubRent 0xe80650f9f6E6cf7B4Db4f6c6398a7FAdE2cB562D lists 3 squares, day 3
 
 == A. world-launch.html, step 4: HubRent for a fresh market ==
        a fresh market without land: 0x77D8094bba9048DC14c02fB8c17bA88363207910 (room Zurich)
@@ -19,7 +19,7 @@ local copy at block 28366466; hub 0x54D2feC9858b0542f7d89227f7BB2cbBBFC00606 wit
 
 == B. the host's rent desk on relay.html names HubRent ==
 [PASS] the desk takes the rent contract from the gate (add-on 3)
-[PASS] the desk reads HubRent: "HubRent, for land across the Worlds of hub 0x54D2feC9858b0542f7d89227f7BB2cbBBFC00606. Day 3 (a day is 200 blocks, about 33 min; this one ends at block 28366631). 3 squares earn rent; a holder earns for 2 days after each"
+[PASS] the desk reads HubRent: "HubRent, for land across the Worlds of hub 0x54D2feC9858b0542f7d89227f7BB2cbBBFC00606. Day 3 (a day is 200 blocks, about 33 min; this one ends at block 28366949). 3 squares earn rent; a holder earns for 2 days after each"
 [PASS] set a Fornax rent of 0.1 a square a day: "Rent set: 0.1 Fornax per square per day, from the next day that opens. Send enough in to cover it. T"
 [PASS] sent 1 Fornax in from the desk
 [PASS] sent 2 Fomalhaute in from the desk
@@ -27,21 +27,21 @@ local copy at block 28366466; hub 0x54D2feC9858b0542f7d89227f7BB2cbBBFC00606 wit
 
 == C. a land duel on the hub, then the winner collects on play.html ==
        day 4 of the rehearsal's HubRent (the Fornax rent applies from here)
-       duel 5: Ann put World 3's square on side A, Ben the World 1 square on side B; Ann won and holds both
-[PASS] Ann holds the deeds to World 1 and World 3
-       Rent: this square in World 1 (Ben's World) pays its deed holder 0.5 Fomalhaute, 1.777777777777777777 Ⓐ, 0.1 Fornax today. Day 4 ends at block 28366831 (about 31 min).
-       You can collect it: your land win in duel 5 keeps this square paying you through day 5 (until block 28367031). Win another land duel on it to keep earning after that.
+       duel 5: Ann put World 3's square on side A, Ben the World 1 square on side B; Ben won and holds both
+[PASS] Ben holds the deeds to World 1 and World 3
+       Rent: this square in World 1 (Ben's World) pays its deed holder 0.5 Fomalhaute, 1.777777777777777777 Ⓐ, 0.1 Fornax today. Day 4 ends at block 28367149 (about 31 min).
+       You can collect it: your land win in duel 5 keeps this square paying you through day 5 (until block 28367349). Win another land duel on it to keep earning after that.
 [PASS] the card shows the rent for the picked World's square, Fornax included
-[PASS] the winner can collect: "You can collect it: your land win in duel 5 keeps this square paying you through day 5 (until block 28367031)."
-[PASS] collected from the page into Ann's wallet: +0.1 Fornax, +0.5 Fomalhaute, +1.777777777777777777 AFF ("You collected today's rent: 0.5 Fomalhaute, 1.777777777777777777 Ⓐ, 0.1 Fornax, into your ")
+[PASS] the winner can collect: "You can collect it: your land win in duel 5 keeps this square paying you through day 5 (until block 28367349)."
+[PASS] collected from the page into Ben's wallet: +0.1 Fornax, +0.5 Fomalhaute, +1.777777777777777777 AFF ("You collected today's rent: 0.5 Fomalhaute, 1.777777777777777777 Ⓐ, 0.1 Fornax, into your ")
 [PASS] then: "Come back tomorrow: your land win keeps this square paying you through day 5."
 [PASS] a World the rent does not list says so: "Rent: the host pays no rent on this square in World 3 (Dan's World). It pays rent on it in World 0, World 1, World 2."
-[PASS] Ben (lost the duel) is told only the deed holder collects: "Only the deed holder collects it, once a day. Win the deed in a land duel to earn it; each"
+[PASS] Ann (lost the duel) is told only the deed holder collects: "Only the deed holder collects it, once a day. Win the deed in a land duel to earn it; each"
 
 == D. the host adds the new World's square; it pays from the next day ==
 [PASS] added World 3's square to the rehearsal's HubRent from the launch page
 [PASS] on the day it was added it earns nothing yet: "You hold the deed but cannot collect: this square earns no rent today."
-[PASS] the next day Ann can collect World 3's rent: "You can collect it: your land win in duel 5 keeps this square paying you through day 5 (un"
+[PASS] the next day Ben can collect World 3's rent: "You can collect it: your land win in duel 5 keeps this square paying you through day 5 (un"
 [PASS] collected World 3's rent from the page: +0.1 Fornax
 
 page errors: none

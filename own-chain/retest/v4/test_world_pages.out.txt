@@ -51,9 +51,9 @@ a fresh market without land: 0x2C93ec22CAc0559EAd85E8E86bd5A5486C7D8c06 (room Zu
 [PASS] each World's height on the page is the chain's, for the Zurich room's own square
 [PASS] two Worlds picked: World 0 and Dan's
        check 1: Check: a claim now would take in 2 of 2 Worlds. Nothing was sent.
-       claim 1: Claimed in 2 of 2 Worlds. Tx 0x13261a2defc3515b433b46fb2d203910edebb9556b6c4af9141ba9e55873884f
+       claim 1: Claimed in 2 of 2 Worlds. Tx 0x8b8cbedb27fa07778dec0d7c676d927ea2641ba4e2c27d9ba18b6e37a033882c
 [PASS] Ann claims from the page in one transaction: 2 of 2 Worlds took it (try 1)
-[PASS] the page sent the wallet's gas estimate plus a quarter (limit 6093862, used 4806391): no World can run out of gas unseen
+[PASS] the page sent the wallet's gas estimate plus a quarter (limit 6093881, used 4806406): no World can run out of gas unseen
 [PASS] each picked World shows its own result, matching the chain (height grew where it says claimed); the others show none
 [PASS] Worlds Ann did not pick are untouched
 [PASS] Ann's Buzz in Dan's World is on the page: 11112006825558016
