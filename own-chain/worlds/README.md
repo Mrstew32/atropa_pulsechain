@@ -90,8 +90,10 @@ Found by the page test. WorldHub, HubDeeds and our older LandDeeds call `World.C
 refusing does not stop the rest. A wallet estimates gas as the least that does not fail, and a `try` that runs out
 of gas does not fail the call. So the estimate came out too low: the last World ran out of gas and was skipped as
 "refused", and in the two deeds contracts the winner's one World claim was marked used. All three now check, after
-a World's call fails, whether it ran out of gas (it then leaves at most 1/64 of the gas behind) and revert the whole
-call if so. A wallet's estimate therefore covers every World as the chain stands when it estimates, and the pages
+a World's call fails, whether it ran out of gas, and revert the whole call if so. (The check was first "less than
+1/32 of the gas left". That was too loose: each call level keeps back 1/64 of its gas, and World nests several calls,
+so running out deep inside it can leave more than 1/32 behind. On a later copy of mainnet a call at exactly the
+wallet's estimate skipped World 1 that way. All three contracts now use 1/4, which covers up to 16 levels.) A wallet's estimate therefore covers every World as the chain stands when it estimates, and the pages
 send that estimate plus a quarter. If the chain moves before the claim lands and a World now needs more gas, the
 claim reverts with "not enough gas": only the fee is lost, never the claim, and the player sends it again. Tested
 both ways: too little gas reverts with "not enough gas", and a call at exactly the estimate goes through with the

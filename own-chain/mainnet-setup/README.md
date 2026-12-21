@@ -13,7 +13,7 @@ Optional add-ons have their own setup: `land-setup.html` (land and land rent), t
 (power-ups) and `hall-setup.html` (the daily arcade). Each add-on is registered on your gate once, for good, and
 every page finds it there. The link players need never changes: it carries only your gate address.
 
-This is the gate v3 version (`../contracts/DuelGate.sol`). What the independent review found and what changed
+This is the gate v4 version (`../contracts/DuelGate.sol`; what v4 adds: `../gate-v4/README.md`). What the independent review found and what changed
 because of it is in `../review/README.md`.
 
 ## How the game works
@@ -23,7 +23,10 @@ because of it is in `../review/README.md`.
    chose at setup, and refuses every stake until the escrow is tied to it for good (setup step 8).
 2. You, the host, have a promise on record for that duel: "the winner is paid 180". That is 90% of the pot.
 3. Your relay accepts the duel. The gate checks the promise, that both players have their own LAU, and that there
-   is enough time left before refunds. From that block the players have the move window (fixed at setup) to move.
+   is enough time left before refunds. It also locks each player's loadout: from now on a Charge counts at most the
+   Fomalhaute on that LAU at this moment, so nothing added after acceptance helps. Power-up seals close here too.
+   On a market with high tables it checks both ranks again, and with home turf it notes who defends their own
+   square. From that block the players have the move window (fixed at setup) to move.
 4. Each player moves once, from their own wallet, by pressing Move on the page. That calls the gate's `move`, which
    makes a single `CHEON.Su` call in your room and records the score it returns, called Charge, on chain with the
    block it landed in.
@@ -38,8 +41,9 @@ Where the score comes from: a player's Charge is worked out from what their LAU 
 
 - It is always below the amount of Fomalhaute in the LAU.
 - With none of the room's own token in the LAU it is 1. With an empty LAU it is 0.
-- It also depends on how much Eris the room holds, and it shifts every time anyone plays, so two moves
-  never score quite the same.
+- It also depends on how much Eris the room holds, and it shifts as people play. Two players with exactly the same
+  holdings can still score exactly the same Charge (it happened on a mainnet copy). A tie refunds both stakes.
+- Gate v4 counts it at most the Fomalhaute that was on the LAU when the relay accepted.
 
 The basic duel uses none of World, VITUS, H2O or GWAT; those come in only with the land add-on. The moves run on
 the dev's contracts that are already live; the only things the market setup deploys are the dev's Z-Machine and
@@ -53,6 +57,8 @@ When the relay posts, the gate refuses the result unless all of these hold:
   neither can a player, whether as the sender or as the wallet behind the transaction;
 - the pay figure equals the promise the duel was accepted with;
 - the winner is one of the two LAUs that staked, and the winner moved;
+- each Charge is the counted one (capped at the loadout locked at acceptance), times 1 + the home-turf bonus for a
+  player defending their own square;
 - the loser either did not move and the move window is over, or moved and scored a lower Charge. With power-ups
   registered the gate allows for the largest boost there is: the winner's Charge times 1.5 must be above the
   loser's, and the desk works out the boosts (see "Power-ups" in `../world-fixes/README.md`);
@@ -81,8 +87,12 @@ Open `http://localhost:8080/setup.html`, connect your main wallet on PulseChain 
 | room | the Zurich room | a contract on the chain |
 | move window | 360 blocks | at least 10, and at least 40 fewer than the refund window |
 | stake token | AFFECTION (AFF) | a contract on the chain |
+| rank token (optional) | none | a contract on the chain; needed only with tiers |
+| tiers (optional) | none | up to 4, written `500:0.002, 2000:0.005`: stakes of 500 or more need 0.002 rank, and so on; stakes rise and ranks never drop |
+| home turf (optional) | 0% | 0 to 10%: the bonus for a player defending their own square (needs the land add-on) |
 
-The refund window, room, move window and stake token are written into the gate and cannot be changed later. To
+The refund window, room, move window, stake token, rank tiers and home turf are written into the gate and cannot be
+changed later. To
 change them, build a new market. Send the eight steps in order and download `addresses.json` at the end. The gate
 address in it is what everything else uses.
 
@@ -144,19 +154,19 @@ their LAU. In the rehearsals the host handed these out; on mainnet the Zurich ro
 
 ## What it costs in gas
 
-Measured on the local mainnet copy with gate v3. PLS figures use the gas price read from mainnet at one moment
+Measured on the local mainnet copy with gate v4. PLS figures use the gas price read from mainnet at one moment
 (626,077 gwei); it moves.
 
 | Who | What | Gas | About |
 |---|---|---|---|
-| Host | build the market, once (8 transactions) | 8,311,298 | 5,204 PLS |
-| Host | add land, once (7 transactions) | 18,744,362 | 11,735 PLS |
-| Host | land for a second market on the same World | 1,092,636 | 684 PLS |
-| Host | each duel: promise 52,417 + accept 150,774 + post 234,907 + send cut 30,295 | 468,393 | 293 PLS |
-| Player | get ready, once (LAU, username, enter, register) | 13,984,926 | 8,756 PLS |
-| Player | start a duel (approve + stake) | 554,476 | 347 PLS |
-| Player | match a duel (approve + join) | 393,116 | 246 PLS |
-| Player | one move | 697,475 | 437 PLS |
+| Host | build the market, once (8 transactions) | 8,997,016 | 5,633 PLS |
+| Host | add land, once (7 transactions) | 18,826,212 | 11,787 PLS |
+| Host | land for a second market on the same World | 1,174,474 | 735 PLS |
+| Host | each duel: promise 52,417 + accept 210,931 + post 237,320 + send cut 30,295 | 530,963 | 332 PLS |
+| Player | get ready, once (LAU, username, enter, register) | 13,984,921 | 8,756 PLS |
+| Player | start a duel (approve + stake) | 556,758 | 349 PLS |
+| Player | match a duel (approve + join) | 395,493 | 248 PLS |
+| Player | one move | 699,921 | 438 PLS |
 
 Your cut is 10% of the pot, paid in the stake token. Each duel costs you about 293 PLS of gas whatever the
 stake, so set a minimum stake where the cut is worth more than that.
@@ -220,9 +230,9 @@ browser, so a reload does not repeat a finished step. Download `addresses.json` 
 ## What was tested
 
 On a fresh local copy of mainnet, driven in headless Chromium with a stand-in wallet object that forwarded to the
-copy (`../mainnet-rehearsal/test_setup_page.js`, latest output in `../retest/v3/test_setup_page.out.txt`):
+copy (`../mainnet-rehearsal/test_setup_page.js`, latest output in `../retest/v4/test_setup_page.out.txt`):
 
-- all eight steps went through: 8 transactions, 8,311,298 gas in total;
+- all eight steps went through: 8 transactions, 8,997,016 gas in total;
 - in normal mode the page refuses any chain that is not 369;
 - a move window too long for the refund window is refused before anything is sent;
 - step 6 refuses an empty relay address and refuses your own address as relay;
@@ -292,7 +302,7 @@ Every action is a transaction you confirm in your wallet. The page never handles
 
 On a fresh local copy of mainnet, in headless Chromium with stand-in wallet objects, on a market the setup page had
 just built with a 300-block refund window and a 40-block move window (`../mainnet-rehearsal/test_relay_page.js`,
-latest output in `../retest/v3/test_relay_page.out.txt`): 49 checks, all passed.
+latest output in `../retest/v4/test_relay_page.out.txt`): 49 checks, all passed.
 
 - Normal mode refuses any chain that is not 369, and ignores an RPC address given in the address bar. A rehearsal
   link cannot point a mainnet wallet at another RPC either. An address that is not a gate is refused.
@@ -328,7 +338,7 @@ Not tested: a real wallet extension, and a real duel on mainnet.
   Maria's map.
 - Seven steps, each a transaction you confirm: deploy WORLD, `World.Genesis()` (makes VITUS), deploy WAR,
   `WAR.Genesis()` (makes H2O), deploy GWAT, deploy LandDeeds for your gate and room, and register LandDeeds on the
-  gate. 18,744,362 gas in all; the page shows each step's gas and, on mainnet, the PLS at today's gas price.
+  gate. 18,826,212 gas in all; the page shows each step's gas and, on mainnet, the PLS at today's gas price.
   Progress is saved on this browser, so you can stop and come back.
 - A second market can reuse the same World: open "Already have a World", paste its WORLD, WAR and GWAT, and only
   the LandDeeds and register steps are left (1,092,636 gas). The page checks that WAR belongs to that World, GWAT to
@@ -339,7 +349,7 @@ Not tested: a real wallet extension, and a real duel on mainnet.
   square. Set the rent and stock it on the relay desk.
 
 Tested on the local mainnet copy in headless Chromium (`../world-fixes/test_land_setup_page.js`, latest output in
-`../retest/v3/test_land_setup_page.out.txt`): 23 checks, all passed. The play page then read the new land through
+`../retest/v4/test_land_setup_page.out.txt`): 23 checks, all passed. The play page then read the new land through
 the gate, and a player claimed the square on the new World from it.
 
 # Host pages' look
@@ -388,7 +398,7 @@ the relay desk (`duel-common.js`), so a player sees the same moves and scores yo
 ## What was tested
 
 Same local mainnet copy and market as the relay desk test, in headless Chromium with stand-in wallets
-(`../mainnet-rehearsal/test_play_page.js`, latest output in `../retest/v3/test_play_page.out.txt`): 42 checks, all
+(`../mainnet-rehearsal/test_play_page.js`, latest output in `../retest/v4/test_play_page.out.txt`): 42 checks, all
 passed.
 
 - Normal mode refuses any chain that is not 369. A link with no gate address is refused. A site whose

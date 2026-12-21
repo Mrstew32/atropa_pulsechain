@@ -1,0 +1,57 @@
+local copy of PulseChain mainnet, block 28364861; gate under test: all.json
+
+== a market, built as setup.html builds it (the escrow not given up yet) ==
+[ok]   PKMinter(CHO): the market token at 0xC4A11bC51F20ef17ae1b94D1991C9219ceF22Ed0
+[ok]   Z-Machine (zmachine.yul)  gas 767851
+[ok]   escrow (CABSMarketMachine) at 0x65a08A838Bbc7ab916D24bCCdDEAE23EbCf33333
+[ok]   DuelGate v4 (ours): refund window 100, move window 20 at 0x0FF8725B918D0136f00C060CbEbe8142Fe05D57a
+[ok]   escrow pointed at the gate  gas 48691
+[ok]   relay gets level 5  gas 46892
+[ok]   gate gets level 5  gas 46892
+[ok]   Ann and Ben: LAU, YUE, registered, 1,000 AFF each, and a starter pack in the LAU so a move scores a Charge (local copy only)
+
+== 0. a stake before the host has given up the escrow ==
+[PASS] the gate sees that the market creator still owns the escrow
+[PASS] the stake is refused, so no money goes in while the host could still point the escrow away -> the escrow is not tied to this gate for good yet: the market creator must finish setup
+[ok]   host gives up the escrow (setup's last step: renounceOwnership(host))  gas 23974
+[PASS] now the gate sees the escrow as tied for good, and the escrow's own events show no owner left
+
+== 1. an outsider calls the escrow's own refund before the window is over ==
+[PASS] refused, and the stake stays in the escrow -> Escrow lock period active
+
+== 2. an outsider calls the escrow's own settle in the middle of a duel ==
+[PASS] the escrow asks the gate, the gate says 'not released', nothing moves (the gate only says 'released' inside the relay's own post)
+
+== 3. after the refund window, an outsider calls the escrow's own refund for both stakes ==
+       the escrow allowed it: yes; where the 200 AFF went: gate +200.0, Ann +0.0, Ben +0.0, outsider +0.0
+[PASS] the players get their stakes back through the gate's refund all the same (Ann +100.0, Ben +100.0)
+
+== 4. the relay posts a result after an outsider refunded one stake directly ==
+[PASS] the late result is refused by the escrow, the stake it would pay from having already left -> Trade not active or already settled
+[PASS] both players get their stakes back through the gate (one came back from the gate, one from the escrow)
+
+== 5. a duel only Ann staked in: refunded directly, then through the gate ==
+[PASS] Ann gets her stake back
+
+== 5b. Ben tries to match a duel whose refund window is almost over ==
+[PASS] refused, so Ben's stake is not locked up in a duel that can no longer be played -> this duel's refund window is too close to join
+
+== 6. once given up, nobody can point the escrow anywhere ==
+[ok]   host deploys a contract that always says 'release' (to show what an escrow owner could do)  gas 55330
+[PASS] the host cannot (OwnableUnauthorizedAccount(0x765414e37D8), an outsider cannot, and the host cannot make a new owner either (OwnableUnauthorizedAccount(0x765414e37D8)
+
+== 6b. a second market: the host makes another wallet an owner of the escrow, then gives up its own ownership ==
+[ok]   market 2: host adds another wallet as an owner of its escrow  gas 47909
+[ok]   market 2: host renounces its own ownership  gas 23974
+[PASS] the gate's own check says "tied" (it can only ask about the market creator), but the escrow's events show an owner left: 0x14dC79964da2C08b23698B3D3cc7Ca32193d9955
+[ok]   market 2: that other owner points the escrow at the 'always release' contract  gas 31591
+[PASS] so the other owner could break any duel there: the gate's check now fails, but only after the fact
+[ok]   market 2: and points it back, so the gate's check passes again  gas 31591
+[PASS] the play page refuses market 2: "This market's setup is not finished: the escrow still has an owner who could point it away from the gate: 0x14dC79964da2C08b23698B3D3cc7Ca32193d9955."
+[PASS] and accepts market 1, whose escrow has no owner: "Market PKI Tester (㊵), hosted by 0x765414e37D836d3EFDe7613d2C576D063A8340BE. If no result is posted you can take your st"
+
+== 7. a normal duel on market 1, moves through the gate ==
+[ok]   duel 7: the relay posts Ben as the winner (Charge 2216339593128981609 vs 4667617336864665769)  gas 244256
+[PASS] duels pay as before with the escrow given up: winner +180, relay's wallet +20
+
+checks: 16 passed, 0 failed

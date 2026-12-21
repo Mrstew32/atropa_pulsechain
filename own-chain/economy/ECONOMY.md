@@ -146,7 +146,7 @@ biggest cost, not the 10%.
 |---|---|---|---|---|
 | Duel | minutes | stake, move, maybe seal a power-up | a match with a wager | the winner takes 90%, and a sealed power-up is a surprise |
 | Land | days | win squares, collect rent, defend them | being a landlord | a holder who dodges challenges stops earning after 5 days, so the best squares keep changing hands |
-| Rank | weeks | climb, each rank costing more | an exchange seat, a club | the badge on the map; high tables mean bigger stakes and bigger rent |
+| Rank | weeks | climb, each rank costing more | an exchange seat, a club | the badge on the map; high tables mean bigger stakes and bigger rent (built in gate v4: a market names its rank token and up to 4 tiers, `../gate-v4/README.md`) |
 | World | seasons (about 4 weeks) | play for your World | a league | Worlds are rated against each other, there are season prizes, and new season money comes in while the old cashes out 1:1 |
 | Market | any time | trade World money when it is off 1 AFF | arbitrage traders | the page flags a "sale" (below 1) or a "boom" (above 1), and anyone can take it |
 | Arcade | daily | buy a pass, play runs | a fair | every pass fee goes back as prizes, and the price moves with demand |

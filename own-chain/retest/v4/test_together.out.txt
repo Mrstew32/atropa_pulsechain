@@ -1,0 +1,64 @@
+local copy at block 28367243; one gate 0x0FF8725B918D0136f00C060CbEbe8142Fe05D57a with LandDeeds 0xB559707fBD21e02806995DF53a4f216f83f285B8, LandRent 0x2C93ec22CAc0559EAd85E8E86bd5A5486C7D8c06 and PowerLog 0xDF5081C53151F41a3A7958b3aBa350726A0706E7
+
+== A. the host adds a prize hall to the same gate, stocks the rent, and the players get what they need ==
+       PrizeHall for the same gate at 0x7F99d15B224F7B59E0384DFc87d55Bb11282bB09: a day is 600 blocks here, points in AFF
+       the host registers the hall on the gate (add-on 4) (gas 52697)
+[PASS] the gate names all four add-ons: power-ups 0xDF5081C53151F41a3A7958b3aBa350726A0706E7, land 0xB559707fBD21e02806995DF53a4f216f83f285B8, rent 0x2C93ec22CAc0559EAd85E8E86bd5A5486C7D8c06, hall 0x7F99d15B224F7B59E0384DFc87d55Bb11282bB09
+       hall: Eris is the pass token, at 1 (gas 139738)
+       hall: the prize is 20 Fomalhaute a day (gas 118268)
+       hall: the host sends 60 Fomalhaute in (gas 51526)
+       rent: 5 Fomalhaute a square a day, from the next day (gas 30821)
+       rent: the host sends 30 Fomalhaute in (gas 34426)
+       host gives Ann 3 Eris for a hall pass (gas 51514)
+       host gives Ben 3 Eris for a hall pass (gas 34402)
+       host gives Cat 3 Eris for a hall pass (gas 51514)
+
+== B. the relay desk, given only the gate ==
+       players' link: play.html?gate=0x0FF8725B918D0136f00C060CbEbe8142Fe05D57a
+       arcade link:   calm.html?gate=0x0FF8725B918D0136f00C060CbEbe8142Fe05D57a
+[PASS] the desk gives ONE players' link, and it carries only the gate: everything else is read from the gate
+[PASS] the desk gives the arcade link, also only the gate
+[PASS] the desk lists the four add-ons it read from the gate: "Fixed in the gate: room 0xb0Ba7D36B7F0505879179ecE7401F24eB653c6E1; moves within 120 blocks of a duel being accepted; stakes in Ⓐ. Registered add-ons: power-ups 0xDF5081C53151F41a3A7958b3aBa350726A0706E7; land 0xB559707fBD21e02806995DF53a4f216f83f285B8; rent 0"
+[PASS] all four panels (power-ups, rent, land pay-outs, prize hall) read themselves from the gate, with no error: #powerSum ok, #rentSum ok, #landSum ok, #hallSum ok
+[PASS] the land panel and the rent contract name the same land
+[PASS] the relay wallet's desk shows the same players' link
+
+== C. the players open exactly that link ==
+[PASS] Ann's page shows the land card, the rent line and the power-up card, and the gate's fixed rules (move window 120)
+[PASS] Ben's page shows the land card, the rent line and the power-up card, and the gate's fixed rules (move window 120)
+[PASS] Cat's page shows the land card, the rent line and the power-up card, and the gate's fixed rules (move window 120)
+       Ann buys today's hall pass for 1.0 Eris (gas 224825)
+       Ben buys today's hall pass for 1.0 Eris (gas 89666)
+       Cat buys today's hall pass for 1.0 Eris (gas 89666)
+
+== D. one duel with everything: land at stake, power-ups sealed, decided by the relay ==
+       Ann holds the square; Ben challenges for it
+[PASS] Ben starts duel 13 against the holder; Ann's page offers to put the square on it
+[PASS] Ann puts the square on duel 13 (LandDeeds: waiting, holder then Ann)
+[PASS] both sealed: Ben 5.0 Fornax, Ann 2.0 Tethys (only fingerprints on chain)
+[PASS] both moved: Charge 4246564553474068969 vs 3503688138712627681 is too far apart for any power-up up to +10% to turn, so the desk can decide without waiting
+[PASS] once opened, Ben's 5.0 Fornax are cooling down on chain, and Ben's card says so
+       Charge from the chain: Ben 4246564553474068969 (+2.5%), Ann 3503688138712627681 (+2%); expected Ben
+[PASS] the desk decides "win" with both boosts applied (250 and 200 basis points)
+[PASS] posted and paid: the gate's winner is Ben, as Charge times (1 + boost) says
+[PASS] AFF: Ben +80 (180 back for a 100 stake), Ann -100, the host +20; nothing created or lost (0.0), the gate holds none
+[PASS] Ben's page offers 'Claim the land'
+[PASS] Ben claims: LandDeeds now names Ben as the holder, and the duel says so
+
+== E. the next rent day: the deed holder collects ==
+       (block 28367685: rent day 10) Ben: You can collect it: your land win in duel 13 keeps this square paying you through day 11 (until block 28368084). Win another land duel on it to keep earning after that.
+[PASS] Ben collects day 10's rent on the play page: +5.0 Fomalhaute, the new rate
+[PASS] Ann is told only the deed holder collects
+[PASS] LandRent: 5 Fomalhaute paid out, the rest (32.0) is free stock or set aside
+
+== F. the next hall day: the desk records the duel for the prize hall ==
+       Duel 13 (BenLand vs AnnLand): settled, to record.
+[PASS] day 1: the desk lists duel 13 to record
+[PASS] the duel counts for day 0's prize: Ben 100.0 points, Ann 100.0 (both held a pass)
+[PASS] the hall holds the 60 Fomalhaute prize stock and the 3.0 Eris paid for passes; nothing left it yet
+
+== G. what the power-ups left behind ==
+[PASS] PowerLog holds no Fornax and no Tethys: power-ups never move tokens
+[PASS] no script errors on any page
+
+28 passed, 0 failed

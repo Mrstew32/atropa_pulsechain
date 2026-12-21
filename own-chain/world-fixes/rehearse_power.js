@@ -62,10 +62,11 @@ const check = (ok, text) => { checks++; if (!ok) failed++; console.log(`${ok ? "
   // ---- a duel with power-ups, and the relay's rule (the same steps as duel-common.js's powerOf and decide)
   let n = 200; const salts = {};
   const sealOf = (id, X, token, amount) => { const salt = ethers.hexlify(ethers.randomBytes(32)); salts[id + X.name] = { token, amount, salt }; return ethers.keccak256(ethers.AbiCoder.defaultAbiCoder().encode(["uint256", "address", "address", "uint256", "bytes32"], [id, X.s.address, token, amount, salt])); };
-  async function start(A, B) {
+  async function start(A, B, beforeAccept) {   // gate v4: seals close when the relay accepts, so they are sent in beforeAccept
     const id = BASE + BigInt(++n), k = n;
     await mined(await aff.connect(A.s).approve(gate.target, STAKE)); await send(`duel ${k}: ${A.name} stakes 100 AFF and names ${B.name}`, () => gate.connect(A.s).stake(id, B.s.address, LIVE.AFF, STAKE), true);
     await mined(await aff.connect(B.s).approve(gate.target, STAKE)); await send(`duel ${k}: ${B.name} matches`, () => gate.connect(B.s).join(id), true);
+    if (beforeAccept) await beforeAccept({ id, k });
     await send(`duel ${k}: host records the promise`, () => mail.connect(host).ho(gate.target, PAY), true);
     const idx = (await mail.connect(host).ho.staticCall(gate.target, 0)) - 1n;
     const r = await send(`duel ${k}: relay accepts`, () => gate.connect(relay).open(id, idx), true);
@@ -111,12 +112,12 @@ const check = (ok, text) => { checks++; if (!ok) failed++; console.log(`${ok ? "
   }
 
   console.log("\n== 2. Ann and Ben both use a power-up ==");
-  const D1 = await start(P.Ann, P.Ben);
-  await doSeal(D1, P.Ann, LIVE.FORNAX, E(10)); await doSeal(D1, P.Ben, LIVE.CHO, E(5));
-  { const a = await pl.seals(D1.id, P.Ann.s.address), b = await pl.seals(D1.id, P.Ben.s.address);
-    check(a.hash !== ethers.ZeroHash && b.hash !== ethers.ZeroHash && a.token === ethers.ZeroAddress && a.amount === 0n, "a seal shows only that a player sealed: the token and amount stay hidden until it is opened"); }
-  await refused("Cat seals on a duel she is not in", () => pl.connect(P.Cat.s).seal(D1.id, ethers.id("x")), "only the duel's two players");
-  await refused("Ann seals a second time", () => pl.connect(P.Ann.s).seal(D1.id, ethers.id("x")), "already sealed");
+  const D1 = await start(P.Ann, P.Ben, async (D) => {
+    await doSeal(D, P.Ann, LIVE.FORNAX, E(10)); await doSeal(D, P.Ben, LIVE.CHO, E(5));
+    { const a = await pl.seals(D.id, P.Ann.s.address), b = await pl.seals(D.id, P.Ben.s.address);
+      check(a.hash !== ethers.ZeroHash && b.hash !== ethers.ZeroHash && a.token === ethers.ZeroAddress && a.amount === 0n, "a seal shows only that a player sealed: the token and amount stay hidden until it is opened"); }
+    await refused("Cat seals on a duel she is not in", () => pl.connect(P.Cat.s).seal(D.id, ethers.id("x")), "only the duel's two players");
+    await refused("Ann seals a second time", () => pl.connect(P.Ann.s).seal(D.id, ethers.id("x")), "already sealed"); });
   await move(D1, P.Ann); await move(D1, P.Ben);
   await refused("Ann opens her seal claiming 11 Fornax instead of 10", () => pl.connect(P.Ann.s).open(D1.id, LIVE.FORNAX, E(11), salts[D1.id + "Ann"].salt), "not what was sealed");
   await refused("Ben opens Ann's seal", () => pl.connect(P.Ben.s).open(D1.id, LIVE.FORNAX, E(10), salts[D1.id + "Ann"].salt), "that is not what was sealed");
@@ -130,18 +131,16 @@ const check = (ok, text) => { checks++; if (!ok) failed++; console.log(`${ok ? "
     check((await fornax.balanceOf(P.Ann.s.address)) + (await fornax.balanceOf(P.Ann.lau)) === before.Ann.f, "nothing moved: Ann still holds all her Fornax"); }
 
   console.log("\n== 3. right after: Ann tries to use more than is free ==");
-  const D2 = await start(P.Ann, P.Cat);
   const over = (await pl.free(P.Ann.s.address, LIVE.FORNAX)) + E(4);   // more than she has free, whatever she holds on this copy
-  await doSeal(D2, P.Ann, LIVE.FORNAX, over); await doSeal(D2, P.Cat, ethers.ZeroAddress, 0n);
+  const D2 = await start(P.Ann, P.Cat, async (D) => { await doSeal(D, P.Ann, LIVE.FORNAX, over); await doSeal(D, P.Cat, ethers.ZeroAddress, 0n); });
   await move(D2, P.Ann); await move(D2, P.Cat); await doOpen(D2, P.Ann); await doOpen(D2, P.Cat);
   { const a = await pl.seals(D2.id, P.Ann.s.address); check(!a.counted && a.boost === 0n && (await pl.free(P.Ann.s.address, LIVE.FORNAX)) === before.Ann.f - E(10), `${fmt(over)} Fornax sealed with only ${fmt(before.Ann.f - E(10))} free: it counts for nothing, and nothing more goes into the cooldown`); }
   await settle(D2);
 
   console.log("\n== 4. Cat borrows Fornax just for the opening; Ben never opens his seal ==");
-  const D3 = await start(P.Ben, P.Cat);
   // Cat seals 9 Fornax more than she has free, whatever she holds on this copy, and borrows the 9 only for the opening
   const catFree = await pl.free(P.Cat.s.address, LIVE.FORNAX), LEND = E(9), catSeal = catFree + LEND;
-  await doSeal(D3, P.Ben, LIVE.CHO, E(5)); await doSeal(D3, P.Cat, LIVE.FORNAX, catSeal);
+  const D3 = await start(P.Ben, P.Cat, async (D) => { await doSeal(D, P.Ben, LIVE.CHO, E(5)); await doSeal(D, P.Cat, LIVE.FORNAX, catSeal); });
   await move(D3, P.Ben); await move(D3, P.Cat);
   await send(`Ann lends Cat 9 Fornax after the seal (Cat had ${ethers.formatUnits(catFree, 18)} free when sealing ${ethers.formatUnits(catSeal, 18)})`, () => fornax.connect(P.Ann.s).transfer(P.Cat.s.address, LEND), true);
   await doOpen(D3, P.Cat);
@@ -154,11 +153,11 @@ const check = (ok, text) => { checks++; if (!ok) failed++; console.log(`${ok ? "
   await settle(D3);
   await refused("Ben opens his seal after the result was posted", () => pl.connect(P.Ben.s).open(D3.id, LIVE.CHO, E(5), salts[D3.id + "Ben"].salt), "not being played");
 
-  console.log("\n== 5. a seal sent after the move, and one opened too late: PowerLog refuses both ==");
-  const D4 = await start(P.Cat, P.Ann);
-  await doSeal(D4, P.Ann, LIVE.FORNAX, E(10));
+  console.log("\n== 5. seals sent after the relay accepted, and one opened too late: PowerLog refuses them ==");
+  const D4 = await start(P.Cat, P.Ann, async (D) => { await doSeal(D, P.Ann, LIVE.FORNAX, E(10)); });
+  await refused("v4: Cat seals after the relay accepted, before anyone moved", () => pl.connect(P.Cat.s).seal.staticCall(D4.id, ethers.id("late")), "seal before the relay accepts");
   await move(D4, P.Cat);
-  await refused("Cat seals after her move", () => pl.connect(P.Cat.s).seal.staticCall(D4.id, ethers.id("late")), "seal before you move");
+  await refused("Cat seals after her move", () => pl.connect(P.Cat.s).seal.staticCall(D4.id, ethers.id("late")), "seal before the relay accepts");
   await move(D4, P.Ann);
   const endD4 = D4.deadline + REVEAL; await mine(endD4 + 1 - (await head()));
   await refused("Ann opens her seal after the reveal window", () => pl.connect(P.Ann.s).open.staticCall(D4.id, LIVE.FORNAX, E(10), salts[D4.id + "Ann"].salt), "too late");

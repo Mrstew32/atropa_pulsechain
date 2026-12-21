@@ -1,3 +1,47 @@
+# Gate v4 on a mainnet copy (2026-12-21)
+
+Gate v4 (`../gate-v4/README.md`): the Charge each player can count is capped at the Fomalhaute their LAU held when
+the relay accepted, power-up seals close at acceptance, high tables need a rank token, and a player defending a
+square they already held gets home turf. Every suite was rerun on fresh local copies of PulseChain mainnet (anvil
+fork, chain 31337, mainnet's 24,576-byte code limit, blocks 28,364,860 to 28,365,015). Outputs are in `v4/`.
+Nothing was sent to mainnet or testnet.
+
+| Suite | Result |
+|---|---|
+| `../gate-v4/test_gate.js` (the gate alone: caps, ranks, home turf, seals) | 94 of 94 |
+| `../gate-v4/test_v4_pages.js` (new: high tables and home turf on the pages, a cap that holds after acceptance) | 14 of 14 |
+| `../duel-safety/test_escrow_paths.js` | 16 of 16 |
+| `../mainnet-rehearsal/test_setup_page.js`, relay prep, `test_relay_page.js`, `test_play_page.js` | 8 of 8 steps (8,997,016 gas), ok, 49 of 49, 42 of 42 |
+| `../world-fixes/rehearse_land_duel.js`, then the land page, land setup page and land extras | 20 of 20 refusals and 3 of 3 `defends` reads; 27, 23 (full land setup 18,826,212 gas), 18 |
+| `../world-fixes/rehearse_land_rent.js`, `test_land_rent_pages.js` | 12 checks and 15 of 15 refusals; 34 of 34 |
+| `../world-fixes/rehearse_power.js`, `test_power_pages.js` | 16 checks and 13 of 13 refusals; 47 of 47 |
+| `../prize-hall/rehearse_prize_hall.js`, `test_arcade_pages.js` | 32 checks and 36 of 36 refusals; 61 of 61 |
+| `../together/test_together.js` (after land, rent and power on the same copy) | 28 of 28 |
+| `../worlds/rehearse_worlds.js`, `test_world_pages.js`, `test_play_hub.js` | 17 of 17 checks and 25 of 25 refusals; 36 of 36; 16 of 16 |
+| `../economy/rehearse_treasury.js`, `rehearse_stock_bundle_loan.js` | 42 of 42 checks and 48 of 48 refusals; 22 of 22 checks and 20 of 20 refusals |
+| `../zmachine-items/test_items_page.js`, `lau-retry/test_lau_retry.js` | 19 of 19; 6 of 6 |
+
+What the rerun found:
+
+- **Exact ties from identical holdings.** In the dev's formula the exponent (room QING on the LAU divided by the
+  player's Entropy) often rounds down to 1, so the Charge is just the Eris number mod the Fomalhaute on the LAU. Two
+  players with the same Fomalhaute and the same room then score exactly the same Charge, and the duel ties and
+  refunds. The land rehearsal's starter packs were identical, so Cat and Ann tied. The packs now give 5, 5.1 and
+  5.2 Fomalhaute. This is how the dev's Charge works, not a v4 fault; `../mainnet-setup/README.md` tells hosts.
+- **The World claim gas guard was too small.** `LandDeeds`, `HubDeeds` and `WorldHub` refuse a claim when a World
+  call fails for want of gas, by checking what gas is left after the failure. The check was 1/32 of the gas sent.
+  Each call level keeps back 1/64 (EIP-150), so running out several levels deep inside World leaves more than 1/32
+  behind, and the claim was marked refused instead of being stopped. A newer mainnet block showed it:
+  `claimEverywhere` at exactly the wallet's estimate gave World 1 "refused". The check is now 1/4 in all three
+  (enough for 16 levels). After the fix the wallet's own estimate works and too little gas is stopped.
+- **Test changes, not contract changes.** The relay's result rule now always ends in `+cap` (and `+home` when home
+  turf is on); the hub page test picks its roles from whoever holds the deeds; the worlds runner no longer resets
+  the copy between the World pages and the hub test (the hub test uses the World the page test launched); and
+  `test_v4_pages.js` waits for receipts itself (ethers' wait stalled once after a mined claim).
+
+The escrow, setup/relay/play, prize hall and items tracks ran before the gas guard change. They deploy none of the
+three contracts it touched, and the gate, PowerLog and PrizeHall bytes did not change.
+
 # Items panel and property 31 on a mainnet copy (2026-12-21)
 
 One change to `play.html`: an Items panel that reads Maria's Z-Machine property 31 for the five power tokens and

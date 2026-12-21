@@ -48,6 +48,13 @@
     </div>
     <label for="stoken">Stake token (the default is AFFECTION, AFF)</label>
     <input id="stoken">
+    <p class="dim">Gate v4 rules, also fixed for good. Every duel's Charge is capped at the Fomalhaute on each LAU when the duel is accepted; that needs no setting. The two below are optional:</p>
+    <div class="row">
+      <div><label for="rank">Rank token for high tables (for example a PersonalMinter token on Fornax; leave empty for no high tables)</label><input id="rank" placeholder="0x... or empty"></div>
+      <div><label for="tiers">High tables: stake size and the rank it needs, up to 4, rising (for example <code>500:0.002, 2000:0.005</code>)</label><input id="tiers" placeholder="empty: no high tables"></div>
+    </div>
+    <label for="home">Home turf, in percent (a player defending a square they already held gets their Charge counted this much higher; 0 to 10; it needs land on the market)</label>
+    <input id="home" type="number" min="0" max="10" step="0.01" value="0">
     <div class="connect"><button id="connect">Connect wallet</button><span id="who"></span></div>
     <div id="pre" class="st"></div>
   </section>
@@ -81,6 +88,24 @@ const CABS_BIN = "__CABS_BIN__";
 // Ours: own-chain/contracts/DuelGate.sol.
 const GATE_ABI = __GATE_ABI__;
 const GATE_BIN = "__GATE_BIN__";
+// The v4 rules from the form: [rank token, tier stake sizes, tier ranks, home turf in basis points], checked here as the gate checks them.
+async function v4Rules(stoken) {
+  const rankText = $("rank").value.trim(), tierText = $("tiers").value.trim(); let homePct;
+  try { homePct = ethers.parseUnits(String($("home").value || "0").trim(), 2); } catch (e) { throw new Error("Enter home turf as a percentage with at most two decimals."); }
+  if (homePct < 0n || homePct > 1000n) throw new Error("Home turf is 0 to 10 percent.");
+  if (!tierText) { if (rankText) throw new Error("A rank token was given but no high tables. Add tiers, or leave the rank token empty.");
+    return { args: [ethers.ZeroAddress, [], [], homePct], text: "No high tables. Home turf " + (homePct ? "+" + ethers.formatUnits(homePct, 2) + "%" : "off") + "." }; }
+  if (!ethers.isAddress(rankText) || !(await hasCode(rankText))) throw new Error("High tables need a rank token: its address is not a contract on this chain.");
+  const rk = new ethers.Contract(rankText, ["function decimals() view returns (uint8)", "function symbol() view returns (string)"], signer); let rd = 18, rs = "rank"; try { rd = Number(await rk.decimals()); } catch (e) {} try { rs = String(await rk.symbol()).slice(0, 16); } catch (e) {}
+  const st = new ethers.Contract(stoken, ["function decimals() view returns (uint8)"], signer); let sd = 18; try { sd = Number(await st.decimals()); } catch (e) {}
+  const pairs = tierText.split(",").map(x => x.trim()).filter(Boolean).map(x => { const m = x.split(":"); if (m.length !== 2) throw new Error("Write each high table as stake:rank, for example 500:0.002.");
+    try { return { stake: ethers.parseUnits(m[0].trim(), sd), rank: ethers.parseUnits(m[1].trim(), rd) }; } catch (e) { throw new Error("Could not read the high table " + x + "."); } });
+  if (pairs.length > 4) throw new Error("At most 4 high tables.");
+  pairs.forEach((x, i) => { if (x.stake <= 0n || x.rank <= 0n) throw new Error("Each high table needs a stake size and a rank above 0.");
+    if (i && (x.stake <= pairs[i - 1].stake || x.rank < pairs[i - 1].rank)) throw new Error("High tables go up: each a bigger stake than the last, needing no smaller rank."); });
+  return { args: [ethers.getAddress(rankText), pairs.map(x => x.stake), pairs.map(x => x.rank), homePct],
+    text: "High tables: " + pairs.map(x => "stakes of " + ethers.formatUnits(x.stake, sd).replace(/\.0$/, "") + " or more need " + ethers.formatUnits(x.rank, rd).replace(/\.0$/, "") + " " + rs).join("; ") + ". Home turf " + (homePct ? "+" + ethers.formatUnits(homePct, 2) + "%" : "off") + "." };
+}
 const PKM_ABI = ["function New(string,string,uint8,address[],bytes32,bytes[]) returns (address)", "function TreasuryTokens(address) view returns (address)", "function Type() view returns (string)"];
 const TT_ABI = ["function _hu(address) view returns (uint8)", "function Creator() view returns (address)", "function Parent() view returns (address)", "function name() view returns (string)", "function hu(address,uint8)"];
 const CHO_ABI = ["function GetUserTokenAddress(address) view returns (address)"];
@@ -120,12 +145,14 @@ const STEPS = [
       if (w < 10n || w + 40n > t) throw new Error("The move window must be at least 10 blocks and at least 40 fewer than the refund window.");
       if (!ethers.isAddress(room) || !(await hasCode(room))) throw new Error("The room address is not a contract on this chain.");
       if (!ethers.isAddress(stoken) || !(await hasCode(stoken))) throw new Error("The stake token address is not a contract on this chain.");
-      const f = new ethers.ContractFactory(GATE_ABI, GATE_BIN, signer), args = [S.cabs, S.token, LIVE.CHO, S.zmachine, LIVE.CHEON, t, ethers.getAddress(room), w, [ethers.getAddress(stoken)]];
+      const rules = await v4Rules(stoken);
+      const f = new ethers.ContractFactory(GATE_ABI, GATE_BIN, signer), args = [S.cabs, S.token, LIVE.CHO, S.zmachine, LIVE.CHEON, t, ethers.getAddress(room), w, [ethers.getAddress(stoken)], rules.args];
       await signer.estimateGas(await f.getDeployTransaction(...args));   // a refusal shows its reason here, before the wallet asks
       const g = await f.deploy(...args); const rc = await g.deploymentTransaction().wait(); const a = await g.getAddress();
       if ((await g.Mailbox()).toLowerCase() !== S.token.toLowerCase() || (await g.Cabs()).toLowerCase() !== S.cabs.toLowerCase() || (await g.Room()).toLowerCase() !== room.toLowerCase() || (await g.MoveWindow()) !== w) throw new Error("Gate at " + a + " does not read back what was asked.");
-      S.gate = a; S.timeout = t.toString(); S.room = ethers.getAddress(room); S.window = w.toString(); S.stoken = ethers.getAddress(stoken);
-      return "Gate " + a + ": refund window " + t + " blocks, room " + S.room + ", move window " + w + " blocks, stakes in " + S.stoken + ". Tx " + rc.hash; } },
+      if ((await g.HomeBps()) !== rules.args[3] || (await g.rankFor(10n ** 30n)) !== (rules.args[2].length ? rules.args[2][rules.args[2].length - 1] : 0n)) throw new Error("Gate at " + a + " does not read back the v4 rules that were asked.");
+      S.gate = a; S.timeout = t.toString(); S.room = ethers.getAddress(room); S.window = w.toString(); S.stoken = ethers.getAddress(stoken); S.rules = rules.text;
+      return "Gate " + a + ": refund window " + t + " blocks, room " + S.room + ", move window " + w + " blocks, stakes in " + S.stoken + ". " + rules.text + " Tx " + rc.hash; } },
   { id: "bound", title: "Point the escrow at the gate", run: async () => {
       const c = new ethers.Contract(S.cabs, CABS_ABI, signer); const rc = await (await c.setBoundAddresses(ethers.ZeroAddress, S.gate)).wait();
       if ((await c.zmachineAddress()).toLowerCase() !== S.gate.toLowerCase()) throw new Error("The escrow is not pointing at the gate.");
@@ -190,7 +217,7 @@ $("connect").onclick = async () => {
   render();
 };
 $("reset").onclick = () => { if (key && confirm("Forget the saved addresses for this wallet on this browser? Contracts already deployed stay on chain.")) { localStorage.removeItem(key); S = {}; render(); } };
-$("download").onclick = () => { const out = { chainId: String(chainId), marketCreator: wallet, marketToken: S.token, escrow: S.cabs, gate: S.gate, zmachine: S.zmachine, relay: S.relay, refundWindowBlocks: S.timeout, room: S.room, moveWindowBlocks: S.window, stakeToken: S.stoken, live: LIVE };
+$("download").onclick = () => { const out = { chainId: String(chainId), marketCreator: wallet, marketToken: S.token, escrow: S.cabs, gate: S.gate, zmachine: S.zmachine, relay: S.relay, refundWindowBlocks: S.timeout, room: S.room, moveWindowBlocks: S.window, stakeToken: S.stoken, v4Rules: S.rules || "", live: LIVE };
   const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([JSON.stringify(out, null, 2)], { type: "application/json" })); a.download = "addresses.json"; a.click(); };
 render();
 </script>

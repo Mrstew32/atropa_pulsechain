@@ -1,0 +1,229 @@
+local copy of PulseChain mainnet, block 28364998
+
+== 1. three Worlds launched from the template, by three different people ==
+[ok]   World A (the host's): WORLD at 0xC4A11bC51F20ef17ae1b94D1991C9219ceF22Ed0  gas 4548269
+[ok]   World A (the host's): World.Genesis() builds VITUS  gas 1727442
+[ok]   World A (the host's): WAR at 0x65a08A838Bbc7ab916D24bCCdDEAE23EbCf33333  gas 3948811
+[ok]   World A (the host's): WAR.Genesis() builds H2O  gas 1808666
+[ok]   World A (the host's): GWAT at 0x70946eaB0B097d0176AFa68572E723aD9af7055D  gas 5618538
+[ok]   World B (Ben's): WORLD at 0x2D35F556A6CAf4E345fF277A9798CfFFE51a15aB  gas 4548269
+[ok]   World B (Ben's): World.Genesis() builds VITUS  gas 1727442
+[ok]   World B (Ben's): WAR at 0x121525a50836042846362fAAB126168b998D1cF2  gas 3948811
+[ok]   World B (Ben's): WAR.Genesis() builds H2O  gas 1808666
+[ok]   World B (Ben's): GWAT at 0x9ae40d21177F53928da4dFF6389dEA33DF2E4558  gas 5618538
+[ok]   World C (Cat's, stays on its own): WORLD at 0x072B5bdBFC5e66B55317Ef4B4d1AE7d61592ebB2  gas 4548269
+[ok]   World C (Cat's, stays on its own): World.Genesis() builds VITUS  gas 1727442
+[ok]   World C (Cat's, stays on its own): WAR at 0xD34052d665891976eE71E097EaAF03Df51e9e3d5  gas 3948811
+[ok]   World C (Cat's, stays on its own): WAR.Genesis() builds H2O  gas 1808666
+[ok]   World C (Cat's, stays on its own): GWAT at 0x11c81c1A7979cdd309096D1ea53F887EA9f8D14d  gas 5618538
+[pass] each launcher owns their own World, and only theirs
+[pass] two launches of the template have the same code fingerprint  0xc8e2db9afb5003e1…
+
+== 2. the WorldHub, started from the host's World (World 0) ==
+[refused, as it should be] Ann starts a hub from the host's World (she does not own it) -> only the World's owner can connect it
+[ok]   WorldHub (ours), World 0 = the host's at 0x54D2feC9858b0542f7d89227f7BB2cbBBFC00606  gas 1904106
+[pass] World 0 is the host's, named Atropa
+[pass] the hub took its fingerprints from the template
+
+== 3. connecting is optional, owner-only, template-only, and for good ==
+[refused, as it should be] Cat connects Ben's World -> only the World's owner can connect it
+[refused, as it should be] Ben connects his World with the host's WAR -> WAR is not wired to this World
+[refused, as it should be] Ben connects his World with Cat's GWAT -> GWAT is not wired to this WAR
+[refused, as it should be] Ben connects his World with no name -> give the World a name of 1 to 40 bytes
+[ok]   Ben connects World B (World 1)  gas 208103
+[refused, as it should be] Ben connects World B a second time -> this World is already connected
+[pass] whyNot tells the page the same reasons before anything is sent
+       Cat could connect World C now (whyNot is empty for her), and chooses not to: it stays on its own.
+[ok]   World M (modified: same source, other compiler settings): WORLD at 0x754A91555a8dd5037315ABFd3702ED49d92887b7  gas 4515709
+[ok]   World M (modified: same source, other compiler settings): World.Genesis() builds VITUS  gas 1717139
+[ok]   World M (modified: same source, other compiler settings): WAR at 0xcC67c99E49EfE35b9e2ED92c6D6Ae7560aDDE714  gas 3949032
+[ok]   World M (modified: same source, other compiler settings): WAR.Genesis() builds H2O  gas 1808666
+[ok]   World M (modified: same source, other compiler settings): GWAT at 0x1fA1618AE2F5b3EcC73692974a5E28926553c032  gas 5618538
+[refused, as it should be] Cat connects the modified World -> WORLD is not the untouched template
+[ok]   World F (template, but pointed at another META): WORLD at 0x3F8A06622086E720DF1eea35DbCA7c0eC49AE7ab  gas 4526269
+[ok]   World F (template, but pointed at another META): World.Genesis() builds VITUS  gas 1727442
+[ok]   World F (template, but pointed at another META): WAR at 0x6f6C7bF360a43f3AF5bA7527F8329f4BD13B773F  gas 3948811
+[ok]   World F (template, but pointed at another META): WAR.Genesis() builds H2O  gas 1808666
+[ok]   World F (template, but pointed at another META): GWAT at 0xFBa22bC5d7B120C0EFDB867Ee87790733D6Ba518  gas 5618538
+[refused, as it should be] Cat connects a template World that plays in another game -> the World plays in a different game
+[pass] the hub has no owner switches and no way to leave
+
+== 4. three new players join and get a starter pack ==
+[ok]   PKMinter(CHO): the market token at 0x65608C3Fa8D7bd7DA8e572665e99a970b8033BB2  gas 6563695
+[ok]   Z-Machine (zmachine.yul)  gas 767851
+[ok]   escrow (CABSMarketMachine) at 0xcE1d0d106F08A2aA18ccC3E81937A961e3ad2F6F  gas 2143150
+[ok]   DuelGate v4 (ours): refund window 600, move window 120 at 0x965EF5eDcC3835D39456160F44a68d08Bf401789  gas 3835844
+[ok]   escrow pointed at the gate  gas 48691
+[ok]   relay gets level 5  gas 46892
+[ok]   gate gets level 5  gas 46892
+[ok]   host gives up control of the escrow: it stays tied to the gate  gas 23974
+[ok]   Ann: LAU  gas 10924577
+[ok]   Ann: username  gas 160435
+[ok]   Ann: SEI.Start  gas 2856328
+[ok]   Ann: registers on the market (ha)  gas 43477
+[ok]   Ben: LAU  gas 10924463
+[ok]   Ben: username  gas 160435
+[ok]   Ben: SEI.Start  gas 2856328
+[ok]   Ben: registers on the market (ha)  gas 43477
+[ok]   Cat: LAU  gas 10924566
+[ok]   Cat: username  gas 160435
+[ok]   Cat: SEI.Start  gas 2856328
+[ok]   Cat: registers on the market (ha)  gas 43477
+       the square: the Zurich room's own spot (289749667149…, 297133789743…), the same spot in every World
+
+== 5. claim everywhere: one transaction, every connected World ==
+[refused, as it should be] claim in no World -> pick 1 to 8 Worlds
+[refused, as it should be] claim with a World listed twice -> a World is listed twice
+[refused, as it should be] claim in a World the hub does not have -> no such World on the hub
+[refused, as it should be] claim with too little gas for both Worlds (the whole claim reverts instead of skipping a World) -> not enough gas for every World: send more gas
+[pass] a wallet's gas estimate covers every World: the same results as with 30 million gas  estimate 5086841 gas; results 2, 2
+[ok]   Ann: hub.claimEverywhere(Zurich square, Worlds 0 and 1)  gas 5018142
+       results per World: World 0: claimed | World 1: claimed
+       square height (Bun) per World: 0, 0 -> 54146, 162438
+       Ann's Buzz per World: 0, 0 -> 11112006825558016, 11112006825558016 | her VITUS from each World's own VITUS: 0, 0 -> 14, 14
+[pass] one transaction claimed the square in both connected Worlds
+[pass] World C (not connected) was not touched
+
+== 6. the market's land add-on: HubDeeds, registered on the gate ==
+[ok]   HubDeeds (ours) for this market at 0x850341720c41e13D6e1bc897cac4200BB875D8B3  gas 1431057
+[refused, as it should be] Ann registers land on the host's gate -> only the market creator
+[ok]   host registers HubDeeds on the gate (add-on 2, once, for good)  gas 52718
+[refused, as it should be] the host registers a second land add-on -> that add-on is set already
+
+== 7. duel 1: Ann's square in World 0 against Ben's square in World 1 ==
+[ok]   duel 1: Ann stakes 100 AFF and names Ben  gas 526881
+[refused, as it should be] Cat (not in the duel) puts land on it -> only the two players put land on a duel
+[refused, as it should be] Ann puts a square of a World the hub does not have -> no such World on the hub
+[ok]   duel 1: Ann puts the Zurich square in World 0 on her side  gas 158031
+[refused, as it should be] Ann puts a second square on her side -> you already put a square on this duel
+[refused, as it should be] Ben puts the same World 0 square on his side -> that square is on a duel that is still being played
+[ok]   duel 1: Ben puts the Zurich square in World 1 on his side (before matching the stake)  gas 197893
+[refused, as it should be] Ann claims before the duel is even played -> the duel is not settled
+[ok]   duel 1: Ben matches the stake  gas 348528
+[ok]   duel 1: host records the promise (180 to the winner)  gas 69517
+[ok]   duel 1: relay accepts  gas 210919
+[ok]   duel 1: Ann moves  gas 685621
+[ok]   duel 1: Ben moves  gas 721971
+[ok]   duel 1: relay posts Ann as winner (2845015169787524801 vs 1737844650014703209); escrow pays 180  gas 246493
+[refused, as it should be] Ben (the loser) claims -> only the winner, from their own wallet
+[refused, as it should be] the relay claims -> only the winner, from their own wallet
+[refused, as it should be] Ann claims with too little gas for the World claims (the whole claim reverts, so no World claim is spent) -> not enough gas for the World claim: send more gas
+[pass] a wallet's gas estimate covers both World claims: at that limit the claim goes through, and running out inside a World would revert it  estimate 4935281 gas
+[ok]   duel 1: Ann claims both squares  gas 4853029
+       event DeedDecided(340282366920…, 0, 0, 289749667149…, 297133789743…, nobody, Ann)
+       event WorldClaimed(340282366920…, 0, 0, Ann, true)
+       event DeedDecided(340282366920…, 1, 1, 289749667149…, 297133789743…, nobody, Ann)
+       event WorldClaimed(340282366920…, 1, 1, Ann, true)
+       deeds: World 0: Ann, World 1: Ann | Ann's Buzz per World 11112006825558016, 11112006825558016 -> 22224013651116032, 22224013651116032
+[pass] Ann holds both deeds, one in each World
+[pass] the claim ran on both Worlds in the same transaction (or the deed moved anyway on a refused block)  World 0: claimed, World 1: claimed
+[refused, as it should be] Ann claims duel 1 again -> nothing left to claim on this duel
+
+== 8. a held square: only Ann can put it on a duel ==
+[ok]   duel 2: Cat stakes 100 AFF and names Ann  gas 509793
+[refused, as it should be] Cat puts Ann's World 1 square on her challenge -> only the square's holder puts it on a duel
+[ok]   duel 2: Ann puts the World 1 square on their side of Cat's challenge  gas 178032
+[pass] defends (gate v4 home turf): on duel 2 Ann defends the World 1 square they hold; Cat, with nothing on her side, does not; Ben, outside the duel, does not
+       Cat puts nothing on her side: a one-sided land duel
+[ok]   duel 2: Ann matches the stake  gas 348528
+[ok]   duel 2: host records the promise (180 to the winner)  gas 52417
+[ok]   duel 2: relay accepts  gas 210931
+[ok]   duel 2: Cat moves  gas 719821
+[ok]   duel 2: Ann moves  gas 687771
+[ok]   duel 2: relay posts Ann as winner (4694911530752658997 vs 1635726580569081681); escrow pays 180  gas 219276
+[ok]   duel 2: Ann claims  gas 2667226
+       deeds: World 0: Ann, World 1: Ann
+[pass] defends: once duel 2's land is decided nobody defends on it any more
+[pass] the World 1 deed went to duel 2's winner; World 0's did not move
+
+== 9. a refunded land duel decides nothing ==
+[ok]   duel 3: Ben stakes 100 AFF and names Ann  gas 509793
+[ok]   duel 3: Ann puts their World 0 square on Ben's challenge, then never matches  gas 178020
+[ok]   duel 3: refund  gas 134880
+[ok]   resolve duel 3 (anyone may)  gas 72519
+[pass] duel 3's land is void and the holder is unchanged
+[refused, as it should be] Ben claims the void duel's land -> the duel is not settled
+
+== money check: AFF moved only by the duels ==
+  Ann: 560.0 AFF (started with 400)
+  Ben: 300.0 AFF (started with 400)
+  Cat: 300.0 AFF (started with 400)
+  relay (the cut) 40.0 | escrow 0.0 | WorldHub 0.0 | HubDeeds 0.0 | total 1200.0
+[pass] the hub and the deeds hold no money; the total is what was lent
+
+checks: 17/17 passed | refusals: 25/25 refused
+
+== gas ==
+     4548269  World A (the host's): WORLD
+     1727442  World A (the host's): World.Genesis() builds VITUS
+     3948811  World A (the host's): WAR
+     1808666  World A (the host's): WAR.Genesis() builds H2O
+     5618538  World A (the host's): GWAT
+     4548269  World B (Ben's): WORLD
+     1727442  World B (Ben's): World.Genesis() builds VITUS
+     3948811  World B (Ben's): WAR
+     1808666  World B (Ben's): WAR.Genesis() builds H2O
+     5618538  World B (Ben's): GWAT
+     4548269  World C (Cat's, stays on its own): WORLD
+     1727442  World C (Cat's, stays on its own): World.Genesis() builds VITUS
+     3948811  World C (Cat's, stays on its own): WAR
+     1808666  World C (Cat's, stays on its own): WAR.Genesis() builds H2O
+     5618538  World C (Cat's, stays on its own): GWAT
+     1904106  WorldHub (ours), World 0 = the host's
+      208103  Ben connects World B (World 1)
+     4515709  World M (modified: same source, other compiler settings): WORLD
+     1717139  World M (modified: same source, other compiler settings): World.Genesis() builds VITUS
+     3949032  World M (modified: same source, other compiler settings): WAR
+     1808666  World M (modified: same source, other compiler settings): WAR.Genesis() builds H2O
+     5618538  World M (modified: same source, other compiler settings): GWAT
+     4526269  World F (template, but pointed at another META): WORLD
+     1727442  World F (template, but pointed at another META): World.Genesis() builds VITUS
+     3948811  World F (template, but pointed at another META): WAR
+     1808666  World F (template, but pointed at another META): WAR.Genesis() builds H2O
+     5618538  World F (template, but pointed at another META): GWAT
+     6563695  PKMinter(CHO): the market token
+      767851  Z-Machine (zmachine.yul)
+     2143150  escrow (CABSMarketMachine)
+     3835844  DuelGate v4 (ours): refund window 600, move window 120
+       48691  escrow pointed at the gate
+       46892  relay gets level 5
+       46892  gate gets level 5
+       23974  host gives up control of the escrow: it stays tied to the gate
+    10924577  Ann: LAU
+      160435  Ann: username
+     2856328  Ann: SEI.Start
+       43477  Ann: registers on the market (ha)
+    10924463  Ben: LAU
+      160435  Ben: username
+     2856328  Ben: SEI.Start
+       43477  Ben: registers on the market (ha)
+    10924566  Cat: LAU
+      160435  Cat: username
+     2856328  Cat: SEI.Start
+       43477  Cat: registers on the market (ha)
+     5018142  Ann: hub.claimEverywhere(Zurich square, Worlds 0 and 1)
+     1431057  HubDeeds (ours) for this market
+       52718  host registers HubDeeds on the gate (add-on 2, once, for good)
+      526881  duel 1: Ann stakes 100 AFF and names Ben
+      158031  duel 1: Ann puts the Zurich square in World 0 on her side
+      197893  duel 1: Ben puts the Zurich square in World 1 on his side (before matching the stake)
+      348528  duel 1: Ben matches the stake
+       69517  duel 1: host records the promise (180 to the winner)
+      210919  duel 1: relay accepts
+      685621  duel 1: Ann moves
+      721971  duel 1: Ben moves
+      246493  duel 1: relay posts Ann as winner (2845015169787524801 vs 1737844650014703209); escrow pays 180
+     4853029  duel 1: Ann claims both squares
+      509793  duel 2: Cat stakes 100 AFF and names Ann
+      178032  duel 2: Ann puts the World 1 square on their side of Cat's challenge
+      348528  duel 2: Ann matches the stake
+       52417  duel 2: host records the promise (180 to the winner)
+      210931  duel 2: relay accepts
+      719821  duel 2: Cat moves
+      687771  duel 2: Ann moves
+      219276  duel 2: relay posts Ann as winner (4694911530752658997 vs 1635726580569081681); escrow pays 180
+     2667226  duel 2: Ann claims
+      509793  duel 3: Ben stakes 100 AFF and names Ann
+      178020  duel 3: Ann puts their World 0 square on Ben's challenge, then never matches
+      134880  duel 3: refund
+       72519  resolve duel 3 (anyone may)

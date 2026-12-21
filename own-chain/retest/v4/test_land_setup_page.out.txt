@@ -1,0 +1,46 @@
+three fresh markets without land: 0x2C93ec22CAc0559EAd85E8E86bd5A5486C7D8c06 (room Zurich), 0x25Ab3b12240104939b958855dF5B041D2b4C1b2D (room MrStu), 0x77D8094bba9048DC14c02fB8c17bA88363207910 (a "room" that is a plain token, not on the map)
+
+== A. who and what the page refuses ==
+[PASS] refuses a wallet that did not create the market: "This market was created by 0x765414e37D836d3EFDe7613d2C576D063A8340BE. Connect that wallet to add land to it."
+[PASS] refuses an address that is not a duel gate: "That address is not a duel gate of this version."
+[PASS] refuses a gate whose room is not on Maria's map: "Your gate's room is not on Maria's map, so land cannot be claimed in it."
+[PASS] refuses the local chain without the rehearsal switch: "Switch your wallet to PulseChain (chain id 369) and connect again."
+
+== B. the host sets up land for market 1 (room Zurich) ==
+       Market PKI Tester, hosted by you. Balance 181109934 PLS. Steps left: about 18.8 million gas. REHEARSAL CHAIN - not mainnet.
+[PASS] host connects: the first step is open, the rest wait their turn
+[PASS] the room box shows the gate's room and cannot be changed
+       ok  world: WORLD 0xbf5640fD7C2D5aaC079309b90A1de79a4D22B7DC. Tx 0xdb4722e7f954f1ac66bfc1dd37b9c246bc92412d6272bf2fcda8456e2fca16c5
+       ok  genesis: VITUS 0x8910FC204A458E73BFb7824DB8950484aDE76774. Tx 0x2a54cf03848315a2633bb9e29972321a7b0626ec4f90ab847c30de0ae6a91fd1
+       ok  war: WAR 0x7670312f7883e13b7721F64b678D6feFBBC6d0cf. Tx 0x13a7ba0c9b18ddcac8fad6eb9e3a129b461966d5da73a8de8eb7a84d8439ce90
+       ok  warGenesis: H2O 0x0470cCE8d297E8B5a1D5D697AD3D587860EdF92D. Tx 0x4068a81048db88ed2704a44bf650df498cf170b27b54ef9e705cdb240fc9deba
+       ok  gwat: GWAT 0xC89B9D55e83448D60729639bae0425DDC7c115fa. Tx 0xae28ae43f4e7f399e0880402006bcd73d4bf2bd29bcb333ea36d4a2b44387ee5
+       ok  deeds: LandDeeds 0x49f1591ef764Ac88c3dDd3e66b025Dbdb1C7F023. Tx 0xf9d919f736ae04e9a5982caf9abca167250c81cc08adede18288f9f4a8f384b6
+       ok  regDeeds: Players' pages now find your land through the gate. Tx 0x59d81d2c7f7ebce895687eceb0da42c0caf908ca5b9f5313885c3798f465152b
+[PASS] all 7 steps went through from the page
+       gas used by the host for the 7 steps: 18826212
+[PASS] on chain: VITUS belongs to the new World, WAR to the World, H2O to WAR, GWAT to WAR
+[PASS] on chain: LandDeeds is tied to the market's gate, its room (Zurich) and the new World, WAR and GWAT
+[PASS] on chain: the gate has the new LandDeeds registered (add-on 2)
+[PASS] the host owns the new World
+[PASS] the page shows the players' link, which carries only the gate: play.html?gate=0x2C93ec22CAc0559EAd85E8E86bd5A5486C7D8c06
+[PASS] after a reload the page remembers every step and shows the same link
+[PASS] a fresh browser with no saved progress finds the land on the gate and shows every step done
+
+== C. market 2 (room MrStu) reuses the same World ==
+[PASS] the room box shows market 2's room, MrStu, read from its gate
+[PASS] a WAR from another World is refused: "That WAR belongs to another World (0xcE1d0d106F08A2aA18ccC3E81937A961e3ad2F6F)."
+[PASS] a GWAT from another WAR is refused: "That GWAT belongs to another WAR (0x8F5B34d740a79676b24af5e218BbC0FBB6a982df)."
+[PASS] the matching World, WAR and GWAT are accepted: only LandDeeds and its registration are left
+[PASS] second LandDeeds 0x5659371800d751656f7d9eb6D5045D0264149Ec7: market 2's gate and room, the same World, registered on market 2's gate (gas 1174474)
+[PASS] its players' link carries only market 2's gate: play.html?gate=0x25Ab3b12240104939b958855dF5B041D2b4C1b2D
+
+== D. the land works on the player page ==
+[PASS] Ann's page on market 1 finds the new land through the gate: nobody holds the deed, decided by 0 duels
+       Ann: Claimed on World: 0.000000000000000014 VITUS went into your YUE. Tx 0xe0eb5f293132a807cda39d56357208bfb77579ee7e71e88b4473b2f8f35475c3
+[PASS] Ann claims the square on the new World from the page: VITUS in her YUE 0 -> 14
+[PASS] Ann's page on market 2 finds market 2's own land and room: "Room 0x1299bBac80F7038c19C20843f80608Bd80C14A74. Moves within 120 blocks of a duel being accepted. Stakes in Ⓐ (0x24F0154C1dCe548AdF15da2098Fdd8B8A3B8"
+
+gas: full setup 18826212 | land for a second market with the same World 1174474
+page errors: none
+RESULT: 23 passed, 0 failed

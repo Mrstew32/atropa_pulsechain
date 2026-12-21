@@ -85,9 +85,11 @@ Notes from the pages review:
 
 ## Still open
 
-1. **The second mover sees the first mover's Charge.** Both moves are public, so the second player knows what they
-   need before moving. Their own Charge is still not theirs to choose, but they can decide whether to move at all, or
-   add tokens to their LAU first. This needs a game-rule decision (for example sealed moves), not a code fix.
+1. **The second mover sees the first mover's Charge.** *Mostly closed by gate v4* (`../gate-v4/README.md`). The
+   loadout is locked when the relay accepts: each Charge counts at most the Fomalhaute on that LAU then. Power-up
+   seals also close at acceptance. Still open: the second player can decide whether to move at all, and the dev's
+   public `CHO.React` lets anyone reroll their Entropy before moving (her live code). The cap limits what a reroll
+   can gain.
 2. **The host can shorten the power-up reveal window in the middle of a duel.** PowerLog uses the current value; the
    relay uses the value from the accept block. The relay therefore never counts a late opening. A player who opens
    at the very end might still be refused by PowerLog.

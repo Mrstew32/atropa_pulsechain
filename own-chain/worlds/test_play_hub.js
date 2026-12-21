@@ -25,7 +25,8 @@ const eq = (a, b) => String(a).toLowerCase() === String(b).toLowerCase();
 (async () => {
   if ((await rpc("eth_chainId", [])).result !== "0x7a69") throw new Error("refusing: not the local copy");
   await rpc("anvil_impersonateAccount", [M.HOST]); const host = new ethers.JsonRpcSigner(p, M.HOST);
-  const W = { Ann: M.players.Ann.wallet, Ben: M.players.Ben.wallet, Cat: M.players.Cat.wallet }, YUE = { Ann: M.players.Ann.yue, Ben: M.players.Ben.yue, Cat: M.players.Cat.yue };
+  // the roles below are fixed by what the rehearsal's duels left: "Ben" is whoever holds World 0's deed, "Ann" and "Cat" the other two
+  const P0 = { Ann: M.players.Ann.wallet, Ben: M.players.Ben.wallet, Cat: M.players.Cat.wallet }; let W = P0;
   const nameOf = (a) => Object.keys(W).find(k => eq(W[k], a)) || (a === ZERO ? "nobody" : a);
   const aff = new ethers.Contract(AFF, ["function balanceOf(address) view returns (uint256)", "function transfer(address,uint256) returns (bool)"], p);
   const tt = new ethers.Contract(M.MRPK, ["function ho(address,uint256) returns (uint256)"], p);
@@ -34,6 +35,9 @@ const eq = (a, b) => String(a).toLowerCase() === String(b).toLowerCase();
   const LAT = BigInt(M.LAT), LON = BigInt(M.LON), N = Number(await hub.count()), names = []; for (let i = 0; i < N; i++) names.push((await hub.realm(i)).name);
   const holders = async () => { const o = []; for (let i = 0; i < N; i++) o.push(nameOf(await hd.holder(i, LAT, LON))); return o; };
   const free = (await holders()).findIndex(h => h === "nobody"); if (free < 0) throw new Error("expected a World whose square nobody holds (Dan's, from the page test)");
+  { const a0 = await hd.holder(0, LAT, LON), h0 = Object.keys(P0).find(k => eq(P0[k], a0)); if (!h0) throw new Error("expected a player to hold World 0's deed after the rehearsal");
+    const rest = Object.keys(P0).filter(k => k !== h0); W = { Ann: P0[rest[0]], Ben: P0[h0], Cat: P0[rest[1]] };
+    console.log(`roles: "Ben" is the rehearsal's ${h0} (holds World 0's deed), "Ann" its ${rest[0]}, "Cat" its ${rest[1]}`); }
   const benW = (await holders()).findIndex(h => h === "Ben"); if (benW < 0) throw new Error("expected Ben to hold a deed after the rehearsal");
   console.log(`local copy at block ${await p.getBlockNumber()}; ${N} Worlds on the hub: ${names.map((n, i) => i + " " + n).join(", ")}; deeds held by ${(await holders()).join(", ")}\n`);
   for (const k of Object.keys(W)) { const have = await aff.balanceOf(W[k]); if (have < E(150)) await (await aff.connect(host).transfer(W[k], E(150) - have)).wait(); }

@@ -116,13 +116,13 @@ function hallArtifact() { const out = execFileSync(SOLC, ["--optimize", "--optim
   await refresh(PH); check(await has(PH, "#putland-" + n), `${Xn} starts duel ${n} against the holder; ${Hn}'s page offers to put the square on it`);
   await press(PH, "#putland-" + n);
   { const o = await deeds.onDuel(id); check(!!n && Number(o.status) === 1 && o.holderThen.toLowerCase() === holderW.toLowerCase(), `${Hn} puts the square on duel ${n} (LandDeeds: waiting, holder then ${Hn})`); }
-  await press(PH, "#join-" + n); await (await tt.connect(host).ho(M.GATE, E(180))).wait(); await refresh(R); await press(R, "#accept-" + n);
-  for (const pg of [PX, PH]) await refresh(pg);
+  await refresh(PX);   // gate v4: both seal before the relay accepts; the holder's page seals as it matches
   const amtX = (await pl.free(W[Xn], TOK.Fornax)) >= E(5) ? E(5) : await pl.free(W[Xn], TOK.Fornax), amtH = (await pl.free(W[Hn], TOK.Tethys)) >= E(3) ? E(3) : await pl.free(W[Hn], TOK.Tethys);
   if (amtX > 0n) { await PX.selectOption("#ptok-" + n, TOK.Fornax); await PX.fill("#pamt-" + n, F(amtX)); } else await PX.selectOption("#ptok-" + n, "");
   await press(PX, "#seal-" + n);
   if (amtH > 0n) { await PH.selectOption("#ptok-" + n, TOK.Tethys); await PH.fill("#pamt-" + n, F(amtH)); } else await PH.selectOption("#ptok-" + n, "");
-  await press(PH, "#seal-" + n);
+  await press(PH, "#join-" + n); await (await tt.connect(host).ho(M.GATE, E(180))).wait(); await refresh(R); await press(R, "#accept-" + n);
+  for (const pg of [PX, PH]) await refresh(pg);
   check((await pl.seals(id, W[Xn])).hash !== ethers.ZeroHash && (await pl.seals(id, W[Hn])).hash !== ethers.ZeroHash, `both sealed: ${Xn} ${F(amtX)} Fornax, ${Hn} ${F(amtH)} Tethys (only fingerprints on chain)`);
   await press(PX, "#move-" + n); const mvX = await p.getTransactionReceipt(txOf(await text(PX, "#st-" + n)));
   await refresh(PH); await press(PH, "#move-" + n); const mvH = await p.getTransactionReceipt(txOf(await text(PH, "#st-" + n)));

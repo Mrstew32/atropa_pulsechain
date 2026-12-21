@@ -105,16 +105,22 @@ function artifact(name) { const j = JSON.parse(fs.readFileSync(ART_JSON, "utf8")
   await PA.fill("#opp", W.Ben); await PA.fill("#stake", "100"); await press(PA, "#start"); const n1 = started(await text(PA, "#st-start")); const id1 = idOf(n1);
   await refresh(PB);
   { const t = await text(PB, "#opp-" + n1); check(t && t.includes("Fornax") && (await PB.locator("#ptok-" + n1).count()) === 1, `Ben's card for duel ${n1} shows Ann's free power ("${(t || "").slice(0, 120)}") and a power-up picker`); }
-  await press(PB, "#join-" + n1); await (await tt.connect(host).ho(M.GATE, E(180))).wait(); await refresh(R); await press(R, "#accept-" + n1);
-  for (const pg of [PA, PB]) await refresh(pg);
+  // gate v4: seals close when the relay accepts, so both seal while the stakes go in
+  await refresh(PA);
   { await PA.selectOption("#ptok-" + n1, TOK.Fornax); await PA.fill("#pamt-" + n1, "10"); await press(PA, "#seal-" + n1); const st = await text(PA, "#st-" + n1), sl = await text(PA, "#sealed-" + n1), s = await pl.seals(id1, W.Ann);
     const kept = await PA.evaluate(() => Object.keys(localStorage).filter(k => k.startsWith("duel-power:")).length);
     check(s.hash !== ethers.ZeroHash && s.token === ethers.ZeroAddress && s.amount === 0n && st.includes("Sealed 10 Fornax (+5%)") && sl.includes("10 Fornax (+5%)") && kept === 1,
       `Ann seals 10 Fornax from her page: the chain holds only the fingerprint, her browser keeps the choice ("${sl.slice(0, 80)}")`); }
   let mvB, mvA;
-  { await PB.selectOption("#ptok-" + n1, TOK.Tethys); await PB.fill("#pamt-" + n1, "5"); await press(PB, "#move-" + n1); const st = await text(PB, "#st-" + n1), s = await pl.seals(id1, W.Ben); mvB = await p.getTransactionReceipt(txOf(st));
+  { await PB.selectOption("#ptok-" + n1, TOK.Tethys); await PB.fill("#pamt-" + n1, "5"); await press(PB, "#join-" + n1); const st = await text(PB, "#st-" + n1), s = await pl.seals(id1, W.Ben), jB = await p.getTransactionReceipt(txOf(st));
     console.log("       Ben: " + st.slice(0, 200));
-    check(st.includes("Sealed 5 Tethys (+5%)") && st.includes("Your move is in") && s.hash !== ethers.ZeroHash && Number(s.sealedAt) < mvB.blockNumber, `Ben moves without sealing first: his page seals 5 Tethys in block ${s.sealedAt}, then moves in block ${mvB.blockNumber}`);
+    check(st.includes("Sealed 5 Tethys (+5%)") && st.includes("Stake matched") && s.hash !== ethers.ZeroHash && Number(s.sealedAt) < jB.blockNumber && Number((await gate.duels(id1)).state) === 2,
+      `Ben matches without sealing first: his page seals 5 Tethys in block ${s.sealedAt}, then matches the stake in block ${jB.blockNumber}`); }
+  await (await tt.connect(host).ho(M.GATE, E(180))).wait(); await refresh(R); await press(R, "#accept-" + n1);
+  for (const pg of [PA, PB]) await refresh(pg);
+  check(!(await PA.locator("#ptok-" + n1).count()) && !(await PB.locator("#ptok-" + n1).count()) && !(await PA.locator("#seal-" + n1).count()), "v4: once the relay has accepted, neither page offers a power-up picker (seals are closed)");
+  { const n0 = await p.getTransactionCount(W.Ben); await press(PB, "#move-" + n1); const st = await text(PB, "#st-" + n1); mvB = await p.getTransactionReceipt(txOf(st));
+    check(st.includes("Your move is in") && (await p.getTransactionCount(W.Ben)) === n0 + 1 && mvB.status === 1, "Ben's move is one transaction: his seal is already in");
     check(!(await PB.locator("#open-" + n1).count()) && (await lines(PB, "#d-" + n1)).join(" ").includes("Open your seal once your opponent has moved"), "Ben's page does not offer to open his seal before Ann has moved, and says why"); }
   await refresh(PA);
   { const n0 = await p.getTransactionCount(W.Ann); await press(PA, "#move-" + n1); mvA = await p.getTransactionReceipt(txOf(await text(PA, "#st-" + n1)));
@@ -136,7 +142,7 @@ function artifact(name) { const j = JSON.parse(fs.readFileSync(ART_JSON, "utf8")
     const dec = await R.getAttribute("#d-" + n1, "data-decision"), t = (await lines(R, "#d-" + n1)).join(" "), json = (await R.locator("#d-" + n1 + " code").allTextContents()).join("");
     console.log(`       Charge from the chain: Ann ${cA}, Ben ${cB}; both +5%; expected ${want || "a tie"}`);
     check(dec === (want ? "win" : "tie") && (await R.getAttribute("#pwA-" + n1, "data-bps")) === "500" && (await R.getAttribute("#pwB-" + n1, "data-bps")) === "500", `the desk decides "${dec}" with both boosts applied`);
-    if (want) { check(json.includes('"power":{"log":"' + M.POWER + '","boost":["500","500"]}') && json.includes('"rule":"gate-move/' + WINDOW + '+power"'), "the result it will post names the PowerLog and both boosts");
+    if (want) { check(json.includes('"power":{"log":"' + M.POWER + '","boost":["500","500"]}') && json.includes('"rule":"gate-move/' + WINDOW + '+power+cap"'), "the result it will post names the PowerLog and both boosts");
       await press(R, "#post-" + n1); if (await R.locator("#cut-" + n1).count()) await press(R, "#cut-" + n1); const d = await gate.duels(id1);
       check(Number(d.state) === 4 && nameOf(d.winner) === want, `posted and paid: the gate's winner is ${nameOf(d.winner)}, as Charge times (1 + boost) says`); } }
 
@@ -145,13 +151,15 @@ function artifact(name) { const j = JSON.parse(fs.readFileSync(ART_JSON, "utf8")
   { const row = await PA.evaluate((t) => { const li = [...document.querySelectorAll("#boost li")].find(l => l.dataset.token.toLowerCase() === t.toLowerCase()); return li ? { ...li.dataset, text: li.textContent } : null; }, TOK.Fornax);
     check(row && BigInt(row.cool) === E(10) && row.text.includes("10 used and cooling down") && BigInt(row.free) === (await freeOf("Ann", TOK.Fornax)), `Ann's card: 10 Fornax cooling down, ${F(BigInt(row.free))} free ("${row.text.slice(0, 150)}")`); }
   await PA.fill("#opp", W.Cat); await PA.fill("#stake", "100"); await press(PA, "#start"); const n2 = started(await text(PA, "#st-start")); const id2 = idOf(n2);
-  await refresh(PC); await press(PC, "#join-" + n2); await (await tt.connect(host).ho(M.GATE, E(180))).wait(); await refresh(R); await press(R, "#accept-" + n2); await refresh(PA); await refresh(PC);
+  await refresh(PC); await refresh(PA);   // v4: both seal before the relay accepts; Cat seals before she matches
   { const free = await freeOf("Cat", TOK.Fornax); await PC.selectOption("#ptok-" + n2, TOK.Fornax); await PC.fill("#pamt-" + n2, F(free + E(1))); await press(PC, "#seal-" + n2); const st = await text(PC, "#st-" + n2);
     check(st.includes("Only " + F(free).replace(/\.0$/, "") + " Fornax is free for you right now") && (await pl.seals(id2, W.Cat)).hash === ethers.ZeroHash, `Cat cannot seal ${F(free + E(1))} Fornax with ${F(free)} free: "${st.slice(0, 110)}"`);
     await PC.selectOption("#ptok-" + n2, TOK.Fornax); await PC.fill("#pamt-" + n2, F(free)); await press(PC, "#seal-" + n2); check((await pl.seals(id2, W.Cat)).hash !== ethers.ZeroHash, `Cat seals the ${F(free)} Fornax she has free`); }
   { const held = await pl.held(W.Ann, TOK.Fornax), free = await freeOf("Ann", TOK.Fornax); await PA.selectOption("#ptok-" + n2, TOK.Fornax); await PA.fill("#pamt-" + n2, F(held)); await press(PA, "#seal-" + n2); const st = await text(PA, "#st-" + n2);
     check(st.includes("Only " + F(free).replace(/\.0$/, "") + " Fornax is free") && (await pl.seals(id2, W.Ann)).hash === ethers.ZeroHash, `Ann cannot seal all ${F(held)} of her Fornax while 10 cool down: "${st.slice(0, 110)}"`);
     await PA.selectOption("#ptok-" + n2, ""); await press(PA, "#seal-" + n2); check((await text(PA, "#sealed-" + n2)).includes("no power-up"), "Ann seals no power-up instead (her page still sends a seal, so it gives nothing away)"); }
+  await refresh(PC); { await press(PC, "#join-" + n2); const st = await text(PC, "#st-" + n2); check(st.includes("Stake matched") && !st.includes("Sealed"), "Cat had already sealed, so matching the stake does not seal again"); }
+  await (await tt.connect(host).ho(M.GATE, E(180))).wait(); await refresh(R); await press(R, "#accept-" + n2); await refresh(PA); await refresh(PC);
   { const PA2 = await open("play.html", W.Ann, PQ); await connect(PA2); const t = await text(PA2, "#sealed-" + n2); check(t && t.includes("This browser does not have the choice"), `on another browser Ann's card says the seal cannot be opened there: "${(t || "").slice(0, 120)}"`); await PA2.context().close(); }
   await press(PA, "#move-" + n2); await refresh(PC); await press(PC, "#move-" + n2); await refresh(PA);
   { await press(PA, "#open-" + n2); check((await text(PA, "#st-" + n2)).includes("Opened: no power-up"), "Ann opens her seal: no power-up"); }
@@ -176,7 +184,8 @@ function artifact(name) { const j = JSON.parse(fs.readFileSync(ART_JSON, "utf8")
   console.log(`       two fresh markets with no add-ons: ${g2}, ${g3}`);
   { const { R: RN } = await desk(W.Ann, g2); check((await RN.isDisabled("#b-pw-deploy")) && (await text(RN, "#powerSum")).includes("Only the market creator can add one"), "on market 2 a player's wallet cannot deploy power-ups (the button is off, and the desk says only the creator can)"); await RN.context().close(); }
   let pl2;
-  { const { R: RD } = await desk(M.HOST, g2); check(!(await RD.isDisabled("#b-pw-deploy")) && (await text(RD, "#powerSum")).includes("no power-up contract yet") && (await RD.isHidden("#powerRule")), "the market creator is offered the deploy; with nothing registered the desk does not list a power-up rule");
+  { const { R: RD } = await desk(M.HOST, g2); const off = await RD.isDisabled("#b-pw-deploy"), sum = await text(RD, "#powerSum"), hid = await RD.isHidden("#powerRule");
+    check(!off && sum.includes("no power-up contract yet") && hid, `the market creator is offered the deploy; with nothing registered the desk does not list a power-up rule (button ${off ? "off" : "on"}, rule ${hid ? "hidden" : "shown"}: "${sum.slice(0, 90)}")`);
     await RD.fill("#pwCap", "10"); await RD.fill("#pwCool", "1440"); await RD.fill("#pwReveal", "60"); const b0 = await head(); await pwPress(RD, "#b-pw-deploy"); const st = await text(RD, "#st-power"); console.log("       " + st.slice(0, 220));
     const a = (st.match(/deployed at (0x[0-9a-fA-F]{40})/) || [])[1]; const c = a ? new ethers.Contract(a, PL.abi, p) : null; pl2 = a;
     const reg = await new ethers.Contract(g2, ["function addon(uint8) view returns (address)"], p).addon(1);

@@ -202,7 +202,8 @@ node own-chain/world-fixes/test_land_extras.js /tmp/land.json GATE_AND_LANDDEEDS
 LandDeeds' claim reverts with "not enough gas for the World claim" when it is sent with too little gas for
 `World.Code`, so a low wallet estimate can no longer use up the winner's one World claim (see
 [`../worlds/README.md`](../worlds/README.md#a-fix-made-on-the-way-a-claim-can-no-longer-lose-a-world-claim-to-low-gas)).
-The play page sends the estimate plus a quarter.
+The play page sends the estimate plus a quarter. The check counts a failed World call as out of gas when less than
+a quarter of the gas is left (it was 1/32, which missed running out several calls deep inside World).
 
 ## Land rent (LandRent, ours)
 

@@ -101,8 +101,9 @@ contract HubDeeds {
             worldClaimed[duelId][side] = true; any = true;
             bool ok; uint256 g = gasleft();
             try IHubDeedsWorld(Hub.worldAt(s.world)).Code(s.lat, s.lon, Room) { ok = true; }
-            catch { require(gasleft() > g / 32, "not enough gas for the World claim: send more gas"); ok = false; }   // refused this block: the deed still moved
-            // Out of gas leaves at most 1/64 behind (EIP-150), and reverts everything here: a low gas limit never spends a World claim.
+            catch { require(gasleft() > g / 4, "not enough gas for the World claim: send more gas"); ok = false; }   // refused this block: the deed still moved
+            // Out of gas k calls deep inside World leaves about k/64 behind (EIP-150: each level keeps back 1/64); 1/4 covers up to 16
+            // levels and reverts everything here, so a low gas limit never spends a World claim.
             emit WorldClaimed(duelId, side, s.world, d.winner, ok);
         }
         require(any, "nothing left to claim on this duel");

@@ -1,0 +1,20 @@
+A) normal mode on a non-mainnet chain -> "Switch your wallet to PulseChain (chain id 369) and connect again." | step buttons enabled: 0
+B) before connecting: step buttons enabled: 0
+   connect -> Wallet connected. LAU 0x27A28FFb75CF6E92f54C10b2684f4A2d9767c38b. Balance 181119974 PLS. REHEARSAL CHAIN - not mainnet.
+   token -> Token 0xfd76a9D069518973df56E121Ed91c0BD9B685f9C - you are level 255. Tx 0x82bc171dcb9b94bed172c1338f4b20e347f04eb43d005907bc8f06a8d593f759
+   zmachine -> Z-Machine 0xC29f3ce7FDc6e7E21B939ec65b36395b088C7754. Tx 0xc857baad80472838d9f5adc87c1c9f513162325f7a86b4291fd839d5ec6907b0
+   cabs -> Escrow 0x65a08A838Bbc7ab916D24bCCdDEAE23EbCf33333. Tx 0x1284341e256f30acf5ebd7bddd85080f18f6e2c66d444ef1f5e7252e1e02ac43
+   gate with a move window longer than the refund window -> Not done: The move window must be at least 10 blocks and at least 40 fewer than the refund window.
+   gate -> Gate 0x0FF8725B918D0136f00C060CbEbe8142Fe05D57a: refund window 300 blocks, room 0xb0Ba7D36B7F0505879179ecE7401F24eB653c6E1, move window 40 blocks, stakes in 0x24F0154C1dCe548AdF15da2098Fdd8B8A3B8151D. No high tables. Home turf off. Tx 0x379fc3b35ae7cff0d293d5e74e3c4a33690409008aae7b439aecaf4002e2485d
+   bound -> Escrow now reads results from the gate. Tx 0x104d0844e00a79b53629511bd018c4c58ac126dc2e416f8c6e9b22713b781d34
+   relayLevel with no relay address -> Not done: Enter the relay wallet address first.
+   relayLevel with the host's own address -> Not done: The relay must be a different wallet from this one.
+   relayLevel -> Relay 0x15d34AAf54267DB7D7c367839AAf71A00a2C6A65 is level 5. Tx 0x11a1ec7b9dba9f443080eb312022484bede1eeff8f5431a1162000c2ac55995c
+   gateLevel -> Gate is level 5. Tx 0x9cd9ebedf81e1ed2c2c516361674a45197374ff3793b40129650981e96dfc515
+   lockEscrow -> The escrow is tied to your gate for good: nobody can point it anywhere else. Players can stake from now on. Tx 0x56e7bae145bdd8f1f63594af4cacf69e7f77a3b8363dd9b4457a8b016bdbd3a6
+   summary: Market token0xfd76a9D069518973df56E121Ed91c0BD9B685f9C | Escrow0x65a08A838Bbc7ab916D24bCCdDEAE23EbCf33333 | Gate0x0FF8725B918D0136f00C060CbEbe8142Fe05D57a | Z-Machine0xC29f3ce7FDc6e7E21B939ec65b36395b088C7754 | Relay wallet0x15d34AAf54267DB7D7c367839AAf71A00a2C6A65 | Refund window300 blocks | Room0xb0Ba7D36B7F0505879179ecE7401F24eB653c6E1 | Move window40 blocks | Stake token0x24F0154C1dCe548AdF15da2098Fdd8B8A3B8151D | Escrow controlgiven up: tied to the gate for good | Market creator0x765414e37D836d3EFDe7613d2C576D063A8340BE | Chain id31337
+   escrow after step 8: the host still controls it: no
+   the gate's fixed rules: room 0xb0Ba7D36B7F0505879179ecE7401F24eB653c6E1 | move window 40 | refund window 300 | stake tokens 0x24F0154C1dCe548AdF15da2098Fdd8B8A3B8151D | escrowTied true
+   host transactions sent by the page: 8 | total gas 8997016
+C) after reload: steps shown as done: 8 of 8 | buttons enabled: 0
+page errors: none

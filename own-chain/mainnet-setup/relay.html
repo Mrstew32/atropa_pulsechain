@@ -42,8 +42,10 @@
         <li>Each player moves once, through the gate: it runs the game's own <code>CHEON.Su</code> in the market's room for them, within the move window after the duel was accepted, and writes down the Charge.</li>
         <li>The higher Charge wins. If only one player moves before the deadline, that player wins. A tie, or no moves, means no result is posted, and each stake goes back once its own refund time has come.</li>
         <li>The gate checks a result against the recorded moves before it pays: the winner must have moved, and must have the higher Charge (with power-ups on, high enough to win with at most +50%).</li>
-        <li>The second player to move can see the first player's Charge before moving. Keep stakes small until you have settled a rule for that.</li>
-        <li id="powerRule" hidden>Power-ups are on: each Charge is multiplied by one plus the player's power-up, worked out with the values set when the duel was accepted. A seal counts only if it was sent before the player's move and opened within the reveal window (the power-up contract refuses anything else), and that amount of the token was free in the player's wallet and LAU both when sealed and when opened. While a seal can still be opened, the desk waits, unless no opening could change the winner.</li>
+        <li>Loadouts lock when you accept (gate v4): the gate notes the Fomalhaute on each player's LAU and counts a Charge only up to one below it. A player who sees the other's Charge cannot buy their way past it. The game's own CHO lets anyone stir the Entropy in a Charge, so a player can still roll again before moving; the cap holds whatever is rolled.</li>
+        <li id="rankRule" hidden></li>
+        <li id="homeRule" hidden></li>
+        <li id="powerRule" hidden>Power-ups are on: each Charge is multiplied by one plus the player's power-up, worked out with the values set when the duel was accepted. A seal counts only if it was sent before the duel was accepted and opened within the reveal window (the power-up contract refuses anything else), and that amount of the token was free in the player's wallet and LAU both when sealed and when opened. While a seal can still be opened, the desk waits, unless no opening could change the winner.</li>
       </ul>
     </div>
   </section>
@@ -153,6 +155,7 @@ async function view(id, head, H, proms) {
   v.tok = await tokenInfo(v.token); v.potPay = v.stake * 18n / 10n; v.cut = v.stake * 2n - v.potPay; v.refundFrom = v.lockA + G.timeout;
   if (v.state <= 3 && head >= v.refundFrom) { try { await gateR.refund.staticCall(BigInt(id)); v.canRefund = true; } catch (e) { v.canRefund = false; } }
   v.refunded = Number(await gateR.refunded(BigInt(id)));
+  if (v.state === 2 && PW) { const z = ethers.ZeroHash; v.sealA = (await PW.c.seals(BigInt(id), v.a)).hash !== z; v.sealB = (await PW.c.seals(BigInt(id), v.b)).hash !== z; }
   if (v.state === 2) { v.tooLate = head + 1 + G.play > v.refundFrom;   // the gate refuses to accept it then; it does not hold up a promise another duel could use
     v.promise = v.tooLate ? null : proms.find(p => !p.used && !p.taken && p.value === v.potPay) || null; if (v.promise) v.promise.taken = true; }
   if (v.state === 3) { v.acceptBlock = Number(await gateR.openedAt(BigInt(id))); await readMoves(v, H, head); }
@@ -186,8 +189,9 @@ const paint = (id) => { const s = $("st-" + label(id)); if (s && note[id]) { s.c
 function resultFor(v) {
   const W = v.decision.winner, mW = W === "A" ? v.moveA : v.moveB, mL = W === "A" ? v.moveB : v.moveA;
   const pW = W === "A" ? v.powA : v.powB, pL = W === "A" ? v.powB : v.powA, power = PW && v.decision.kind === "win" ? { log: PW.addr, boost: [String(pW.bps), String(pL.bps)] } : undefined;
-  return { winnerLau: W === "A" ? v.lauA : v.lauB, json: JSON.stringify({ game: "world-duel", market: G.symbol, duel: v.n, room: G.room, rule: "gate-move/" + G.window + (PW ? "+power" : ""), player: W === "A" ? v.a : v.b, lau: W === "A" ? v.lauA : v.lauB, outcome: v.decision.kind,
-    score: [mW.charge.toString(), mL ? mL.charge.toString() : null], power, moved: [mW.block, mL ? mL.block : null], pay: { token: v.tok.symbol, amount: amt(v.pay, v.tok.decimals) } }) };
+  const home = G.home > 0n && v.decision.kind === "win" ? [String(W === "A" ? v.homeA : v.homeB), String(W === "A" ? v.homeB : v.homeA)] : undefined;
+  return { winnerLau: W === "A" ? v.lauA : v.lauB, json: JSON.stringify({ game: "world-duel", market: G.symbol, duel: v.n, room: G.room, rule: "gate-move/" + G.window + (PW ? "+power" : "") + (G.home > 0n ? "+home" : "") + "+cap", player: W === "A" ? v.a : v.b, lau: W === "A" ? v.lauA : v.lauB, outcome: v.decision.kind,
+    score: [mW.charge.toString(), mL ? mL.charge.toString() : null], power, home, moved: [mW.block, mL ? mL.block : null], pay: { token: v.tok.symbol, amount: amt(v.pay, v.tok.decimals) } }) };
 }
 const doPromise = (v) => act(v, "Promise", async () => { const rc = await (await new ethers.Contract(G.token, TT_ABI, signer).ho(G.gate, v.potPay)).wait(); return "Promise declared: " + amt(v.potPay, v.tok.decimals) + " " + v.tok.symbol + " to the winner. Tx " + rc.hash; });
 const doAccept = (v) => act(v, "Accept", async () => { await gateW.open.staticCall(BigInt(v.id), v.promise.idx); const rc = await (await gateW.open(BigInt(v.id), v.promise.idx)).wait(); return "Accepted at block " + rc.blockNumber + ". Both players can move up to block " + (rc.blockNumber + G.window) + ". Tx " + rc.hash; });
@@ -250,6 +254,7 @@ function render(views, proms, head) {
     const acts = el("div", "acts"); const btn = (id, text, on, fn, cls) => { const b = el("button", cls || "", text); b.id = id + "-" + v.n; b.disabled = !on || acting; b.onclick = fn; acts.appendChild(b); };
     if (v.state === 1) D.appendChild(el("div", "line", "Waiting for player B to match the stake."));
     if (v.state === 2) {
+      if (PW) { const sl = el("div", "line" + (v.sealA && v.sealB ? " ok" : " dim"), "Power-up seals: player A " + (v.sealA ? "sealed" : "not yet") + ", player B " + (v.sealB ? "sealed" : "not yet") + ". Seals close when you accept, so give a player who has not sealed a moment first."); sl.id = "seals-" + v.n; D.appendChild(sl); }
       if (v.tooLate) D.appendChild(el("div", "line bad", "Too close to the refund time to fit the move window" + (PW ? " and the reveal window" : "") + ". Do not accept this one; the stakes can be refunded from block " + v.refundFrom + "."));
       else if (v.promise) D.appendChild(el("div", "line", "A matching promise is ready (number " + v.promise.idx + "). The relay can accept."));
       else D.appendChild(el("div", "line", "No unused promise of " + f(v.potPay) + " yet. The market creator has to declare one before the relay can accept."));
@@ -259,12 +264,15 @@ function render(views, proms, head) {
     if (v.state === 3) {
       D.appendChild(el("div", "line", "Accepted in block " + v.acceptBlock + ". Last block for a move: " + v.deadline + (v.left > 0 ? " (" + v.left + " blocks left, " + mins(v.left) + ")." : v.left === 0 ? " (this is the last block)." : " (passed).")));
       D.appendChild(el("div", "line", moveLine("Player A", v.a, v.moveA))); D.appendChild(el("div", "line", moveLine("Player B", v.b, v.moveB)));
+      { const cp = el("div", "line dim", "Loadouts locked at acceptance: player A's Charge counts up to " + chgS(v.lock.capA) + ", player B's up to " + chgS(v.lock.capB) + " (the Fomalhaute on each LAU then)."); cp.id = "caps-" + v.n; D.appendChild(cp); }
+      if (v.homeA || v.homeB) { const hm = el("div", "line", "Home turf: player " + (v.homeA && v.homeB ? "A and player B are" : v.homeA ? "A is" : "B is") + " defending their own square, so their Charge counts +" + pct(G.home) + "."); hm.id = "home-" + v.n; D.appendChild(hm); }
       if (PW) for (const [side, pw, mv] of [["A", v.powA, v.moveA], ["B", v.powB, v.moveB]]) { const ln = el("div", "line" + (pw.bps > 0n ? " ok" : pw.wait ? " dim" : ""), "Player " + side + " power-up: " + pw.why + "." + (pw.bps > 0n && mv ? " Charge counts as " + chgS(mv.charge * (10000n + pw.bps) / 10000n) + "." : ""));
         ln.id = "pw" + side + "-" + v.n; ln.dataset.bps = String(pw.bps); D.appendChild(ln); }
       const k = v.decision.kind, wn = v.decision.winner === "A" ? "Player A" : "Player B";
-      const turned = v.decision.turned ? " The power-ups decided it: on Charge alone " + (v.decision.raw ? "Player " + v.decision.raw + " was ahead." : "it was a tie.") : "";
+      const by = [PW && ((v.powA && v.powA.bps > 0n) || (v.powB && v.powB.bps > 0n)) ? "the power-ups" : "", v.homeA || v.homeB ? "home turf" : ""].filter(Boolean).join(" and ") || "the power-ups";
+      const turned = v.decision.turned ? " " + by[0].toUpperCase() + by.slice(1) + " decided it: on Charge alone " + (v.decision.raw ? "Player " + v.decision.raw + " was ahead." : "it was a tie.") : "";
       const early = v.decision.early ? " A seal is still unopened, but no opening could change the winner." : "", until = Math.max(v.powA ? v.powA.end : 0, v.powB ? v.powB.end : 0);
-      const text = k === "win" ? wn + " wins on the higher Charge" + (PW ? " after the power-ups" : "") + "." + turned + early : k === "revealing" ? "Both players moved. Waiting for the sealed power-ups to be opened (until block " + until + " at the latest)." : k === "forfeit" ? wn + " wins: the other player did not move before the deadline." : k === "tie" ? "Tie. No result will be posted." : k === "none" ? "Nobody moved. No result will be posted." : "Waiting for moves.";
+      const text = k === "win" ? wn + " wins on the higher Charge" + (PW ? " after the power-ups" : "") + (v.homeA || v.homeB ? (PW ? " and home turf" : " with home turf") : "") + "." + turned + early : k === "revealing" ? "Both players moved. Waiting for the sealed power-ups to be opened (until block " + until + " at the latest)." : k === "forfeit" ? wn + " wins: the other player did not move before the deadline." : k === "tie" ? "Tie. No result will be posted." : k === "none" ? "Nobody moved. No result will be posted." : "Waiting for moves.";
       D.appendChild(el("div", "line " + (k === "win" || k === "forfeit" ? "ok" : k === "waiting" || k === "revealing" ? "dim" : "bad"), text));
       if (k !== "win" && k !== "forfeit" && k !== "waiting" && k !== "revealing") D.appendChild(el("div", "line dim", "Player A's stake can be refunded from about block " + v.refundFrom + ", player B's a little later (its own refund time)."));
       if (k === "win" || k === "forfeit") { const pre = el("div", "line dim", "Will be posted: "); pre.appendChild(el("code", "", resultFor(v).json)); D.appendChild(pre);
@@ -311,9 +319,16 @@ $("connect").onclick = async () => {
   } catch (e) { G = null; if (wallet) $("who").textContent = wallet + " on chain " + chainId; pre.className = "st bad"; pre.textContent = short(e); }
 };
 $("refresh").onclick = () => load();
+// The v4 rules, as one sentence for the facts line, and the two rule lines they fill in.
+function v4Facts() {
+  const r = $("rankRule"), h = $("homeRule");
+  r.hidden = !G.tiers.length; r.textContent = G.tiers.length ? "High tables: " + tierText() + ". The gate checks each player when they stake and both again when you accept." : "";
+  h.hidden = !(G.home > 0n); h.textContent = G.home > 0n ? "Home turf: with land on a duel, a player defending a square they already held gets their Charge counted +" + pct(G.home) + ". The gate reads it from the land add-on when you accept." : "";
+  return "Gate v4: Charges capped at the Fomalhaute each LAU held at acceptance" + (G.tiers.length ? "; high tables: " + tierText() : "; no high tables") + (G.home > 0n ? "; home turf +" + pct(G.home) : "; no home turf") + ".";
+}
 // The players' link needs only the gate: the play page reads the room, the window, the stake tokens and the registered add-ons from it.
 function showLink() { if (!G) return;
-  $("marketFacts").textContent = "Fixed in the gate: room " + G.room + "; moves within " + G.window + " blocks of a duel being accepted; stakes in " + G.stakeNames.join(", ") + ". Registered add-ons: power-ups " + (G.addons.power || "none") + "; land " + (G.addons.land || "none") + "; rent " + (G.addons.rent || "none") + "; prize hall " + (G.addons.hall || "none") + ".";
+  $("marketFacts").textContent = "Fixed in the gate: room " + G.room + "; moves within " + G.window + " blocks of a duel being accepted; stakes in " + G.stakeNames.join(", ") + ". Registered add-ons: power-ups " + (G.addons.power || "none") + "; land " + (G.addons.land || "none") + "; rent " + (G.addons.rent || "none") + "; prize hall " + (G.addons.hall || "none") + ". " + v4Facts();
   $("plink").textContent = "play.html?gate=" + G.gate; $("mjson").textContent = JSON.stringify({ chainId: Number(chainId), gates: [G.gate] }); $("plinkBox").hidden = false;
   $("alink").textContent = G.addons.hall ? "calm.html?gate=" + G.gate : ""; $("alinkBox").hidden = !G.addons.hall; }
 // The market creator registers an add-on on the gate once; the gate takes only a contract made for it. Pages use registered add-ons only.

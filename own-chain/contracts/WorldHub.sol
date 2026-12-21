@@ -116,9 +116,10 @@ contract WorldHub {
             uint256 before = w.Bun(lat, lon, room);
             uint256 g = gasleft();
             try w.Code(lat, lon, room) { results[i] = w.Bun(lat, lon, room) > before ? CLAIMED : NO_GAIN; }
-            catch { require(gasleft() > g / 32, "not enough gas for every World: send more gas"); results[i] = REFUSED; }
-            // Out of gas leaves at most 1/64 behind (EIP-150), and reverts the whole claim: a wallet's gas estimate (the least gas
-            // that does not revert) then always covers every World, instead of skipping the last ones.
+            catch { require(gasleft() > g / 4, "not enough gas for every World: send more gas"); results[i] = REFUSED; }
+            // Out of gas k calls deep inside a World leaves about k/64 behind (EIP-150: each level keeps back 1/64). 1/32 was not
+            // enough: at a wallet's estimate one World was once skipped that way. 1/4 covers up to 16 levels and reverts the whole
+            // claim, so a wallet's gas estimate (the least gas that does not revert) always covers every World.
         }
         emit ClaimedEverywhere(msg.sender, lat, lon, room, ids, results);
     }

@@ -19,7 +19,8 @@ function built(side, file, name) { const j = JSON.parse(fs.readFileSync(path.joi
 function ours(name) { const j = JSON.parse(fs.readFileSync(GATE_LAND, "utf8")); for (const k of Object.keys(j.contracts)) if (k.endsWith(":" + name)) { const c = j.contracts[k]; return { abi: typeof c.abi === "string" ? JSON.parse(c.abi) : c.abi, bin: "0x" + c.bin }; } throw new Error("no " + name); }
 const ERC = ["function balanceOf(address) view returns (uint256)", "function transfer(address,uint256) returns (bool)", "function approve(address,uint256) returns (bool)"];
 const err = (e) => e.reason || decErr(e.data || e.info?.error?.data || e.error?.data);
-const gas = []; let blocked = 0, tried = 0;
+const gas = []; let blocked = 0, tried = 0, views = 0, viewsOk = 0;
+function seen(label, ok) { views++; if (ok) viewsOk++; console.log(`${ok ? "[ok]  " : "[!! FAILED]"} ${label}`); }   // a read the gate v4 relies on
 async function mined(tx) { for (let i = 0; i < 600; i++) { const r = await p.getTransactionReceipt(tx.hash); if (r) { if (r.status !== 1) { const e = new Error("transaction reverted"); e.receipt = r; throw e; } return r; } await new Promise(z => setTimeout(z, 200)); } throw new Error("not mined: " + tx.hash); }
 async function send(label, fn) { try { const tx = await fn(); const r = await mined(tx); gas.push([label, r.gasUsed]); console.log(`[ok]   ${label}  gas ${r.gasUsed}`); return r; }
   catch (e) { console.log(`[FAIL] ${label}: ${err(e)} :: ${e.shortMessage || e.message}`); throw e; } }
@@ -56,14 +57,15 @@ async function deploy(signer, label, c, args) { const ct = await new ethers.Cont
   console.log("\n== 3. three new players join, get a starter pack and register on the market ==");
   const chan = new ethers.Contract(LIVE.CHAN, ["function Yan(address) view returns (address)"], p);
   const P = {};
-  for (const [name, s, sym] of [["Ann", ann, "ANN"], ["Ben", ben, "BEN"], ["Cat", cat, "CAT"]]) {
+  // each gets a slightly different Fomalhaute (the Charge's modulus): with identical packs the dev's formula can give two players the very same Charge, a tie
+  for (const [name, s, sym, fomal] of [["Ann", ann, "ANN", "5"], ["Ben", ben, "BEN", "5.1"], ["Cat", cat, "CAT", "5.2"]]) {
     const lauf = new ethers.Contract(LIVE.LAUF, ["function New(string,string) returns (address)"], s); const lau = await lauf.New.staticCall(name, sym, { gasLimit: 25000000n });
     await send(`${name}: LAU`, () => lauf.New(name, sym, { gasLimit: 25000000n }));
     await send(`${name}: username`, () => new ethers.Contract(lau, ["function Username(string)"], s).Username(name + "Land", { gasLimit: 3000000n }));
     await send(`${name}: SEI.Start`, () => new ethers.Contract(LIVE.SEI, ["function Start(address,string,string)"], s).Start(lau, name + " YUE", sym, { gasLimit: 15000000n }));
     await send(`${name}: registers on the market (ha)`, () => mail.connect(s).ha());
     P[name] = { s, lau, yue: await chan.Yan(s.address), name };
-    for (const [t, v] of Object.entries({ [LIVE.ROOM]: "0.02", [LIVE.FOMAL]: "5", [LIVE.ERIS]: "1", [LIVE.FORNAX]: "1", [LIVE.CHO]: "1" })) await mined(await new ethers.Contract(t, ERC, host).transfer(lau, E(v)));
+    for (const [t, v] of Object.entries({ [LIVE.ROOM]: "0.02", [LIVE.FOMAL]: fomal, [LIVE.ERIS]: "1", [LIVE.FORNAX]: "1", [LIVE.CHO]: "1" })) await mined(await new ethers.Contract(t, ERC, host).transfer(lau, E(v)));
     await mined(await new ethers.Contract(LIVE.AFF, ERC, host).transfer(s.address, E(400)));
     console.log(`       ${name}: wallet ${s.address} | LAU ${lau} | YUE ${P[name].yue} | starter pack in the LAU, 400 AFF lent for stakes (rehearsal only)`);
   }
@@ -91,7 +93,9 @@ async function deploy(signer, label, c, args) { const ct = await new ethers.Cont
     await send(`duel ${k}: relay accepts`, () => gate.connect(relay).open(id, idx));
     const ch = {};
     for (const X of [A, B]) { const r = await send(`duel ${k}: ${X.name} moves (gate.move: the gate runs CHEON.Su in the room and records the Charge)`, () => gate.connect(X.s).move(id, { gasLimit: 10000000n })); ch[X.name] = movedCharge(gate, r); }
-    if (ch[A.name] === ch[B.name]) throw new Error("tie - not handled in this rehearsal");
+    if (ch[A.name] === ch[B.name]) { const lk = await gate.locks(id); const fm = new ethers.Contract(await gate.Fomalhaute(), ["function balanceOf(address) view returns (uint256)"], p);
+      console.log(`       tie: ${A.name} ${ch[A.name]}, ${B.name} ${ch[B.name]} | caps at acceptance ${lk.capA}, ${lk.capB} | Fomalhaute on the LAUs now ${await fm.balanceOf(A.lau)}, ${await fm.balanceOf(B.lau)}`);
+      throw new Error("tie - not handled in this rehearsal"); }
     const W = ch[A.name] > ch[B.name] ? A : B, Lz = W === A ? B : A;
     const result = ethers.hexlify(ethers.toUtf8Bytes(JSON.stringify({ game: "land-duel", rule: "gate-move/" + WINDOW, lau: W.lau, score: [ch[W.name].toString(), ch[Lz.name].toString()], outcome: "win" })));
     await send(`duel ${k}: relay posts ${W.name} as winner (${ch[W.name]} vs ${ch[Lz.name]}); escrow pays 180`, () => gate.connect(relay).post(id, W.lau, PAY, result, { gasLimit: 3000000n }));
@@ -109,6 +113,7 @@ async function deploy(signer, label, c, args) { const ct = await new ethers.Cont
   await refused("Ben (not the one who started it) puts the unheld square on duel 1", () => deeds.connect(P.Ben.s).stakeLand.staticCall(d1, LAT, LON));
   await send("duel 1: Ann puts the square on it", () => deeds.connect(P.Ann.s).stakeLand(d1, LAT, LON));
   await refused("Ann puts land on duel 1 a second time", () => deeds.connect(P.Ann.s).stakeLand.staticCall(d1, LAT, LON));
+  seen("defends (gate v4 home turf): Ann put an unheld square on duel 1, so she is not defending it", !(await deeds.defends(d1, P.Ann.s.address)) && !(await deeds.defends(d1, P.Ben.s.address)));
   await refused("Ann claims before the duel is even played", () => deeds.connect(P.Ann.s).claim.staticCall(d1));
   const r1 = await finishDuel(d1, P.Ann, P.Ben);
   await refused(`${r1.Lz.name} (the loser) claims the land`, () => deeds.connect(r1.Lz.s).claim.staticCall(d1));
@@ -129,10 +134,12 @@ async function deploy(signer, label, c, args) { const ct = await new ethers.Cont
   const d3 = await startDuel(P.Cat, H, null);
   await refused(`Cat (the challenger) puts ${H.name}'s square on her own challenge`, () => deeds.connect(P.Cat.s).stakeLand.staticCall(d3, LAT, LON));
   await send(`duel ${d3 - BASE}: ${H.name}, the holder, puts the square on Cat's challenge`, () => deeds.connect(H.s).stakeLand(d3, LAT, LON));
+  seen(`defends: on duel ${d3 - BASE} ${H.name} defends the square they hold; Cat, the challenger, does not; nobody outside the duel does`, (await deeds.defends(d3, H.s.address)) && !(await deeds.defends(d3, P.Cat.s.address)) && !(await deeds.defends(d3, notH.s.address)));
   const d4 = await startDuel(notH, H, null);
   await refused(`${H.name} puts the same square on a second duel (${d4 - BASE}) while duel ${d3 - BASE} is still being played`, () => deeds.connect(H.s).stakeLand.staticCall(d4, LAT, LON));
   const r3 = await finishDuel(d3, P.Cat, H);
   await claimLand(d3, r3.W);
+  seen(`defends: once duel ${d3 - BASE}'s land is decided nobody defends on it any more`, !(await deeds.defends(d3, H.s.address)) && !(await deeds.defends(d3, P.Cat.s.address)));
   const H2 = r3.W;
   if (H2 === H) { await send(`duel ${d4 - BASE}: ${H.name} kept the square and now puts it on ${notH.name}'s challenge (duel ${d3 - BASE} is over)`, () => deeds.connect(H.s).stakeLand(d4, LAT, LON));
     const r4 = await finishDuel(d4, notH, H); await claimLand(d4, r4.W); }
@@ -174,10 +181,10 @@ async function deploy(signer, label, c, args) { const ct = await new ethers.Cont
   let total = inEscrow + (await aff.balanceOf(relay.address)) + (await aff.balanceOf(deeds.target));
   for (const X of Object.values(P)) total += await aff.balanceOf(X.s.address);
   console.log(`  total: ${ethers.formatUnits(total, 18)} AFF (3 x 400 lent at the start)`);
-  console.log(`\nrefusals: ${blocked}/${tried} refused`);
+  console.log(`\nrefusals: ${blocked}/${tried} refused | defends reads: ${viewsOk}/${views}`);
   console.log("\n== gas ==");
   for (const [k, v] of gas) console.log(`  ${String(v).padStart(10)}  ${k}`);
   if (OUT_JSON) fs.writeFileSync(OUT_JSON, JSON.stringify({ HOST, MRPK, GATE: gate.target, CABS: cabs.target, ZMACHINE: MK.zmachine, WINDOW, TIMEOUT, ROOM: LIVE.ROOM, WORLD: world.target, WAR: war.target, GWAT: gwat.target, LANDDEEDS: deeds.target, VITUS: vitus.target, H2O: h2o.target, RELAY: relay.address,
     players: Object.fromEntries(Object.values(P).map(x => [x.name, { wallet: x.s.address, lau: x.lau, yue: x.yue }])), duels: n }, null, 2));
-  if (blocked !== tried) process.exit(1);
+  if (blocked !== tried || viewsOk !== views) process.exit(1);
 })().catch(e => { console.error("STOPPED:", e.shortMessage || e.message); process.exit(1); });

@@ -210,10 +210,10 @@ const TRANSFER = ethers.id("Transfer(address,address,uint256)");
   await mined(await aff.connect(ben).approve(gate.target, STAKE)); await send("duel 2: Ben matches", () => gate.connect(ben).join(D), true);
   await send("duel 2: host records the promise", () => mail.connect(host).ho(gate.target, PAY), true);
   const idx2 = (await mail.connect(host).ho.staticCall(gate.target, 0)) - 1n;
-  await send("duel 2: relay accepts", () => gate.connect(relay).open(D, idx2), true);
-  const saltA = ethers.hexlify(ethers.randomBytes(32)), saltB = ethers.hexlify(ethers.randomBytes(32));
+  const saltA = ethers.hexlify(ethers.randomBytes(32)), saltB = ethers.hexlify(ethers.randomBytes(32));   // gate v4: seals go in before the relay accepts
   await send("duel 2: Ann seals a power-up (hidden: 0.5 PWR5)", async () => pl.connect(ann).seal(D, await pl.sealHash(D, ann.address, pb.target, E("0.5"), saltA)));
   await send("duel 2: Ben seals (no power-up)", async () => pl.connect(ben).seal(D, await pl.sealHash(D, ben.address, ethers.ZeroAddress, 0n, saltB)));
+  await send("duel 2: relay accepts", () => gate.connect(relay).open(D, idx2), true);
   for (const X of [P.Ann, P.Ben]) await send(`duel 2: ${X.name} moves`, () => gate.connect(X.s).move(D, { gasLimit: 10000000n }), true);
   await send("duel 2: Ann opens her seal", () => pl.connect(ann).open(D, pb.target, E("0.5"), saltA));
   await send("duel 2: Ben opens his seal", () => pl.connect(ben).open(D, ethers.ZeroAddress, 0n, saltB));

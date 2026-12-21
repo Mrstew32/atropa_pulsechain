@@ -1,0 +1,10 @@
+       page said: LAU created at 0x16CED579604c2F4B165Bbc5Ea2Ef95B6ede7B15b. Tx 0xc73d12f8f0d00494722642a133aae0f8c0fba215eb9b62c293327d068870e530
+       calls: check New (stand-in: SigmaAlreadyInstalled), send Random(), check New (real: ok), send New
+[PASS] the first check got Maria's SigmaAlreadyInstalled error, and the page checked again
+[PASS] one Random() after each refused check (1), then New once the check passed
+[PASS] then it created the LAU
+[PASS] the LAU it named exists on the copy
+[PASS] the page kept it as this wallet's LAU
+[PASS] with no name it stops at once and sends nothing: Enter a name and a symbol for your LAU.
+
+6/6 checks passed.

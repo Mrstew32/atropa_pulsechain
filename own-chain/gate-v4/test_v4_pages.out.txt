@@ -1,0 +1,54 @@
+local copy at block 28365711, after the land rehearsal
+
+== 1. a second market: a high table and home turf, with its own LandDeeds on the same World ==
+[ok]   a builder makes a rank token on the dev's PersonalMinter (parent Fornax, seed 0.001), local copy only  gas 2385646
+[ok]   PKMinter(CHO): the market token at 0xe80650f9f6E6cf7B4Db4f6c6398a7FAdE2cB562D  gas 6563695
+[ok]   Z-Machine (zmachine.yul)  gas 767851
+[ok]   escrow (CABSMarketMachine) at 0x547e27DB858E16894905eC95e5Af10c3D89b4E0A  gas 2143150
+[ok]   DuelGate v4 (ours): refund window 600, move window 120 at 0x2C93ec22CAc0559EAd85E8E86bd5A5486C7D8c06  gas 3928328
+[ok]   escrow pointed at the gate  gas 48691
+[ok]   relay gets level 5  gas 46892
+[ok]   gate gets level 5  gas 46892
+[ok]   host gives up control of the escrow: it stays tied to the gate  gas 23974
+[ok]   LandDeeds for the second market at 0x037F2EEc2FFdCe3dCD1F4d5Df0788fAF61C0cEc3  gas 1121746
+[ok]   host registers it on the second gate (add-on 2)  gas 52740
+[ok]   Ann registers on the second market (ha)  gas 43477
+[ok]   Ben registers on the second market (ha)  gas 43477
+[ok]   Cat registers on the second market (ha)  gas 43477
+[ok]   1,000 more AFF each for stakes (local copy only)
+
+== 2. a land duel by script, so that someone holds the square on this market ==
+[ok]   duel 900: Ann stakes 100 and names Ben  gas 544300
+[ok]   duel 900: Ann puts the square on it  gas 144321
+[ok]   duel 900: Ben matches  gas 365947
+[ok]   duel 900: relay accepts  gas 241851
+[ok]   duel 900: Ann moves  gas 685633
+[ok]   duel 900: Ben moves  gas 687783
+[ok]   duel 900: relay posts Ben  gas 231166
+[ok]   duel 900: Ben claims the square  gas 2703456
+[PASS] Ben now holds the square on the second market
+
+== 3. the pages show the v4 rules ==
+[PASS] Cat's page lists the high table and home turf: "High tables: stakes of 200 or more need 0.002 RANK, held in your wallet and LAU together. " | "Home turf: when land is on a duel, a player defending a square they already held gets thei"
+[PASS] the desk's facts line: "Gate v4: Charges capped at the Fomalhaute each LAU held at acceptance; high tables: stakes of 200 or more need 0.002 RANK; home turf +10%."
+
+== 4. the high table on the pages ==
+[PASS] Cat stakes 200 with no rank: the page refuses before anything is sent ("Stake was not done: A stake of 200 Ⓐ is a high table: it needs 0.002 RANK in your wallet and LAU together, and you hold 0.")
+[ok]   1 Fornax for Cat's wallet, to pay for the rank (local copy only)
+[ok]   Cat mints 0.002 rank with Fornax  gas 96186
+[PASS] with 0.002 rank Cat starts duel 2 at 200 from the page
+[PASS] Ben has no rank: matching the 200 is refused by the page ("Match the stake was not done: A stake of 200 Ⓐ is a high table: it needs 0.002 RANK in your wallet and LAU together, and you hold 0.")
+
+== 5. home turf and the loadout caps, through the pages ==
+[PASS] Ben puts the square they hold on Cat's challenge (duel 3): LandDeeds says Ben defends it
+[PASS] the gate noted home turf for Ben only (bit 2) and both caps (5.2, 5.1 Fomalhaute)
+[PASS] the cards say who has home turf: Ben "You are defending your own square: home turf counts that Charge +10%." | Cat "Your opponent is defending their own square: home turf counts that Cha"
+[PASS] Cat's card shows the cap the gate locked: 5.2 (the Fomalhaute on Cat's LAU at acceptance)
+[ok]   after acceptance Cat loads 1,000 more Fomalhaute onto the LAU (local copy only)  gas 34426
+[PASS] Cat moves from the page: counted Charge 5199999999999999999, below the cap 5200000000000000000 however much came in after acceptance
+       counted Charges: Cat 5199999999999999999, Ben 1363503361921418881 x 1.1 home turf = 1499853698113560769; expected Cat
+[PASS] the desk decides "win" counting Ben's home turf, says who defends ("Home turf: player B is defending their own square, so their Charge counts +10%.") and names the rule +home+cap in the result
+[PASS] the gate accepts the desk's post: duel 3 is paid to Cat
+[PASS] no page errors
+
+RESULT: 14 passed, 0 failed

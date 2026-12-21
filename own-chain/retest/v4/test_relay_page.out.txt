@@ -1,0 +1,83 @@
+== A. who the page lets in ==
+[PASS] normal mode refuses the local chain -> "Switch your wallet to PulseChain (chain id 369) and connect again."
+[PASS] outside rehearsal mode an RPC in the address bar is ignored
+[PASS] an address that is not a gate is refused
+[PASS] a rehearsal link cannot point a mainnet wallet at another RPC -> "On mainnet the read-only RPC cannot come from the address bar. Open th..."
+[PASS] relay wallet -> "Market KING STU MARKET (KSM). You are the relay (level 5): you accept duels and post results. Refund window 300 blocks. REHEARSAL CHAIN - not mainnet."
+[PASS] relay does not see the promises card
+[PASS] market creator wallet -> "Market KING STU MARKET (KSM). You are the market creator (level 255). You declare promises..."
+[PASS] market creator sees the promises card
+[PASS] outsider wallet -> "...This wallet has level 0 on this market, so it can only watch. Connect "
+[PASS] a player's wallet (level 1) can only watch
+
+== B. duel 101: both players move, higher Charge wins ==
+[PASS] relay page lists the duel as 'both stakes in'
+[PASS] accept is disabled while there is no promise
+       No unused promise of 180 Ⓐ yet. The market creator has to declare one before the relay can accept.
+[PASS] market creator page offers to declare the promise for this duel
+       creator: Promise declared: 180 Ⓐ to the winner. Tx 0x91fbc2e7b4c265745ddff8e9ea74e3ae7b024245960301ece768e5d8b7daa7ef
+[PASS] outsider page shows the duel with no buttons
+[PASS] accept is enabled once the promise exists
+       relay: Accepted at block 28364892. Both players can move up to block 28364932. Tx 0x56d3711c39579612b08aedaca53298041a2e5676878a028d11504ab317739e20
+[PASS] duel is accepted and waiting for moves; no post button: true
+[PASS] a direct CHEON.Su by Ann (not through the gate) is not counted as her move
+[PASS] one player moved, deadline not reached: still waiting, no post button
+[PASS] a second move by Ann is refused by the gate -> "you already moved in this duel"
+[PASS] Ann: page shows Charge 894203390812196733 in block 28364894; the gate's Moved event says 894203390812196733 in block 28364894 (move gas 685621)
+[PASS] Ben: page shows Charge 4625011615433440401; the gate recorded 4625011615433440401
+[PASS] page decides a win; true winner is Ben
+       Will be posted: {"game":"world-duel","market":"KSM","duel":"101","room":"0xb0Ba7D36B7F0505879179ecE7401F24eB653c6E1","rule":"gate-move/40+cap","player":"0x3C44CdDdB6a900fa2b585dd299e03d12FA4293BC","lau":"0x16CED579604c2F4B165Bbc5Ea2Ef95B6ede7B15b","outcome":"win","score":["4625011615433440401","894203390812196733"],"moved":[28364895,28364894],"pay":{"token":"Ⓐ","amount":"180"}}
+[PASS] a player's page has no post button
+       relay: Result posted and paid. Tx 0x60de3df72e9b6968a5d18cfdde94a4467e26d4fa16c912ac94b1163eaeb620b3
+       after posting (AFF): Ann -100 | Ben +80 | creator +0 | relay +20 | escrow +0 | gate +0 | token +0
+[PASS] Ben +80, Ann -100, cut 20 sits with the relay, nothing left in escrow, gate or market token
+[PASS] relay page offers to send the cut on
+[PASS] after sending the cut: relay 0, market creator +20
+[PASS] the cut button is gone once sent
+
+== C. promises declared ahead, then duel 102: only one player moves ==
+       creator: 3 promises declared: 180 Ⓐ to the winner of a duel staked at 100 each.
+[PASS] promises card -> "Unused promises: 3 x 180. Used so far: 1."
+[PASS] relay can accept straight away using a promise declared ahead
+[PASS] before the deadline: waiting for Ben
+[PASS] posting Ann as winner before the deadline is refused by the gate itself -> "the other player can still move"
+[PASS] after the deadline the gate refuses Ben's move -> "too late: the move window is over"
+[PASS] after the deadline: Ann wins by forfeit
+       after posting (AFF): Ann +80 | Ben -100 | creator +0 | relay +20 | escrow +0 | gate +0 | token +0
+[PASS] Ann +80, Ben -100, cut 20 with the relay
+
+== D. duel 103: nobody moves ==
+[PASS] after the deadline: no result, no post button, refund not open yet
+       [detail] duel 103: state 3 decision none | load: Read up to block 28364997. | buttons []
+         100 Ⓐ each. Pot 200 Ⓐ: 180 Ⓐ to the winner, 20 Ⓐ cut.
+         Player A 0x70997970C51812dc3A010C7d01b50e0d17dc79C8 vs player B 0x3C44CdDdB6a900fa2b585dd299e03d12FA4293BC
+         Accepted in block 28364955. Last block for a move: 28364995 (passed).
+         Player A 0x709979...dc79C8 has not moved.
+         Player B 0x3C44Cd...4293BC has not moved.
+         Loadouts locked at acceptance: player A's Charge counts up to 5, player B's up to 7 (the Fomalhaute on each LAU then).
+         Nobody moved. No result will be posted.
+         Player A's stake can be refunded from about block 28365252, player B's a little later (its own refund time).
+
+== E. duel 104: a balance change and a move in the same block ==
+[PASS] a Fomalhaute transfer into Ben's LAU and Ben's move landed in the same block (28365004), transfer first
+[PASS] the page shows the Charge the gate recorded for that move (1396486866247591689): nothing is replayed, so a same-block change cannot fool it
+[PASS] Ann's move in the same duel is read correctly
+[PASS] duel 104 decided on the recorded Charges (Ann); left unposted on purpose, to be refunded below
+
+== F. duel 105 is never accepted; then time passes beyond the refund window ==
+[PASS] duel 105: page will not accept a duel that is past its refund time
+[PASS] duel 103: refund button offered
+[PASS] duel 103: both stakes refunded
+[PASS] duel 104: refund button offered
+[PASS] duel 104: both stakes refunded
+[PASS] duel 105: refund button offered
+[PASS] duel 105: both stakes refunded
+       since duel 103 started (AFF): Ann +0 | Ben +0 | creator +0 | relay +0 | escrow +0 | gate +0 | token +0
+[PASS] all three refunds returned every stake; no fee taken; escrow and gate hold nothing
+
+== G. reload ==
+[PASS] after a reload every duel shows its final state and there is nothing left to do: {"101":"4","102":"4","103":"5","104":"5","105":"5"}
+[PASS] the sent cut is remembered
+
+page errors: none
+RESULT: 49 passed, 0 failed

@@ -180,10 +180,13 @@ async function launchWorld(who, label, worldBin = tpl("world.sol", "WORLD"), met
   const d2 = await startDuel(P.Cat, H);
   await refused(`Cat puts ${H.name}'s World 1 square on her challenge`, () => deeds.connect(P.Cat.s).stakeLand.staticCall(d2, 1, LAT, LON), "only the square's holder");
   await send(`duel 2: ${H.name} puts the World 1 square on their side of Cat's challenge`, () => deeds.connect(H.s).stakeLand(d2, 1, LAT, LON));
+  check(`defends (gate v4 home turf): on duel 2 ${H.name} defends the World 1 square they hold; Cat, with nothing on her side, does not; ${other.name}, outside the duel, does not`,
+    (await deeds.defends(d2, H.s.address)) && !(await deeds.defends(d2, P.Cat.s.address)) && !(await deeds.defends(d2, other.s.address)));
   console.log("       Cat puts nothing on her side: a one-sided land duel");
   const r2 = await finishDuel(d2, P.Cat, H);
   await send(`duel 2: ${r2.W.name} claims`, () => deeds.connect(r2.W.s).claim(d2, { gasLimit: 30000000n }));
   console.log(`       deeds: ${await holders()}`);
+  check("defends: once duel 2's land is decided nobody defends on it any more", !(await deeds.defends(d2, H.s.address)) && !(await deeds.defends(d2, P.Cat.s.address)));
   check("the World 1 deed went to duel 2's winner; World 0's did not move", (await deeds.holder(1, LAT, LON)) === r2.W.s.address && (await deeds.holder(0, LAT, LON)) === H.s.address);
 
   console.log("\n== 9. a refunded land duel decides nothing ==");

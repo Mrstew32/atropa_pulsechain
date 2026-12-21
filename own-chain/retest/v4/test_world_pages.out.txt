@@ -1,0 +1,62 @@
+a fresh market without land: 0x2C93ec22CAc0559EAd85E8E86bd5A5486C7D8c06 (room Zurich)
+
+== A. what the launch page refuses ==
+[PASS] refuses the local chain without the rehearsal switch: "Switch your wallet to PulseChain (chain id 369) and connect again."
+[PASS] refuses a hub address that is not a hub (the Zurich token): "That address is not a World hub."
+
+== B. Dan, a newcomer, launches a World from the page and connects it to the hub ==
+       Balance 1000000 PLS. Launch steps left: about 17.7 million gas. REHEARSAL CHAIN - not mainnet.
+[PASS] connected: the first launch step is open; the rest, and the hub, wait their turn
+[PASS] the hub panel names the hub, says it takes this page's template, and waits for the World
+       ok  world: WORLD 0x92D93d61782193D98D7737649d76d9Eb2E47B97A. Tx 0xd026f7d1c854eadd24e405969586d44557347becfab0956ab0cf7e28b25a619a
+       ok  genesis: VITUS 0xFAd2c09000C681785ECD30C1D0f015Da00E01f7F. Tx 0x78344a8b79aa79064b4ebfd5e813ae00701b94a0f281300e9cb5742a1884b9a1
+       ok  war: WAR 0x44cf6bd0159f52b719B254782E9AA88AE31CFE2D. Tx 0x735979bc6fa1a1cec2689d4332ce6740b3eee96f56c7dec4403ec53dd9b59e5b
+       ok  warGenesis: H2O 0x296a5a9D110dE88cAf14886D507B53A57d37275d. Tx 0x3db78c3a1ba9ac6133bd1e1682b90c0479769cea5f79f9430ce0c31534f5c490
+       ok  gwat: GWAT 0xe5894810F34D42E9dbd6181FB249fF0a2122E690. Your World matches the template. Tx 0x7a33d604508617a910aabccd7aa7705f3
+[PASS] all 5 launch steps went through from the page, and the page checked the finished World against the template
+[PASS] on chain: Dan's WORLD, WAR and GWAT have exactly the code of the host's World A
+[PASS] on chain: Dan owns his new World
+[PASS] the hub check passes, and the button waits for a name and the agreement: "akes the same template as this page. Your World can connect."
+[PASS] a name alone is not enough: the agreement box must be ticked
+[PASS] name + agreement: the button connects to the named hub
+       Your World is World 2 on hub 0x54D2feC9858b0542f7d89227f7BB2cbBBFC00606. Tx 0x2d4be771b019bfe1a3c9b4de762e290abc8bb36cdbad7d329dd9f306f22f2641
+[PASS] on chain: Dan's World is World 2 on the hub, under his name, with its own WAR and GWAT
+[PASS] the page shows the link to share and the button is spent
+[PASS] the done panel links to the players' Worlds page
+[PASS] after a reload the page remembers every step and the connection
+[PASS] a fresh browser: Dan enters his World's addresses, and the page finds it already on the hub
+
+== C. Cat brings the World she launched before, and starts a hub of her own with it ==
+[PASS] refuses another World's WAR: "That WAR belongs to another World (0xC4A11bC51F20ef17ae1b94D1991C9219ceF22Ed0)."
+[PASS] refuses a World she does not own (the host's): "Your wallet does not own that World. Connect the wallet that launched it."
+[PASS] takes her own World C: "World checked: it is the template, you own it, and its WAR, GWAT, VITUS and H2O are its ow"
+[PASS] with no hub named, the page offers to start a new hub
+       You started hub 0x201B36B26b816D061fC552B679f8279Db0Fbbc6A. Your World is World 0. Tx 0x715ba02430f8359315a25b5411d67dbeb8172f70228bc01cff1126d887466377
+[PASS] on chain: Cat's new hub 0x201B36B26b816D061fC552B679f8279Db0Fbbc6A has World C as World 0 and the template's fingerprint
+[PASS] the page gives Cat the link to send to friends
+
+== D. duel land across the hub, for a market host (no World of their own needed on this page) ==
+[PASS] the host names the hub and a fresh market: HubDeeds can be deployed before any World on this page
+[PASS] a player who did not create the market is refused: "Not done: This market was created by 0x765414e37D836d3EFDe7613d2C576D063A8340BE. Connect that wallet"
+       HubDeeds 0x037F2EEc2FFdCe3dCD1F4d5Df0788fAF61C0cEc3 is deployed (tx 0x5943604c39a8b0ce583ccd56cdb656a113051b394cbd6ae9c8836a6d864bffb9). Now
+[PASS] HubDeeds deployed; the button now registers it
+[PASS] on chain: the gate's land add-on is the new HubDeeds, tied to this gate, this hub and the Zurich room
+[PASS] the rehearsal's market, whose gate already has this hub's HubDeeds, is recognised, not redeployed
+
+== E. the players' Worlds page: claim the square in every World at once ==
+[PASS] refuses a hub address that is not a hub: "That address is not a World hub."
+[PASS] Dan has no LAU yet: the page says so and will not claim: "You are not in the game yet: you need a LAU and a YUE. Enter on the play page fi"
+       Read 3 Worlds from the hub. REHEARSAL CHAIN - not mainnet.
+[PASS] the page lists all 3 connected Worlds, Dan's among them, and says the hub is the agreed template
+[PASS] each World's height on the page is the chain's, for the Zurich room's own square
+[PASS] two Worlds picked: World 0 and Dan's
+       check 1: Check: a claim now would take in 2 of 2 Worlds. Nothing was sent.
+       claim 1: Claimed in 2 of 2 Worlds. Tx 0x13261a2defc3515b433b46fb2d203910edebb9556b6c4af9141ba9e55873884f
+[PASS] Ann claims from the page in one transaction: 2 of 2 Worlds took it (try 1)
+[PASS] the page sent the wallet's gas estimate plus a quarter (limit 6093862, used 4806391): no World can run out of gas unseen
+[PASS] each picked World shows its own result, matching the chain (height grew where it says claimed); the others show none
+[PASS] Worlds Ann did not pick are untouched
+[PASS] Ann's Buzz in Dan's World is on the page: 11112006825558016
+
+page errors: none
+RESULT: 36 passed, 0 failed

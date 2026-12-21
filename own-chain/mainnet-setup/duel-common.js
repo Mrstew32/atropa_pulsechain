@@ -3,6 +3,8 @@
 // moves and scores from the chain. Both pages use this one copy, so a player sees the same numbers the relay will post.
 // Everything about a market is read from its gate: the room, the move window, the stake tokens and the add-ons (power-ups,
 // land, land rent, prize hall) the market creator registered on it. A link only needs the gate's address.
+// Gate v4: each Charge counts at most one below the Fomalhaute its LAU held when the relay accepted (locks), stakes can
+// need a rank (high tables), and a player defending their own square can get home turf. These pages need a v4 gate.
 
 // Addresses already live on PulseChain mainnet (the dev's contracts).
 const LIVE = { CHEON: "0x3d23084cA3F40465553797b5138CFC456E61FB5D", ZURICH: "0xb0Ba7D36B7F0505879179ecE7401F24eB653c6E1", AFFECTION: "0x24F0154C1dCe548AdF15da2098Fdd8B8A3B8151D",
@@ -27,7 +29,10 @@ const GATE_ABI = [
   "function open(uint256 duelId, uint256 promiseIdx)", "function post(uint256 duelId, address winnerLau, uint256 pay, bytes result)", "function refund(uint256 duelId)",
   "event Staked(uint256 indexed duelId, address indexed player, address token, uint256 amount, uint256 escrowTrade)", "event DuelOpened(uint256 indexed duelId, address indexed a, address indexed b, uint256 pot, uint256 pay)",
   "event DuelSettled(uint256 indexed duelId, address indexed winner, address indexed loser, uint256 paid, uint256 cut)",
-  "event Moved(uint256 indexed duelId, address indexed player, uint256 charge, uint256 hypobar, uint256 epibar)", "event StakeRefunded(uint256 indexed duelId, address indexed player, uint256 amount)" ];
+  "event Moved(uint256 indexed duelId, address indexed player, uint256 charge, uint256 hypobar, uint256 epibar)", "event StakeRefunded(uint256 indexed duelId, address indexed player, uint256 amount)",
+  "function Fomalhaute() view returns (address)", "function RankToken() view returns (address)", "function HomeBps() view returns (uint256)", "function tiers() view returns (uint256[] stakes, uint256[] ranks)",
+  "function rankFor(uint256 amount) view returns (uint256)", "function rankOf(address player) view returns (uint256)", "function locks(uint256) view returns (uint256 capA, uint256 capB, uint8 home)",
+  "event Locked(uint256 indexed duelId, uint256 capA, uint256 capB, uint8 home)", "event ChargeCapped(uint256 indexed duelId, address indexed player, uint256 charge, uint256 counted)" ];
 const ADDON = { power: 1, land: 2, rent: 3, hall: 4 };
 const TT_ABI = ["function _hu(address) view returns (uint8)", "function _ho(address,address,uint256) view returns (uint256)", "function Creator() view returns (address)", "function name() view returns (string)", "function symbol() view returns (string)", "function ho(address cx, uint256 value) returns (uint256)", "function ha()"];
 const CABS_ABI = ["function zmachineAddress() view returns (address)", "function owner(address) view returns (bool)", "event OwnershipUpdate(address indexed newOwner, bool indexed state)"];
@@ -72,6 +77,8 @@ const POWER_ABI = [
 // Fomalhaute, Fornax and Eris all call themselves "CHATLOG Shio" (SHIO) on chain, so the pages name the five tokens themselves.
 const KNOWN_TOKENS = { Fomalhaute: "0x7aE73C498A308247BE73688c09c96B3fd06dDB84", Fornax: "0xF6C50fFE7efbDeE63A92E52A4D5E9afF7fb4A4D7", Eris: "0xE843765114992e18061498aeD708537cE9d924FA", Tethys: "0xB6be11F0A788014C1F68C92F8D6CcC1AbF78F2aB", Phobos: "0xb0Ba7D36B7F0505879179ecE7401F24eB653c6E1" };
 const knownName = (t) => Object.keys(KNOWN_TOKENS).find(k => eq(KNOWN_TOKENS[k], t)) || "";
+// High tables in words: "stakes of 200 or more need 0.002 RANK" (stake sizes in the stake token's units, 18 decimals).
+const tierText = () => G.tiers.map(t => "stakes of " + amt(t.stake, 18) + " or more need " + amt(t.rank, G.rankDec || 18) + " " + (G.rankName || "rank")).join("; ");
 const pct = (bps) => { const n = Number(bps) / 100; return String(n >= 1 || n === 0 ? Number(n.toFixed(2)) : Number(n.toPrecision(3))) + "%"; };   // basis points as a percentage
 const perToken = (value, dec) => pct(Number(value) * 10 ** (dec === undefined ? 18 : dec) / 1e36);   // a token's value (basis points per smallest unit, times 1e36) as the boost one whole token gives
 let PW = null;
@@ -119,15 +126,16 @@ async function powerOf(v, side, H) {
   if (bps === 0n) return { ...p, why: much() + " was worth nothing when the duel was accepted" };
   return { ...p, bps, why: much() + ", +" + pct(bps) };
 }
-// The rule: both moved -> higher Charge wins (equal = tie), each Charge times (1 + its power-up) when the market has power-ups; one moved -> that
-// player wins once the move deadline has passed. While a sealed power-up can still be opened, it waits, unless no opening could change the
-// winner (an unopened seal can add at most the cap): then the result is ready at once.
-function decide(A, B, closed, pA, pB) {
+// The rule: both moved -> higher Charge wins (equal = tie), each Charge (as the gate counted it: at most its cap) times (1 + home turf, for a
+// player defending their own square) and times (1 + its power-up) when the market has power-ups; one moved -> that player wins once the move
+// deadline has passed. While a sealed power-up can still be opened, it waits, unless no opening could change the winner (an unopened seal can
+// add at most the cap): then the result is ready at once. hA and hB are home turf in basis points (0 when not at home).
+function decide(A, B, closed, pA, pB, hA = 0n, hB = 0n) {
   if (A && B) {
-    const lo = (p) => (p ? p.bps : 0n), hi = (p) => (p ? (p.wait ? p.cap : p.bps) : 0n);
+    const lo = (p) => (p ? p.bps : 0n), hi = (p) => (p ? (p.wait ? p.cap : p.bps) : 0n), fA = A.charge * (10000n + BigInt(hA)), fB = B.charge * (10000n + BigInt(hB));
     const raw = A.charge === B.charge ? "" : A.charge > B.charge ? "A" : "B";
-    if (A.charge * (10000n + lo(pA)) > B.charge * (10000n + hi(pB))) return { kind: "win", winner: "A", raw, turned: raw !== "A", early: !!((pA && pA.wait) || (pB && pB.wait)) };
-    if (B.charge * (10000n + lo(pB)) > A.charge * (10000n + hi(pA))) return { kind: "win", winner: "B", raw, turned: raw !== "B", early: !!((pA && pA.wait) || (pB && pB.wait)) };
+    if (fA * (10000n + lo(pA)) > fB * (10000n + hi(pB))) return { kind: "win", winner: "A", raw, turned: raw !== "A", early: !!((pA && pA.wait) || (pB && pB.wait)) };
+    if (fB * (10000n + lo(pB)) > fA * (10000n + hi(pA))) return { kind: "win", winner: "B", raw, turned: raw !== "B", early: !!((pA && pA.wait) || (pB && pB.wait)) };
     if ((pA && pA.wait) || (pB && pB.wait)) return { kind: "revealing" };
     return { kind: "tie", raw };
   }
@@ -141,7 +149,9 @@ async function readMoves(v, H, head) {
   for (const side of ["A", "B"]) { const player = side === "A" ? v.a : v.b, m = await G.gateR.moves(BigInt(v.id), player, { blockTag: H });
     v["move" + side] = m.blockNumber > 0n ? { block: Number(m.blockNumber), charge: m.charge } : null; }
   v.powA = PW ? await powerOf(v, "A", H) : null; v.powB = PW ? await powerOf(v, "B", H) : null;
-  v.decision = decide(v.moveA, v.moveB, H >= v.deadline, v.powA, v.powB); v.left = v.deadline - (head === undefined ? H : head);
+  const k = await G.gateR.locks(BigInt(v.id), { blockTag: H }); v.lock = { capA: k.capA, capB: k.capB, homeA: (Number(k.home) & 1) !== 0, homeB: (Number(k.home) & 2) !== 0 };
+  v.homeA = v.lock.homeA ? G.home : 0n; v.homeB = v.lock.homeB ? G.home : 0n;
+  v.decision = decide(v.moveA, v.moveB, H >= v.deadline, v.powA, v.powB, v.homeA, v.homeB); v.left = v.deadline - (head === undefined ? H : head);
 }
 // Finds every duel ever staked on the gate. Keeps its place in `store` so each refresh only reads new blocks.
 // If the chain is behind what was read before (a rehearsal chain was reset), only the reading starts again: what the desk recorded is kept.
@@ -181,8 +191,11 @@ async function openMarket(gateText, url) {
   if ((await rp.getCode(gateText)) === "0x") throw new Error("There is no contract at that gate address on this chain.");
   const gateR = new ethers.Contract(gateText, GATE_ABI, rp); let base; try { base = await gateR.DUEL_BASE(); } catch (e) {} if (base !== BASE) throw new Error("That address is not a duel gate.");
   let room; try { room = await gateR.Room(); } catch (e) { throw new Error("That gate is an older version without fixed rules. These pages need a gate made by the current setup page."); }
+  let home; try { home = await gateR.HomeBps(); } catch (e) { throw new Error("That gate is version 3, without the loadout lock. These pages need a v4 gate, made by the current setup page."); }
   const g = { gate: ethers.getAddress(gateText), gateR, room, window: Number(await gateR.MoveWindow()), margin: Number(await gateR.MARGIN()), token: await gateR.Mailbox(), cabs: await gateR.Cabs(), timeout: Number(await gateR.TimeoutBlocks()),
-    stakeTokens: [...(await gateR.stakeTokens())], usedProm: {}, addons: {} };
+    stakeTokens: [...(await gateR.stakeTokens())], usedProm: {}, addons: {}, home, rank: await gateR.RankToken(), fomalGate: await gateR.Fomalhaute() };
+  const tr = await gateR.tiers(); g.tiers = tr.stakes.map((x, i) => ({ stake: x, rank: tr.ranks[i] }));
+  if (g.rank !== ethers.ZeroAddress) { const ri = await tokenInfo(g.rank); g.rankName = ri.symbol; g.rankDec = ri.decimals; } else g.rank = "";
   for (const [k, n] of Object.entries(ADDON)) { const a = await gateR.addon(n); g.addons[k] = a === ethers.ZeroAddress ? "" : a; }
   g.play = Number(await gateR.playBlocks());   // blocks a duel needs between being accepted and its first refund: the moves, the power-up openings and the relay's margin
   const tokenR = new ethers.Contract(g.token, TT_ABI, rp); g.creator = await tokenR.Creator(); g.name = String(await tokenR.name()).slice(0, 40); g.symbol = String(await tokenR.symbol()).slice(0, 16); g.level = Number(await tokenR._hu(wallet));

@@ -1,6 +1,6 @@
 # How it all fits together, and the launch checklist
 
-One page for the whole thing as it stands (gate v3, after the review). Details are in the folder READMEs linked
+One page for the whole thing as it stands (gate v4). Details are in the folder READMEs linked
 below. Nothing here has been sent to mainnet or testnet; every test ran on local copies of PulseChain mainnet.
 
 ## The pieces
@@ -11,7 +11,7 @@ below. Nothing here has been sent to mainnet or testnet; every test ran on local
 | Market token | made by you through Maria's PKMinter | made at setup | the register: you are level 255, the relay 5, the gate 5, players 1. Your payout promises (`ho`) and the posted results live on it. It never holds money |
 | Z-Machine | Maria's, unmodified | deployed at setup | the escrow's judge slot; setup points the escrow at the gate instead. Its property 31 turns a token held into an item carried: the play page's Items panel links the five power tokens to her items and shows them (`zmachine-items/`). Open to anyone: it must never hold a token or be approved |
 | Escrow (`CABSMarketMachine`) | Maria's, unmodified | deployed at setup | holds the stakes, releases 90% to the gate and pays its 10% fee to whoever settles (the relay). Setup gives up control of it for good |
-| Gate (`contracts/DuelGate.sol`) | ours, v3 | deployed at setup | the hub: takes stakes, records moves, checks every result, sends refunds, and lists the add-ons |
+| Gate (`contracts/DuelGate.sol`) | ours, v4 | deployed at setup | the hub: takes stakes, locks each loadout when the relay accepts, records moves, checks every result, sends refunds, and lists the add-ons. Optional high tables (a rank needed for bigger stakes) and home turf (up to +10% for defending your own square): `gate-v4/README.md` |
 | LandDeeds (with Maria's World, WAR, GWAT, plus 7 fixes) | ours + Maria's | add-on | the room's square can be put on a duel; the winner takes the deed |
 | LandRent | ours | add-on | you stock tokens; the deed holder collects a daily rent for a few days after each land win |
 | PowerLog | ours | add-on | a sealed power-up per duel: it only logs, no token moves; the boost multiplies the Charge |
@@ -92,19 +92,24 @@ desk records the duel for the arcade's points (PrizeHall).
 
 ## What has been tested
 
-Every suite on fresh local copies of mainnet with gate v3: `retest/README.md`. In short: the gate alone 63 checks;
-escrow paths 16; setup page 8 of 8 steps; relay desk 49; play page 42; land 27 + 23 + 18; rent 12 + 34; power-ups
-16 + 44; prize hall 32 checks and 36 refusals; arcade pages 58; one market with every add-on
-28; Worlds and the hub 15 checks and 25 refusals, their pages 36, the play page in hub mode 16; the reach probe 19;
-targets 17 checks and 16 refusals, their page 36 (`worlds/README.md`); items (property 31) 35 checks with 6 open
-doors shown, their panel 19 (`zmachine-items/README.md`).
+Every suite on fresh local copies of mainnet with gate v4: `retest/README.md`. In short: the gate alone 94 checks;
+the v4 pages 14; escrow paths 16; setup page 8 of 8 steps; relay desk 49; play page 42; land 27 + 23 + 18 (and 3 of
+3 home turf reads); rent 12 + 34; power-ups 16 + 47; prize hall 32 checks and 36 refusals; arcade pages 61; one
+market with every add-on 28; Worlds and the hub 17 checks and 25 refusals, their pages 36, the play page in hub mode
+16; treasury 42 checks and 48 refusals; bundles and loans 22 and 20; items 19; the LAU retry 6. Earlier, on gate v3:
+the reach probe 19; targets 17 checks and 16 refusals, their page 36 (`worlds/README.md`); items (property 31) 35
+checks with 6 open doors shown (`zmachine-items/README.md`).
+The rerun found two things: identical holdings can tie exactly (the dev's Charge), and the World claim gas guard in
+LandDeeds, HubDeeds and WorldHub was too small; it is now 1/4 of the gas sent.
 Not tested: a real wallet extension, and real mainnet.
 
 ## Still open (decide before real stakes)
 
 From `review/README.md`:
 
-1. The second player to move can see the first player's Charge. Needs a game rule (for example sealed moves).
+1. The second player to move can see the first player's Charge. Mostly closed by gate v4: loadouts and power-up
+   seals are locked when the relay accepts. Left: the second player can still choose not to move, and anyone can
+   reroll their Entropy through the dev's public `CHO.React` before moving. The cap limits what that gains.
 2. The host can shorten the power-up reveal window in the middle of a duel; a very late opening might be refused.
 3. Duel ids can be taken first by someone else (at the cost of a real stake).
 4. A site without `market.json` trusts whatever gate a link names.
@@ -125,7 +130,7 @@ In order. Nothing goes to mainnet until you decide to send it from your own wall
 **Before building**
 
 - [ ] Check whether a staked game with a host cut counts as gambling where you and your players live.
-- [ ] Decide the second-mover rule (open item 1), or accept it for small stakes.
+- [ ] Accept what is left of the second-mover issue (open item 1: the Entropy reroll), or keep stakes small.
 - [ ] Get an outside audit of `DuelGate`, `LandDeeds`, `LandRent`, `PowerLog` and `PrizeHall` (and `Treasury`,
       `PowerBundle` and `LoanDesk` if you use them), or keep stakes small until you do.
 - [ ] Write the plain-words notice for players: you keep 10% of each pot (and the pass fees), the market token and
@@ -134,19 +139,19 @@ In order. Nothing goes to mainnet until you decide to send it from your own wall
 
 **Wallets**
 
-- [ ] Main wallet (the market creator) with its own LAU and PLS for about 5,200 PLS of setup gas (more with
+- [ ] Main wallet (the market creator) with its own LAU and PLS for about 5,600 PLS of setup gas (more with
       add-ons).
 - [ ] A separate relay wallet with PLS. It never plays and never calls `ha()`.
 - [ ] Two small test player wallets for the first duel.
 
 **Build** (from your own wallet; PLS at the gas price measured once, it moves)
 
-- [ ] `setup.html`: the eight steps (8,311,298 gas, about 5,200 PLS). Choose the refund window, room, move window
+- [ ] `setup.html`: the eight steps (8,997,016 gas, about 5,600 PLS). Choose the refund window, room, move window
       and stake token carefully: they are fixed for good. Keep `addresses.json`.
-- [ ] Optional, each once, for good: land (`land-setup.html`, 18,744,362 gas, about 11,700 PLS), land rent, power-ups
+- [ ] Optional, each once, for good: land (`land-setup.html`, 18,826,212 gas, about 11,800 PLS), land rent, power-ups
       (relay desk), arcade (`hall-setup.html`).
 - [ ] Optional, instead of one-World land: launch a World from the template (`world-launch.html`, 17,651,726 gas),
-      start a hub or join one (connecting is for good), and register HubDeeds as your market's land (1,383,401 gas).
+      start a hub or join one (connecting is for good), and register HubDeeds as your market's land (1,483,775 gas).
 - [ ] Optional, once per hub: RoomWatch and Targets (`targets.html`, 2,585,153 gas). Builders then open their rooms
       and post targets from the same page.
 - [ ] Optional, once per market: the Treasury (3,926,276 gas; no page yet). Set rent and the hall's prize in the
