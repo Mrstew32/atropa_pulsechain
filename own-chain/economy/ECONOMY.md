@@ -64,14 +64,14 @@ Maria's other money pieces fit the same way:
 | Power tokens: Fornax, Fomalhaute, Eris, Tethys, Phobos | Capital goods: you need them to produce | Your tools. A World claim needs Fornax on your LAU; Charge, reach and power-ups also use them |
 | The 10%, land rent, targets, arcade, gas | Tax, land rent, grants, a state fair, transaction costs | The treasury's income and spending; gas is friction |
 
-More of her money pieces, found later in her code and checked read-only on mainnet. None is in our contracts yet:
+More of her money pieces, found later in her code and checked read-only on mainnet. Each now has a working twin of ours, tested on a fork (section 11):
 
 | Piece | What the code does, and what is live | Real-life twin | Possible use |
 |---|---|---|---|
-| Play mints stock into every game token (`_mintToCap` + `Purchase`/`Redeem` in `01_dysnomia*.sol`) | Each action (LAU `Chat`, `Alias`; CHO, QING, CHAN, CHOA, RING, VITUS, H2O calls) mints 1 token **into the token's own contract**, up to a random cap under 111,111. Anyone buys that stock at 1 AFF; the AFF stays inside and pays 1 AFF back on `Redeem` while it lasts. Live: CHO is minted out at 26,995 with 24,870 AFF inside; CHEON at 91,700 with 85,006 AFF inside. Each token also minted up to 10% of its cap to its deployer at launch, unpaid, which likely accounts for the gap. On a LAU the owner can `Withdraw` that AFF. | A mint whose coins are paid for at a fixed price, with the payments kept as a reserve | A floor near 1 AFF for CHO and CHEON while the reserve lasts. A player's own LAU earns 1 AFF for each unit someone buys. Her `DysnomiaSelfSnipe.sol` chats and buys the new unit in one transaction so bots can't take it first. (Her note `lore/tcg_combat_rewards_mechanics.md` says play rewards go to the player's room; the code mints them to the token itself) |
-| BAIL `0x8B16…5Af1` (`old/bail.sol`, live) | 1 BAIL = a fixed basket of 7 tokens. Cashing out returns most of it, but 50,000 Ying and 50,000 LOL go to her wallet and the BAIL goes to the owner instead of being burned. Live: 26 BAIL, 20 baskets inside, 5 cashed out, so 25 BAIL in hands against 20 baskets | A basket fund (ETF) with a cash-out fee paid in its own shares, which slowly makes it a fractional reserve | A loadout or collateral bundle of the five power tokens, written by us with a burn on cash-out |
-| Incorporation and CLADE (`old/incorporation.sol`, `old/articleregistry.sol`, `old/atropa.sol`; no code at its listed address) | Tokens register PulseX pools as "articles" (commodity, hedge, subsidy, option, exchange, future, cap, climate, offset) for up to 366 days. Every transfer to or from a registered pool mints new tokens into the pools and syncs them; past the max supply the minting spills into CAP tokens | A transaction tax that pays liquidity providers, plus cap-and-trade (carbon credits) | Not as written: minting into pools on every transfer dilutes holders and breaks routers. The Treasury's LP share is the safe version |
-| AD, "The Tigard Foundation" (`old/AD.sol`, not deployed) | Balances are negative: receiving AD lowers your balance. `transferFrom` checks no allowance, so anyone can move anyone's | A debt ledger: holding it means owing | An idea only, for loans of power tokens; the code is broken |
+| Play mints stock into every game token (`_mintToCap` + `Purchase`/`Redeem` in `01_dysnomia*.sol`) | Each action mints 1 token **into the token's own contract**, up to a random cap under 111,111. Anyone buys that stock at 1 AFF; the AFF stays inside and pays 1 AFF back on `Redeem` while it lasts. Each token also minted up to 10% of its cap to its deployer at launch, unpaid. Live: Fornax, Fomalhaute, Eris and Tethys (the CHO token) are all minted to their caps and sold out, with 92–99% of their supply in AFF inside; CHEON too (91,700, 85,006 AFF). Phobos, the Zürich room's token, is still minting (547 of 58,364). On a fork, each duel move minted 1 unit into the mover's own LAU, and so did a chat. On a LAU the owner can `Withdraw` that AFF. | A mint whose coins are paid for at a fixed price, with the payments kept as a reserve | The four power tokens are a fixed stock for good: their value comes from use, not from supply. The 1-AFF `Redeem` is no floor in practice: PulseX pays about 1,300 AFF for one Tethys. A player's LAU fills with 1 unit per move or chat, which costs more gas than the 1 AFF it sells for, so it is a play record, not income. Her `DysnomiaSelfSnipe.sol` chats and buys the new unit in one transaction so bots can't take it first (its LAU address is never set, so it does not work) |
+| BAIL `0x8B16…5Af1` (`old/bail.sol`, live) | 1 BAIL = a fixed basket of 7 tokens. Cashing out returns most of it, but 50,000 Ying and 50,000 LOL go to her wallet and the BAIL goes to the owner instead of being burned. Live: 26 BAIL, 20 baskets inside, 5 cashed out, so 25 BAIL in hands against 20 baskets | A basket fund (ETF) with a cash-out fee paid in its own shares, which slowly makes it a fractional reserve | **PowerBundle** (ours): one token for a basket of the five power tokens, burned on cash-out, no owner, no fee |
+| Incorporation and CLADE (`old/incorporation.sol`, `old/articleregistry.sol`, `old/atropa.sol`; no code at its listed address) | Tokens register PulseX pools as "articles" (commodity, hedge, subsidy, option, exchange, future, cap, climate, offset) for up to 366 days. Every transfer to or from a registered pool mints new tokens into the pools and syncs them; past the max supply the minting spills into CAP tokens | A transaction tax that pays liquidity providers, plus cap-and-trade (carbon credits) | Not as written: minting into pools on every transfer dilutes holders and breaks routers. **Charters** in the Treasury (ours) pay a pool's liquidity providers with money that came in |
+| AD, "The Tigard Foundation" (`old/AD.sol`, not deployed) | Balances are negative: receiving AD lowers your balance. `transferFrom` checks no allowance, so anyone can move anyone's | A debt ledger: holding it means owing | **LoanDesk** (ours): loans of power tokens or bundles against collateral; a loan shows as a balance below zero, as in AD |
 
 ## 4. The numbers for one World
 
@@ -165,6 +165,9 @@ Your 10% goes back into the game in full through the Treasury (host share 0), an
 holdings. The Treasury's pool tokens are locked, so nobody collects their fees; only liquidity you add yourself
 earns you fees. Tell players this plainly, in the same way the 10% is disclosed: the host holds power tokens and
 gains when they are in demand, when ranks are minted, and when the Treasury's locked liquidity deepens their markets.
+Two more lines for that notice if you use them:
+- a charter pays every liquidity provider of that pool, so it pays you too if you hold shares in it;
+- if you lend on the LoanDesk, you earn the loan fees and keep the collateral of anyone who does not repay.
 
 ## 8. Risks found
 
@@ -186,12 +189,22 @@ gains when they are in demand, when ranks are minted, and when the Treasury's lo
    nobody has been promised, and that includes what the Treasury sent. The Treasury tops each up at most once a day
    (land) or once a period (hall), so the most that can leak this way is one day's rent and one period's prize.
    Every withdrawal shows on chain (tested).
+9. **Maria's LAU factory can refuse a new player.** `LAUFactory.New` sometimes reverts with
+   `SigmaAlreadyInstalled` (error `0xe9aacf8a`), when her random key repeats. One call to `Random()` on her math library
+   (`0xB680…f05D`, public), then the same `New` again, gets past it. It happened on the fork; the tests and
+   `play.html` now do this on their own.
+10. **PulseX takes a protocol share of a pool's growth.** Its pair code mints its fee address 7/29 (24.1%) of any
+   growth in a pool's √k at the next deposit or withdrawal, and a charter payment is growth. The fork test measured
+   24.2%. So about three quarters of a charter payment reaches the pool's liquidity providers.
+11. **A loan is only as safe as its collateral.** If the borrowed tokens come to be worth more than the collateral,
+   a borrower gains by not repaying. Set collateral well above the value (about 150%) and take back and re-offer
+   when prices move.
 
 ## 9. What exists and what is new
 
 | | What |
 |---|---|
-| Ours, tested | DuelGate, LandDeeds, HubDeeds, LandRent, PowerLog, PrizeHall, Targets, RoomWatch, WorldHub, WorldLauncher, **Treasury** |
+| Ours, tested | DuelGate, LandDeeds, HubDeeds, LandRent, PowerLog, PrizeHall, Targets, RoomWatch, WorldHub, WorldLauncher, Treasury (now with **charters**), **PowerBundle**, **LoanDesk** |
 | Maria's, live | the six minters, World, WAR and GWAT, QING rooms, PKMinter |
 | New, no contract needed | World money: siblings from Maria's IndexMinter, added to the gate's token list. Rank: tokens from Maria's PersonalMinter |
 | New, to build | **High tables**: a duel needs rank ≥ k (gate v4). **World rating**. **Pages**: a par meter, rank badges and a treasury view |
@@ -224,6 +237,8 @@ gains when they are in demand, when ranks are minted, and when the Treasury's lo
 | `postTarget(post)` | the host | posts a target with a prize from the TARGETS bucket (the Treasury must be an owner of the World) |
 | `reclaim(target)` | anyone | brings an ended target's unwon prize back to the TARGETS bucket |
 | `addLiquidity(token, partner, …)` | the host | swaps half of the LP bucket for a partner token and pools both; refused for non-partners, and guarded by a minimum out |
+| `charter(token, partner, days)` | the host | marks a pool for 1 to 366 days; it cannot be stretched while it runs (section 11) |
+| `subsidize(token, partner, amount, minPrice, maxPrice, deadline)` | the host | pays a chartered pool from the LP bucket, at most 2% of its side a day (section 11) |
 
 Fixed when it is made, with no owner and no way to change them: the gate, the relay wallet, Targets, the PulseX
 router, the six shares and the partner tokens (in the test: WPLS, Fomalhaute, Eris, Tethys and AFF). It has no
@@ -244,7 +259,7 @@ transfer, withdraw or approve function, so nothing can move the pool tokens out.
 3. Make it an owner of your World (`World.addOwner`) so it can post targets.
 4. The relay approves the Treasury and pays the day's duels in one `payFor` call.
 
-### What the fork test showed (34 of 34 checks, 36 of 36 refusals)
+### What the fork test showed (42 of 42 checks, 48 of 48 refusals, with the charters)
 
 - Seven real duels at 100 AFF a side: 180 to the winner and 20 to the relay each time.
 - The relay paid every cut, and the 60 AFF split exactly by the shares.
@@ -274,12 +289,136 @@ transfer, withdraw or approve function, so nothing can move the pool tokens out.
 Paying the cut in adds about 105,000 gas a duel to the relay's work. The model counts it, which is why the gas share
 is 1,431 at 500 AFF a side.
 
-## 11. The files
+## 11. Four more pieces from Maria's code, made to work
+
+Each one starts from something in her code (section 3), keeps the idea and drops what was broken or one-sided.
+They connect to the rest like this:
+
+```
+ power tokens (fixed stock) ──make──► PowerBundle (one token, always fully backed) ──unmake──► the same tokens back
+        │                                  │
+        │                                  ├──► PowerLog counts it at a duel (+10% a bundle in the test)
+        │                                  └──► LoanDesk: a lender offers bundles, a borrower puts up AFF
+        │                                              borrow before sealing, repay after opening
+        ▼
+ PulseX pools (AFF/Fomalhaute …) ◄──charter + subsidize── Treasury LP bucket (from the duel cut)
+        every share of a chartered pool holds more: all its liquidity providers are paid, by share
+```
+
+### What play mints (Maria's, live, unmodified)
+
+The fork test (`rehearse_stock_bundle_loan.js`, section 2) read every power token and played a duel:
+
+| Token | Cap | Supply | Unsold stock | AFF inside | What it means |
+|---|---:|---:|---:|---:|---|
+| Fornax | 50,977 | 50,977 | 0 | 50,673 | minted out and sold out: the supply can never grow |
+| Fomalhaute | 25,933 | 25,933 | 0 | 24,584 | the same |
+| Eris | 99,279 | 99,279 | 0 | 97,387 | the same |
+| Tethys (the CHO token) | 26,995 | 26,995 | 0 | 24,870 | the same |
+| Phobos (the Zürich room's token) | 58,364 | 547 | 448.29 | — | still minting; sold at the room owner's prices |
+
+- **A duel move mints 1 unit into the mover's own LAU.** So does a chat, and a username mints one more and 1
+  LibAttribute. No move minted Phobos or any of the four.
+- **Redeem is no floor.** Selling 1 Tethys back to Tethys paid exactly 1 AFF; PulseX pays about 1,300 AFF for one.
+  Nobody would use it, so the AFF inside the tokens does not hold their prices.
+- **A LAU's stock sells at 1 AFF**, and its owner can `Withdraw` the AFF (tested: Ann took Ben's 1 AFF out, and after
+  that Ben could not sell his unit back). A chat costs about 3 AFF of gas, so LAU stock is a record of play, not income.
+- **What it means for the game:** the four power tokens are a fixed stock, so their value comes from what the game
+  uses them for: power-ups, bundles, loans and charters on their pools. Nothing new can be minted to dilute them.
+
+### PowerBundle (`contracts/PowerBundle.sol`, ours): the working BAIL
+
+One token for a fixed basket of up to 8 tokens. `make(units)` takes the basket in and mints; `unmake(units)` burns and
+sends the basket back. It has no owner, no fee and no setter; the basket is fixed when it is made.
+
+| | BAIL (Maria's, live) | PowerBundle (ours) |
+|---|---|---|
+| Cash-out | 50,000 Ying and 50,000 LOL go to her wallet, and the BAIL goes to the owner instead of being burned | the bundle is burned, and the whole basket comes back |
+| Backing | 25 BAIL in hands against 20 baskets (80%) | always at least 100%: making rounds up and unmaking rounds down (tested to the wei) |
+| Owner | yes | none |
+
+The test bundle, "Power Five" (PWR5): 0.01 Fornax + 0.01 Fomalhaute + 0.01 Eris + 0.1 Tethys + 0.0005 Phobos. One
+PWR5 was worth about 863.5 AFF on the fork's AFF pools (934 at the WPLS-pair snapshot in `model.js`). Making 10 cost
+289,479 gas (7.3 AFF) and unmaking 1 cost 232,269 (5.8 AFF). PowerLog listed PWR5 at +10% a whole bundle, so one
+token is a whole loadout.
+
+### Charters (in `Treasury.sol`): the working Incorporation
+
+Maria's articles paid pools with new tokens minted on every transfer. A charter pays them with money that came in:
+
+1. `charter(token, partner, days)`: the host marks one PulseX pool for 1 to 366 days. It cannot be stretched while it
+   runs; it can be chartered again after it ends.
+2. `subsidize(token, partner, amount, minPrice, maxPrice, deadline)`: the host pays the pool from the LP bucket. The
+   tokens go straight in and the pool counts them (`sync`). No pool shares are made, so each share holds more and
+   every liquidity provider is paid in proportion.
+3. Limits: a running charter, at most 2% of the pool's side a day, the pool's price inside the bounds given (so a pool
+   pushed off its price just before is refused), and a deadline.
+
+What the payment does: it lands on one side, so the partner token's price in that pool rises by the payment's share of
+that side (0.99% for 180 AFF into an 18,000-AFF side, in the test). Trades bring it back, and the traders who do it
+keep about x ÷ 4r of the payment (0.25% of it in the test); the rest stays in the pool. PulseX's pair code then gives
+its fee address 7/29 of the pool's growth (24.1%; the test measured 24.2%), so about 76% reaches the liquidity
+providers. The Treasury's own locked shares in that pool are paid too, and they stay locked. A charter only matters on a small pool:
+the same payment on AFF/WPLS (about 4.75 million AFF a side) is 0.007%.
+
+### LoanDesk (`contracts/LoanDesk.sol`, ours): the working AD
+
+Lenders offer tokens (a bundle, a power token) for AFF collateral. Nobody runs the desk: it has no owner, no fee of
+its own and no rescue.
+
+| Call | Who | What it does |
+|---|---|---|
+| `offer(token, amount, collateralToken, collateralPer, feePerDay, maxDays)` | a lender | puts tokens on offer, up to 30 days a loan |
+| `add`, `takeBack` | that lender | adds to the offer, or takes back what is not lent out |
+| `quote(offer, amount, days)` | anyone | the collateral and fee a loan needs |
+| `borrow(offer, amount, days)` | anyone but the lender | puts up the collateral and pays the fee, which goes to the lender at once; the tokens go to the borrower's wallet |
+| `repay(loan)` | anyone | the tokens go back to the offer, the collateral back to the borrower |
+| `claim(loan)` | the lender, after it is due | keeps the collateral; the borrower keeps the tokens |
+| `debtOf(borrower, token)` | anyone | what someone owes, as a balance below zero (Maria's AD idea, as a view nothing can move) |
+
+In the test, the host offered 5 PWR5 at 1,000 AFF collateral and 4 AFF a day each, for up to 7 days. Ann borrowed half a
+bundle for a day (500 AFF collateral, 2 AFF fee), sealed a power-up with it, moved, opened it, and PowerLog counted
++5%. Nothing was spent, and she repaid and got her 500 AFF back. Ben borrowed and did not repay: a day later the host
+claimed his 500 AFF and Ben kept the half bundle.
+
+Two rules for players and lenders:
+- **Borrow before you seal and repay after you open.** The relay counts a power-up only if the player held it both when
+  sealing and when opening, so a bundle borrowed only for the opening counts for nothing.
+- **Keep the collateral well above the value.** The test's 1,000 AFF a bundle was only about 16% above its value. If
+  a bundle comes to be worth more than its collateral, a borrower gains by not repaying. About 150% is safer
+  (`model.js` uses 1,400), and lenders should take back and re-offer when prices move.
+
+### What the fork tests showed
+
+- **Stock, bundle and loan** (`rehearse_stock_bundle_loan.js`): 22 of 22 checks, 20 of 20 refusals. Among the
+  refusals: a basket token listed twice, an unapproved basket, unmaking more than you hold, borrowing from yourself, more
+  days than offered, claiming early, someone else claiming, repaying twice, taking back what is lent out.
+- **Charters** (in `rehearse_treasury.js`, section 14; the whole Treasury test: 42 of 42 checks, 48 of 48 refusals).
+  A 30-day charter on AFF/Fomalhaute; 179.96 AFF went straight into the pool; no pool shares were made, and every
+  share held 1.000% more AFF and the same Fomalhaute; the price moved 0.990%. Refused: Ann chartering or paying, a
+  pool with no partner token, 0 and 367 days, stretching a running charter, paying a pool with no charter, paying
+  outside the price bounds, after the deadline, over the day's cap (both in one go and in a second payment), and after
+  the charter ended. The next day the cap started over, and a new charter after the old one ended worked.
+- Maria's LAU factory refused a new player once in each run (section 8, risk 9); one `Random()` call got past it.
+
+### Gas (measured; AFF at 850,000 gwei)
+
+| Action | Gas | AFF |
+|---|---:|---:|
+| Make a PowerBundle (once) / make 10 / unmake 1 | 1,534,217 / 289,479 / 232,269 | 38.5 / 7.3 / 5.8 |
+| Make the LoanDesk (once) / an offer | 1,557,955 / 248,025 | 39.1 / 6.2 |
+| Borrow / repay / claim / take back | 288,571 / 99,939 / 78,336 / 59,098 | 7.2 / 2.5 / 2.0 / 1.5 |
+| Charter a pool / pay it (first payment, later days) | 101,471 / 152,262, 118,062 | 2.5 / 3.8, 3.0 |
+| A chat on your LAU / buy 1 LAU unit / withdraw its AFF | 124,944 / 94,539 / 130,803 | 3.1 / 2.4 / 3.3 |
+
+## 12. The files
 
 - `model.js`: the calculator. `node model.js [overrides.json]`; its output is in `model.out.md`.
 - `minters_read.js`: reads the minters' live state (read-only); output in `minters_read.out.txt`.
 - `prices.js`: reads the PulseX snapshot (read-only); output in `prices.out.json`.
 - `fed_claim_fork.js`: on a local fork, shows that a Federal token's reserve pays out for a fresh family token.
 - `minters_fork.js`: on a local fork, checks World money and rank on the live Index and Personal minters (12 of 12).
-- `rehearse_treasury.js`: on a local fork, the Treasury with real duels, land, the hall, a target and two PulseX
-  pools; output in `rehearse_treasury.out.txt`. How it works is in section 10.
+- `rehearse_treasury.js`: on a local fork, the Treasury with real duels, land, the hall, a target, two PulseX
+  pools and a charter; output in `rehearse_treasury.out.txt`. How it works is in sections 10 and 11.
+- `rehearse_stock_bundle_loan.js`: on a local fork, what play mints, a PowerBundle, and a loan used as a power-up in a
+  real duel; output in `rehearse_stock_bundle_loan.out.txt`. Section 11.

@@ -1,0 +1,11 @@
+fresh local copy of PulseChain mainnet (anvil fork, chain 31337), block 28360165
+       page said: LAU created at 0xD9F3B993B761bF5B3e6E447a2356A2f08a4b3B78. Tx 0x56010208e9d00fe847d3a90f1588b46884ad5248cc4de608c0f0cc4963f55226
+       calls: check New (stand-in: SigmaAlreadyInstalled), send Random(), check New (real: ok), send New
+[PASS] the first check got Maria's SigmaAlreadyInstalled error, and the page checked again
+[PASS] one Random() after each refused check (1), then New once the check passed
+[PASS] then it created the LAU
+[PASS] the LAU it named exists on the copy
+[PASS] the page kept it as this wallet's LAU
+[PASS] with no name it stops at once and sends nothing: Enter a name and a symbol for your LAU.
+
+6/6 checks passed.

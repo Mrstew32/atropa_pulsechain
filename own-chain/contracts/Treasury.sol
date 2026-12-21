@@ -17,15 +17,24 @@
 //   ARCADE   tops up the market's PrizeHall (gate add-on 4) to one period's prize, at most once a period;
 //   TARGETS  prizes for targets the market creator posts in their World through this contract (it takes back what nobody won);
 //   LP       liquidity on PulseX between a bucket token and one of the partner tokens fixed when this is made. The pool tokens
-//            stay here for good: nothing in this contract can move them out.
+//            stay here for good: nothing in this contract can move them out. Or, for a pool the market creator has chartered
+//            (1 to 366 days), a subsidy: the bucket token goes straight into the pool and the pool counts it (sync), so every
+//            share of the pool is worth more and all its liquidity providers are paid, in proportion. It is paid on one side,
+//            so the partner token's price in that pool rises by about the payment's share of that side, and trades bring it
+//            back. This is the safe version of Maria's Incorporation (old/incorporation.sol), whose registered pools
+//            ("articles") were paid by new tokens minted into them on every transfer: here they are paid with money that came
+//            in, never with new tokens, at most 2% of the pool's side a day, and only while the pool's price is inside the
+//            bounds the creator gives.
 // Anyone can release GAS, HOST, RENT and ARCADE: each goes only where it is fixed to go, and RENT and ARCADE never past what
-// the land and the hall need. Only the market creator posts targets and adds liquidity, and only from those two buckets.
+// the land and the hall need. Only the market creator posts targets, adds liquidity, charters pools and pays them, and only
+// from those two buckets.
 //
 // Limits, in the open: LandRent and PrizeHall let the market creator take back stock nobody has been promised, so a creator
 // could take what this tops up. The once-a-day and once-a-period rules hold that to one day's rent and one period's prize,
 // and every move shows on chain. The cut reaches this contract only if the relay pays it in; the tally shows when it has not.
 // Rent and prizes are funded only in the tokens the land and the hall are set to pay (set them in the cut token).
-// The market creator's only powers are the two above. Nothing can change the shares, the wallets or the partner tokens.
+// A subsidy pays everyone who holds shares of that pool, the market creator too if they hold some: say so to players.
+// The market creator's only powers are the ones above. Nothing can change the shares, the wallets or the partner tokens.
 // No switches, no fees. Tested on a local copy of mainnet: own-chain/economy/rehearse_treasury.js.
 pragma solidity ^0.8.21;
 
@@ -65,6 +74,11 @@ interface ITreasuryRouter {
 }
 interface ITreasuryFactory { function getPair(address a, address b) external view returns (address); }
 interface ITreasuryToken { function balanceOf(address who) external view returns (uint256); }
+interface ITreasuryPair {
+    function token0() external view returns (address);
+    function getReserves() external view returns (uint112, uint112, uint32);
+    function sync() external;
+}
 
 contract Treasury {
     uint8   public constant SETTLED = 4;          // DuelGate state for a paid-out duel
@@ -80,6 +94,8 @@ contract Treasury {
     uint256 public constant BUCKETS = 6;
     uint256 public constant ALL = 10000;          // shares are in basis points
     uint256 public constant MAX_PARTNERS = 8;
+    uint256 public constant CHARTER_DAYS = 366;   // the longest charter, as Maria's articles
+    uint256 public constant DAILY_CAP = 200;      // a chartered pool takes at most 2% of its bucket-token side a day (bps)
 
     ITreasuryGate public immutable Gate;
     address public immutable Host;                // the market creator
@@ -102,6 +118,10 @@ contract Treasury {
     mapping(address => uint256) public rentDone;  // per token: LandRent day + 1 of the last top-up
     mapping(address => uint256) public hallDone;  // per token: PrizeHall period + 1 of the last top-up
     mapping(uint256 => address) public targetPrize; // target id => its prize token, for targets this posted
+    mapping(address => uint256) public charterEnds; // pool => when its charter ends (unix time; 0: never chartered)
+    mapping(address => uint256) public paidDay;     // pool => day + 1 of its last subsidy
+    mapping(address => uint256) public paidToday;   // pool => what it took that day, of the bucket token
+    address[] private _charters;
     mapping(address => bool) public seen;
     address[] private _tokens;
     address[] private _partners;
@@ -116,6 +136,8 @@ contract Treasury {
     event TargetPosted(uint256 indexed id, address indexed prize, uint256 total);
     event TargetReclaimed(uint256 indexed id, address indexed prize, uint256 amount);
     event LiquidityAdded(address indexed pool, address indexed token, address indexed other, uint256 tokenIn, uint256 otherIn, uint256 liquidity);
+    event Chartered(address indexed pool, uint256 ends);
+    event Subsidized(address indexed pool, address indexed token, uint256 amount);
 
     modifier lock() { require(!_busy, "busy"); _busy = true; _; _busy = false; }
     modifier onlyHost() { require(msg.sender == Host, "only the market creator"); _; }
@@ -155,6 +177,7 @@ contract Treasury {
     function tokenList() external view returns (address[] memory) { return _tokens; }
     function partnerList() external view returns (address[] memory) { return _partners; }
     function poolList() external view returns (address[] memory) { return _pools; }
+    function charterList() external view returns (address[] memory) { return _charters; }
     /// The cut of counted duels not paid for yet, per token.
     function short(address token) external view returns (uint256) { return owed[token] - cutsPaid[token]; }
 
@@ -298,7 +321,48 @@ contract Treasury {
         liquidity = _addLiquidity(Zap(token, other, pool, amount, minOther, minToken, minOtherIn, deadline));
     }
 
+    /// The market creator charters the PulseX pool of `token` and a partner token for 1 to 366 days. A running charter cannot
+    /// be stretched; a new one starts after it ends.
+    function charter(address token, address other, uint256 dayCount) external onlyHost lock returns (address pool) {
+        require(isPartner[other] && other != token, "a charter is for a pool with a partner token");
+        require(dayCount >= 1 && dayCount <= CHARTER_DAYS, "charter a pool for 1 to 366 days");
+        pool = ITreasuryFactory(Factory).getPair(token, other);
+        require(pool != address(0), "no PulseX pool for that pair");
+        require(charterEnds[pool] <= block.timestamp, "that pool's charter is still running");
+        if (charterEnds[pool] == 0) _charters.push(pool);
+        charterEnds[pool] = block.timestamp + dayCount * 1 days;
+        emit Chartered(pool, charterEnds[pool]);
+    }
+
+    /// The market creator pays a chartered pool's liquidity providers from the LP bucket of `token`: it goes into the pool,
+    /// and the pool counts it. No pool tokens are made for anyone. minPrice, maxPrice: the pool's price before the payment
+    /// (`other` per `token`, scaled by 1e18) must be inside these, so a pool pushed off its price just before is refused.
+    function subsidize(address token, address other, uint256 amount, uint256 minPrice, uint256 maxPrice, uint256 deadline)
+        external onlyHost lock
+    {
+        require(isPartner[other] && other != token, "a subsidy is for a pool with a partner token");
+        require(amount > 1 && amount <= _bucket[token][LP], "not that much in the liquidity bucket");
+        require(block.timestamp <= deadline, "past the deadline");
+        address pool = ITreasuryFactory(Factory).getPair(token, other);
+        require(pool != address(0) && charterEnds[pool] > block.timestamp, "that pool has no running charter");
+        (uint256 rT, uint256 rO) = _reserves(pool, token);
+        require(rT > 0 && rO * 1e18 / rT >= minPrice && rO * 1e18 / rT <= maxPrice, "the pool's price is outside the bounds");
+        uint256 day = block.timestamp / 1 days + 1;
+        if (paidDay[pool] != day) { paidDay[pool] = day; paidToday[pool] = 0; }
+        paidToday[pool] += amount;
+        require(paidToday[pool] <= rT * DAILY_CAP / ALL, "over the day's cap for that pool (2% of its side)");
+        _bucket[token][LP] -= amount; held[token] -= amount; _sent[token][LP] += amount;
+        _send(token, pool, amount);
+        ITreasuryPair(pool).sync();
+        emit Subsidized(pool, token, amount);
+    }
+
     // ---------------------------------------------------------------- inside
+
+    function _reserves(address pool, address token) internal view returns (uint256 rT, uint256 rO) {
+        (uint112 r0, uint112 r1, ) = ITreasuryPair(pool).getReserves();
+        (rT, rO) = ITreasuryPair(pool).token0() == token ? (uint256(r0), uint256(r1)) : (uint256(r1), uint256(r0));
+    }
 
     struct Zap { address token; address other; address pool; uint256 amount; uint256 minOther; uint256 minToken; uint256 minOtherIn; uint256 deadline; }
 

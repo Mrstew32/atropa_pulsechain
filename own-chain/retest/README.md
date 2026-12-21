@@ -1,3 +1,20 @@
+# Bundles, loans, charters and the LAU retry on a mainnet copy (2026-12-21)
+
+New contracts (`PowerBundle`, `LoanDesk`), charters added to the Treasury, and one change to `play.html`: "Create my
+LAU" now gets past Maria's factory when it reverts with `SigmaAlreadyInstalled` (one `Random()` call on her math
+library, then the same check again). Fresh local copies of PulseChain mainnet (anvil fork, chain 31337, blocks
+28,360,066 to 28,360,165). Nothing was sent to mainnet or testnet.
+
+| Suite | Result |
+|---|---|
+| `../economy/rehearse_stock_bundle_loan.js` (what play mints, a PowerBundle, a loan used as a power-up) | 22 of 22 checks, 20 of 20 refusals |
+| `../economy/rehearse_treasury.js` (now with charters, section 14) | 42 of 42 checks, 48 of 48 refusals |
+| `lau-retry/test_lau_retry.js` (the page's own LAU code in headless Chromium; the stand-in wallet gives the first check Maria's exact error, the rest is real on the copy) | 6 of 6 |
+
+Maria's factory gave `SigmaAlreadyInstalled` for real in both rehearsals (the first new player after the market was
+set up) and once in a first run of the page test; one `Random()` got past it every time. The full play page suite
+(`../mainnet-rehearsal/test_play_page.js`) was not rerun: it needs the setup and relay steps first.
+
 # Targets, RoomWatch and RoomToken on a mainnet copy (2026-12-20)
 
 New contracts and a new page; nothing existing changed apart from a link from `worlds.html` to `targets.html`.

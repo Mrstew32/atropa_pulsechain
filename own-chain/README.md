@@ -189,8 +189,18 @@ twin, and the numbers for one World from `economy/model.js`.
 The Treasury (`contracts/Treasury.sol`, ours, not deployed): the relay pays each duel's 10% cut into it, and it splits
 the cut at once by shares fixed when it is made: gas to the relay, rent to LandRent, prizes to PrizeHall, targets in
 the host's World, and PulseX liquidity whose pool tokens stay locked. It keeps a public tally of the cut owed against
-the cut paid, duel by duel. Tested on a local copy of mainnet with real duels (`economy/rehearse_treasury.js`: 34 of
-34 checks, 36 of 36 refusals). See section 10 of `economy/ECONOMY.md`.
+the cut paid, duel by duel. Tested on a local copy of mainnet with real duels (`economy/rehearse_treasury.js`: 42 of
+42 checks, 48 of 48 refusals, with charters). See section 10 of `economy/ECONOMY.md`.
+
+Four more pieces from Maria's code, made to work (ours, not deployed; section 11 of `economy/ECONOMY.md`):
+- **What play mints**, checked on a fork: Fornax, Fomalhaute, Eris and Tethys are minted out for good; each move or
+  chat mints 1 unit into the player's own LAU; the 1-AFF `Redeem` is far below market.
+- **PowerBundle** (`contracts/PowerBundle.sol`): one token for a basket of power tokens, always fully backed (the
+  working BAIL).
+- **Charters** in the Treasury: its LP bucket pays a chartered pool's liquidity providers (the working Incorporation).
+- **LoanDesk** (`contracts/LoanDesk.sol`): loans of power tokens or bundles against collateral, used as power-ups (the
+  working AD).
+Tested in `economy/rehearse_stock_bundle_loan.js` (22 of 22 checks, 20 of 20 refusals) and `economy/rehearse_treasury.js` (charters, section 14).
 
 ## Duel safety: the escrow's own doors (`duel-safety/`)
 

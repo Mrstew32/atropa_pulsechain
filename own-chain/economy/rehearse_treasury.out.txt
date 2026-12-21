@@ -1,4 +1,5 @@
-local copy of PulseChain mainnet, block 28358835
+fork on 8554 at block 28360134, pid 4419
+local copy of PulseChain mainnet, block 28360134
 
 == 1. the host sets up a market (as setup.html does): AFF duels in the Zurich room ==
 [ok]   PKMinter(CHO): the market token at 0xC4A11bC51F20ef17ae1b94D1991C9219ceF22Ed0  gas 6563695
@@ -15,29 +16,29 @@ local copy of PulseChain mainnet, block 28358835
 [ok]   Ben: LAU 0x16CED579604c2F4B165Bbc5Ea2Ef95B6ede7B15b; a starter pack on the LAU and 1,000 AFF in the wallet (rehearsal only)
 
 == 3. three duels are played and settled; one more is matched and runs out; one is only staked ==
-[ok]   duel 1: Ben wins: 180 AFF to Ben, the 20 AFF cut to the relay wallet (tx.origin)  gas 244302
-[ok]   duel 2: Ann wins: 180 AFF to Ann, the 20 AFF cut to the relay wallet (tx.origin)  gas 216815
-[ok]   duel 3: Ann wins: 180 AFF to Ann, the 20 AFF cut to the relay wallet (tx.origin)  gas 216824
+[ok]   duel 1: Ben wins: 180 AFF to Ben, the 20 AFF cut to the relay wallet (tx.origin)  gas 244312
+[ok]   duel 2: Ben wins: 180 AFF to Ben, the 20 AFF cut to the relay wallet (tx.origin)  gas 216952
+[ok]   duel 3: Ben wins: 180 AFF to Ben, the 20 AFF cut to the relay wallet (tx.origin)  gas 216942
 [PASS] each settled duel's cut is 20 AFF, and the escrow paid it to the relay wallet  duel 1: 20, duel 2: 20, duel 3: 20
 [ok]   duel 4: the refund window is over; anyone sends both stakes back (no cut)  gas 192924
 [PASS] duel 4 is refunded (state 5) and duel 5 is only staked (state 1)
 
 == 4. the host's World, land, land rent and prize hall for this market ==
-[ok]   WORLD (template) at 0x319Dd3D04df2293cf39EfBe8d9588517B1156cf9  gas 4548269
+[ok]   WORLD (template) at 0x1D21FE235D339Ab6Dc787AA84B6ef7682CeE440a  gas 4548269
 [ok]   World.Genesis()  gas 1727442
-[ok]   WAR (template) at 0xcb92EE7b170B7fF95C15B6D2Aeb0861fF13451fd  gas 3948811
+[ok]   WAR (template) at 0xB559707fBD21e02806995DF53a4f216f83f285B8  gas 3948811
 [ok]   WAR.Genesis()  gas 1808666
-[ok]   GWAT (template) at 0x5D31d79658Cf05fA6E8b18b8478CFC1BF53105B2  gas 5618538
-[ok]   WorldHub (ours): the host's World is World 0 at 0x41D4417bc805F83420F745e39B6DB098633Da16b  gas 1904106
-[ok]   LandDeeds (ours) for this gate, in the Zurich room at 0x12ccEe9D29d8CAEAaB8615EBfc6594c4cc833003  gas 1073633
+[ok]   GWAT (template) at 0x77f9a0Cb695d47839aaF42285cc02CAc167E35ba  gas 5618538
+[ok]   WorldHub (ours): the host's World is World 0 at 0x2400A380F324D97d4E0cc8E2d95C4bA8ede22A9A  gas 1904106
+[ok]   LandDeeds (ours) for this gate, in the Zurich room at 0x4BF4515326501B398A4DD4298E0923440147D5E8  gas 1073633
 [ok]   host registers the land on the gate (add-on 2)  gas 52740
-[ok]   LandRent (ours): 2 squares, a day is 200 blocks here (8,640 on PulseChain) at 0x4986429b5104aa26eCBF304D2c099373e88bC302  gas 2149513
+[ok]   LandRent (ours): 2 squares, a day is 200 blocks here (8,640 on PulseChain) at 0xf21CDFdD07207d550DE7018f6713cA24B817EE8C  gas 2149513
 [ok]   rent: 2 AFF per square per day  gas 115172
 [ok]   host registers land rent on the gate (add-on 3)  gas 52763
-[ok]   PrizeHall (ours): a period is 200 blocks here at 0x7c2070B3664E638D0A190F5364aB3B5bC004E598  gas 3634285
+[ok]   PrizeHall (ours): a period is 200 blocks here at 0xaAc06ADD50dDB93578E42F0A8Bbc3f56c98BdCA3  gas 3634285
 [ok]   prize per period: 3 AFF  gas 118528
 [ok]   host registers the hall on the gate (add-on 4)  gas 52719
-[ok]   Targets (ours), on the hub at 0xd922D0aC2CCd6b61e84a4035A1BC4Bee85fB786F  gas 1859015
+[ok]   Targets (ours), on the hub at 0xcb92EE7b170B7fF95C15B6D2Aeb0861fF13451fd  gas 1859003
 
 == 5. the host makes the Treasury ==
 [refused, as it should be] Cat makes a treasury for the host's gate -> only the market creator makes its treasury
@@ -47,22 +48,22 @@ local copy of PulseChain mainnet, block 28358835
 [refused, as it should be] a liquidity share with no router -> a liquidity share needs the router and a partner token
 [refused, as it should be] a liquidity share with no partner tokens -> a liquidity share needs the router and a partner token
 [refused, as it should be] a partner token named twice -> bad or repeated partner token
-[ok]   Treasury (ours): shares GAS 12%, HOST 0%, RENT 35.2%, ARCADE 17.6%, TARGETS 17.6%, LP 17.6% at 0x547e27DB858E16894905eC95e5Af10c3D89b4E0A  gas 3926276
+[ok]   Treasury (ours): shares GAS 12%, HOST 0%, RENT 35.2%, ARCADE 17.6%, TARGETS 17.6%, LP 17.6% at 0xc366384582Fb8E7884d4236B2d0704759Fdd0695  gas 4659193
 [PASS] the Treasury names the host, the relay as its gas wallet, and PulseX's factory
 [PASS] its shares read back as made: 1200, 0, 3520, 1760, 1760, 1760
-       what anyone can call that changes it: addLiquidity, count, payFor, payIn, postTarget, reclaim, release, sweep (postTarget and addLiquidity: the host only)
+       what anyone can call that changes it: addLiquidity, charter, count, payFor, payIn, postTarget, reclaim, release, subsidize, sweep (postTarget, addLiquidity, charter and subsidize: the host only)
 
 == 6. the tally: owed (settled duels counted) against cuts paid, duel by duel ==
 [PASS] cutOf reads the gate: duel 1 is settled and its cut is 20 AFF, not counted or paid yet
-[ok]   Cat (anyone) counts duel 1  gas 165747
+[ok]   Cat (anyone) counts duel 1  gas 165792
 [PASS] owed 20 AFF, cuts paid 0: the page shows the relay 20 AFF short, on duel 1
 [refused, as it should be] count duel 1 again -> that duel is counted already
 [refused, as it should be] count the refunded duel -> that duel is not settled
 [refused, as it should be] count the duel that is only staked -> that duel is not settled
 [refused, as it should be] count a duel that does not exist -> that duel is not settled
-[ok]   the relay pays the cut of duels 2 and 3 (payFor: counted and paid in one call)  gas 412832
+[ok]   the relay pays the cut of duels 2 and 3 (payFor: counted and paid in one call)  gas 412810
 [PASS] owed 60, cuts paid 40: still 20 short
-[ok]   the relay pays duel 1's cut (counted earlier by Cat)  gas 145514
+[ok]   the relay pays duel 1's cut (counted earlier by Cat)  gas 145492
 [PASS] owed 60, cuts paid 60: square
 [refused, as it should be] the relay pays duel 1's cut twice -> that duel's cut is paid already
 [refused, as it should be] pay a cut for the refunded duel -> that duel is not settled
@@ -72,13 +73,13 @@ local copy of PulseChain mainnet, block 28358835
 == 7. tokens sent by plain transfer ==
 [ok]   Ben sends 5 AFF straight to the Treasury (a gift)  gas 35083
 [PASS] 5 AFF sit there unaccounted
-[ok]   Cat (anyone) sweeps it into the buckets  gas 77504
+[ok]   Cat (anyone) sweeps it into the buckets  gas 77523
 [refused, as it should be] sweep again -> nothing unaccounted for
 [PASS] received 65 (cuts paid still 60); everything the Treasury holds is in a bucket
 [PASS] the 5 were split by the same shares
 
 == 8. GAS and HOST go to their fixed wallets ==
-[ok]   Cat (anyone) releases the GAS bucket  gas 91196
+[ok]   Cat (anyone) releases the GAS bucket  gas 91213
 [PASS] the relay got 7.8 AFF for its gas (12% of 65)
 [refused, as it should be] release the HOST bucket (its share is 0) -> that bucket is empty
 [refused, as it should be] release TARGETS through release -> targets and liquidity are used by the market creator
@@ -86,27 +87,27 @@ local copy of PulseChain mainnet, block 28358835
 
 == 9. RENT tops the land up to one day's rent, once a day ==
 [PASS] due now: 4 AFF (2 AFF x 2 squares; the land holds none)
-[ok]   Cat (anyone) releases RENT  gas 220722
+[ok]   Cat (anyone) releases RENT  gas 220744
 [PASS] the land holds exactly one day's rent, free for the next day
 [refused, as it should be] release RENT again today -> the land was topped up today already
-[ok]   next day: Cat releases RENT (the land sets today's rent aside first, then is topped up)  gas 219412
+[ok]   next day: Cat releases RENT (the land sets today's rent aside first, then is topped up)  gas 219434
 [PASS] today's 4 AFF set aside for holders, and tomorrow's 4 free
 [ok]   a day nobody collects: Cat opens it on the land (roll)  gas 129232
 [refused, as it should be] release RENT when the land has a day in stock already (yesterday's rent came back to its stock) -> the land has a day's rent in stock, or the rent bucket is empty
 [ok]   the known limit: the host takes back the land's free stock (4 AFF; LandRent allows it)  gas 55392
 [PASS] the host can take the free stock, and it shows on chain (LandRent's Withdrawn event)
-[ok]   Cat releases RENT: the land is short, and the Treasury has not topped it up today  gas 103757
+[ok]   Cat releases RENT: the land is short, and the Treasury has not topped it up today  gas 103775
 [ok]   the host takes that back too (4 AFF)  gas 55392
 [refused, as it should be] release RENT again the same day -> the land was topped up today already
 [PASS] so the most a host can draw off the RENT bucket this way is one day's rent a day (4 AFF here), all of it in the open
 
 == 10. ARCADE tops the hall up to one period's prize, once a period ==
 [PASS] due now: 3 AFF (the hall's prize per period)
-[ok]   Cat (anyone) releases ARCADE  gas 218005
+[ok]   Cat (anyone) releases ARCADE  gas 218027
 [PASS] the hall holds one period's prize, free for the next period
 [refused, as it should be] release ARCADE again this period -> the hall was topped up this period already
 [ok]   the host raises the prize to 50 AFF a period  gas 30931
-[ok]   next period: Cat releases ARCADE  gas 184866
+[ok]   next period: Cat releases ARCADE  gas 184888
 [PASS] the hall needed 50 but the bucket held 8.44: it sent 8.44, never more than it holds
 [refused, as it should be] release ARCADE with the bucket empty (next period) -> the hall has a period's prize in stock, or the arcade bucket is empty
 
@@ -115,13 +116,13 @@ local copy of PulseChain mainnet, block 28358835
 [refused, as it should be] the host posts before the Treasury is an owner of the World -> only the World's owner posts targets in it
 [ok]   the host makes the Treasury an owner of their World (World.addOwner)  gas 47859
 [refused, as it should be] the host posts more than the bucket holds (11.44 AFF) -> not that much in the targets bucket
-[ok]   the host posts target 0: a Charge of 1 wei on the Zurich room's own square, 2 AFF each for 3 winners  gas 618780
+[ok]   the host posts target 0: a Charge of 1 wei on the Zurich room's own square, 2 AFF each for 3 winners  gas 618759
 [PASS] the 6 AFF prize moved from the bucket into Targets; the Treasury is the target's builder
-[ok]   Ann hits target 0 (after 1 re-rolls)  gas 3173984
-[PASS] Ann's claim landed in the host's World and she won the target  tries 2
+[ok]   Ann hits target 0  gas 3174017
+[PASS] Ann's claim landed in the host's World and she won the target  tries 1
 [refused, as it should be] reclaim before the target ends -> it has not ended yet
 [refused, as it should be] reclaim a target the Treasury did not post -> this treasury did not post that target
-[ok]   the target ends; Cat (anyone) brings the unwon prize back  gas 81444
+[ok]   the target ends; Cat (anyone) brings the unwon prize back  gas 81462
 [PASS] 4 AFF came back to the TARGETS bucket; the bucket shows 2 given out
 [refused, as it should be] reclaim twice -> already closed
 
@@ -130,7 +131,7 @@ local copy of PulseChain mainnet, block 28358835
 [refused, as it should be] the host buys a token that is not a partner (Fornax) -> liquidity can only buy a partner token
 [refused, as it should be] the host uses more than the LP bucket holds -> not that much in the liquidity bucket
 [refused, as it should be] the host asks the swap for more than the pool gives (slippage guard) -> PulseXRouter: INSUFFICIENT_OUTPUT_AMOUNT
-[ok]   the host adds the LP bucket (11.44 AFF) to the AFF/Fomalhaute pool: half swapped, both pooled (at least 97% of the quote)  gas 353732
+[ok]   the host adds the LP bucket (11.44 AFF) to the AFF/Fomalhaute pool: half swapped, both pooled (at least 97% of the quote)  gas 353768
 [PASS] the Treasury holds 46462183842997678 pool tokens, and lpHeld says the same
 [PASS] what the pool did not take went back to the LP buckets: 0.014774 AFF and 0 Fomalhaute
 [refused, as it should be] sweep the pool tokens into the buckets -> pool tokens stay where they are
@@ -138,26 +139,57 @@ local copy of PulseChain mainnet, block 28358835
 [refused, as it should be] release the pool tokens through GAS -> that bucket is empty
 [refused, as it should be] release the pool tokens through HOST -> that bucket is empty
 [PASS] the Treasury has no transfer, withdraw, remove, rescue or approve function: nothing moves the pool tokens out
-[ok]   Ben pays in 10 AFF (anyone can: pass fees, gifts)  gas 126450
-[ok]   the host adds the LP bucket (1.774774 AFF) to the AFF/WPLS pool  gas 328200
+[ok]   Ben pays in 10 AFF (anyone can: pass fees, gifts)  gas 126363
+[ok]   the host adds the LP bucket (1.774774 AFF) to the AFF/WPLS pool  gas 328236
 [PASS] two pools now, each pool token held here for good  0x856DAe0C, 0x15517265
 
 == 13. when the relay does not pay ==
-[ok]   duel 6: Ben wins: 180 AFF to Ben, the 20 AFF cut to the relay wallet (tx.origin)  gas 216805
-[ok]   Cat (anyone) counts duel 6  gas 84159
+[ok]   duel 6: Ann wins: 180 AFF to Ann, the 20 AFF cut to the relay wallet (tx.origin)  gas 216952
+[ok]   Cat (anyone) counts duel 6  gas 84204
 [PASS] the relay has not paid duel 6's cut yet: 20 AFF short, for anyone to see (the 15 AFF of gifts do not cover it)
-[ok]   duel 7: Ann wins: 180 AFF to Ann, the 20 AFF cut to the relay wallet (tx.origin)  gas 216824
-[ok]   the relay pays duels 6 and 7 in one call (one is counted, one is not)  gas 231213
+[ok]   duel 7: Ann wins: 180 AFF to Ann, the 20 AFF cut to the relay wallet (tx.origin)  gas 216815
+[ok]   the relay pays duels 6 and 7 in one call (one is counted, one is not)  gas 231191
 [PASS] square again: 5 duels, 100 AFF of cuts, each duel paid once, one CutPaid event each
 
-== 14. the books ==
-       AFF: owed 100 | cuts paid 100 | received 115 | held 68.562573
-         bucket now / given out: GAS 6 / 7.8 | HOST 0 / 0 | RENT 28.48 / 12 | ARCADE 8.8 / 11.44 | TARGETS 18.24 / 2 | LP 7.042573 / 13.197427
+== 14. charters: the LP bucket pays everyone who holds shares of a chartered pool (Maria's articles, paid with money that came in, never new tokens) ==
+[refused, as it should be] Ann charters a pool -> only the market creator
+[refused, as it should be] the host charters a pool of a token that is not a partner (AFF/Fornax) -> a charter is for a pool with a partner token
+[refused, as it should be] the host charters a pool for 0 days -> charter a pool for 1 to 366 days
+[refused, as it should be] the host charters a pool for 367 days -> charter a pool for 1 to 366 days
+[refused, as it should be] the host pays a pool that has no charter -> that pool has no running charter
+[ok]   the host charters the AFF/Fomalhaute pool for 30 days  gas 101471
+[PASS] the charter runs 30 days, and the charter list shows the pool
+[refused, as it should be] the host charters it again while it runs (a charter cannot be stretched) -> that pool's charter is still running
+[ok]   the host pays in 2,500 AFF (a gift, split by the shares like any money that comes in)  gas 93500
+       pool before: 17,995.86752 AFF and 1.333107 Fomalhaute, 146554633815120755770 shares; the day's cap is 2% of the AFF side: 359.91735 AFF; LP bucket 447.042573 AFF
+[refused, as it should be] the host pays while the pool's price is outside the bounds given (as if pushed just before) -> the pool's price is outside the bounds
+[refused, as it should be] the host sends a payment after its deadline -> past the deadline
+[PASS] the LP bucket holds more than the day's cap, so the cap is what stops the next try
+[refused, as it should be] the host pays more than the day's cap -> over the day's cap for that pool (2% of its side)
+[refused, as it should be] Ann pays the pool from the Treasury -> only the market creator
+[ok]   the host pays the pool 179.958675 AFF from the LP bucket, straight in, and the pool counts it  gas 152262
+[PASS] no pool shares were made: the same shares now hold more
+[PASS] every share of the pool holds 1.000% more AFF and the same Fomalhaute, for every liquidity provider alike
+       paid on one side, so Fomalhaute's price in this pool rose by 0.990% (the payment's share of the AFF side); trades bring it back, and the traders who do it keep a small part of the payment
+[PASS] the price moved no more than the day's cap allows (2%)
+[PASS] the books: exactly 179.958675 AFF went out of the LP bucket into the pool
+[refused, as it should be] a second payment the same day that would pass the day's cap -> over the day's cap for that pool (2% of its side)
+[ok]   the host adds 26.70839 AFF of liquidity to the same pool (the next deposit is when PulseX takes its protocol share)  gas 268973
+       PulseX's fee address 0xd6cA7ee0 got 175808791143742160 pool shares, worth about 43.5877 AFF: the protocol's share of the pool's growth, from swap fees and the payment alike
+[PASS] most of the payment stays with the pool's liquidity providers  the protocol took about 24.2% of what was paid in
+[ok]   a day later the cap starts over: the host pays 91.012528 AFF again  gas 118062
+[refused, as it should be] after the 30 days the pool is paid no more -> that pool has no running charter
+[ok]   the host charters it again, a new charter after the old one ended  gas 47986
+[PASS] the charter list still shows the pool once
+
+== 15. the books ==
+       AFF: owed 100 | cuts paid 100 | received 2,615 | held 2,270.911924
+         bucket now / given out: GAS 306 / 7.8 | HOST 0 / 0 | RENT 908.48 / 12 | ARCADE 448.8 / 11.44 | TARGETS 458.24 / 2 | LP 149.391924 / 310.848076
 [PASS] AFF: the Treasury holds exactly what its buckets say
 [PASS] AFF: received = held + everything given out (gas, rent, hall, targets net, pools)
 [PASS] the land and the hall hold what the Treasury sent them for players
 
-34/34 checks passed; 36/36 refusals held.
+42/42 checks passed; 48/48 refusals held.
 
 gas:
      6563695  PKMinter(CHO): the market token
@@ -168,9 +200,9 @@ gas:
        46892  relay gets level 5
        46892  gate gets level 5
        23974  host gives up control of the escrow: it stays tied to the gate
-      244302  duel 1: Ben wins: 180 AFF to Ben, the 20 AFF cut to the relay wallet (tx.origin)
-      216815  duel 2: Ann wins: 180 AFF to Ann, the 20 AFF cut to the relay wallet (tx.origin)
-      216824  duel 3: Ann wins: 180 AFF to Ann, the 20 AFF cut to the relay wallet (tx.origin)
+      244312  duel 1: Ben wins: 180 AFF to Ben, the 20 AFF cut to the relay wallet (tx.origin)
+      216952  duel 2: Ben wins: 180 AFF to Ben, the 20 AFF cut to the relay wallet (tx.origin)
+      216942  duel 3: Ben wins: 180 AFF to Ben, the 20 AFF cut to the relay wallet (tx.origin)
       192924  duel 4: the refund window is over; anyone sends both stakes back (no cut)
      4548269  WORLD (template)
      1727442  World.Genesis()
@@ -186,31 +218,39 @@ gas:
      3634285  PrizeHall (ours): a period is 200 blocks here
       118528  prize per period: 3 AFF
        52719  host registers the hall on the gate (add-on 4)
-     1859015  Targets (ours), on the hub
-     3926276  Treasury (ours): shares GAS 12%, HOST 0%, RENT 35.2%, ARCADE 17.6%, TARGETS 17.6%, LP 17.6%
-      165747  Cat (anyone) counts duel 1
-      412832  the relay pays the cut of duels 2 and 3 (payFor: counted and paid in one call)
-      145514  the relay pays duel 1's cut (counted earlier by Cat)
+     1859003  Targets (ours), on the hub
+     4659193  Treasury (ours): shares GAS 12%, HOST 0%, RENT 35.2%, ARCADE 17.6%, TARGETS 17.6%, LP 17.6%
+      165792  Cat (anyone) counts duel 1
+      412810  the relay pays the cut of duels 2 and 3 (payFor: counted and paid in one call)
+      145492  the relay pays duel 1's cut (counted earlier by Cat)
        35083  Ben sends 5 AFF straight to the Treasury (a gift)
-       77504  Cat (anyone) sweeps it into the buckets
-       91196  Cat (anyone) releases the GAS bucket
-      220722  Cat (anyone) releases RENT
-      219412  next day: Cat releases RENT (the land sets today's rent aside first, then is topped up)
+       77523  Cat (anyone) sweeps it into the buckets
+       91213  Cat (anyone) releases the GAS bucket
+      220744  Cat (anyone) releases RENT
+      219434  next day: Cat releases RENT (the land sets today's rent aside first, then is topped up)
       129232  a day nobody collects: Cat opens it on the land (roll)
        55392  the known limit: the host takes back the land's free stock (4 AFF; LandRent allows it)
-      103757  Cat releases RENT: the land is short, and the Treasury has not topped it up today
+      103775  Cat releases RENT: the land is short, and the Treasury has not topped it up today
        55392  the host takes that back too (4 AFF)
-      218005  Cat (anyone) releases ARCADE
+      218027  Cat (anyone) releases ARCADE
        30931  the host raises the prize to 50 AFF a period
-      184866  next period: Cat releases ARCADE
+      184888  next period: Cat releases ARCADE
        47859  the host makes the Treasury an owner of their World (World.addOwner)
-      618780  the host posts target 0: a Charge of 1 wei on the Zurich room's own square, 2 AFF each for 3 winners
-     3173984  Ann hits target 0 (after 1 re-rolls)
-       81444  the target ends; Cat (anyone) brings the unwon prize back
-      353732  the host adds the LP bucket (11.44 AFF) to the AFF/Fomalhaute pool: half swapped, both pooled (at least 97% of the quote)
-      126450  Ben pays in 10 AFF (anyone can: pass fees, gifts)
-      328200  the host adds the LP bucket (1.774774 AFF) to the AFF/WPLS pool
-      216805  duel 6: Ben wins: 180 AFF to Ben, the 20 AFF cut to the relay wallet (tx.origin)
-       84159  Cat (anyone) counts duel 6
-      216824  duel 7: Ann wins: 180 AFF to Ann, the 20 AFF cut to the relay wallet (tx.origin)
-      231213  the relay pays duels 6 and 7 in one call (one is counted, one is not)
+      618759  the host posts target 0: a Charge of 1 wei on the Zurich room's own square, 2 AFF each for 3 winners
+     3174017  Ann hits target 0
+       81462  the target ends; Cat (anyone) brings the unwon prize back
+      353768  the host adds the LP bucket (11.44 AFF) to the AFF/Fomalhaute pool: half swapped, both pooled (at least 97% of the quote)
+      126363  Ben pays in 10 AFF (anyone can: pass fees, gifts)
+      328236  the host adds the LP bucket (1.774774 AFF) to the AFF/WPLS pool
+      216952  duel 6: Ann wins: 180 AFF to Ann, the 20 AFF cut to the relay wallet (tx.origin)
+       84204  Cat (anyone) counts duel 6
+      216815  duel 7: Ann wins: 180 AFF to Ann, the 20 AFF cut to the relay wallet (tx.origin)
+      231191  the relay pays duels 6 and 7 in one call (one is counted, one is not)
+      101471  the host charters the AFF/Fomalhaute pool for 30 days
+       93500  the host pays in 2,500 AFF (a gift, split by the shares like any money that comes in)
+      152262  the host pays the pool 179.958675 AFF from the LP bucket, straight in, and the pool counts it
+      268973  the host adds 26.70839 AFF of liquidity to the same pool (the next deposit is when PulseX takes its protocol share)
+      118062  a day later the cap starts over: the host pays 91.012528 AFF again
+       47986  the host charters it again, a new charter after the old one ended
+exit 0
+== fork stopped

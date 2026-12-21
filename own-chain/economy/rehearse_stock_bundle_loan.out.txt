@@ -1,0 +1,141 @@
+fork on 8554 at block 28360066, pid 2439
+local copy of PulseChain mainnet, block 28360066
+
+== 1. a market (as setup.html builds it) and two players ==
+[ok]   PKMinter(CHO): the market token at 0xC4A11bC51F20ef17ae1b94D1991C9219ceF22Ed0  gas 6563695
+[ok]   Z-Machine (zmachine.yul)  gas 767851
+[ok]   escrow (CABSMarketMachine) at 0x65a08A838Bbc7ab916D24bCCdDEAE23EbCf33333  gas 2143150
+[ok]   DuelGate (ours): refund window 600, move window 120 at 0x0FF8725B918D0136f00C060CbEbe8142Fe05D57a  gas 3150126
+[ok]   escrow pointed at the gate  gas 48691
+[ok]   relay gets level 5  gas 46892
+[ok]   gate gets level 5  gas 46892
+[ok]   host gives up control of the escrow: it stays tied to the gate  gas 23974
+[note] Ann's LAU: Maria's factory reverted with SigmaAlreadyInstalled(0xd445e1319D287E2b1521b237AAa51903F0fAfcDA) (her random key repeated); one call to her math library's Random(), then again
+[ok]   Ann: LAU 0xD9F3B993B761bF5B3e6E447a2356A2f08a4b3B78, 1,000 AFF in the wallet (rehearsal only)
+[ok]   Ben: LAU 0x16CED579604c2F4B165Bbc5Ea2Ef95B6ede7B15b, 1,000 AFF in the wallet (rehearsal only)
+
+== 2. stock minted by play (Maria's _mintToCap and Purchase/Redeem, live, unmodified) ==
+       mint: Ann's username: 1 LibAttribute into its own stock
+       mint: Ann's username: 1 ANN into its own stock
+       mint: Ben's username: 1 LibAttribute into its own stock
+       mint: Ben's username: 1 BEN into its own stock
+[ok]   duel 1: Ann moves (CHEON.Su in the Zurich room)  gas 682301
+       mint: 1 ANN into its own stock
+[ok]   duel 1: Ben moves (CHEON.Su in the Zurich room)  gas 684435
+       mint: 1 BEN into its own stock
+[PASS] a duel's two moves mint 2 units in all, each into a game token's own stock or a player's LAU  ANN into its own stock; BEN into its own stock
+       Phobos (the Zurich room's token) minted by the moves: none
+       Fornax: cap 50977, supply 50,977, unsold stock 0, AFF inside 50,673.00427 (99.4% of supply), sells and buys back at 1 AFF
+       Fomalhaute: cap 25933, supply 25,933, unsold stock 0, AFF inside 24,584 (94.8% of supply), sells and buys back at 1 AFF
+       Eris: cap 99279, supply 99,279, unsold stock 0, AFF inside 97,387 (98.1% of supply), sells and buys back at 1 AFF
+       Tethys: cap 26995, supply 26,995, unsold stock 0, AFF inside 24,870 (92.1% of supply), sells and buys back at 1 AFF
+[PASS] Fornax, Fomalhaute, Eris and Tethys are minted to their caps and sold out: their supply can never grow
+       Phobos: cap 58364, supply 547, unsold stock in the room 448.286268; its price list: AFF 0, Eris 0, Fomalhaute 0, Fornax 0, Tethys 0
+[PASS] Phobos is the one power token still minting: room play adds to its stock, sold at the room owner's prices
+[ok]   Ann sells 1 Tethys back to Tethys itself (Redeem)  gas 72053
+[PASS] she gets exactly 1 AFF from its reserve: a floor of 1 AFF, while PulseX pays about 1308 AFF for one
+[ok]   Ann chats on her LAU  gas 124944
+       mint: 1 ANN into its own stock
+[PASS] a chat mints 1 ANN into her LAU's own stock
+[PASS] her LAU sells its stock at 1 AFF, the rate every Dysnomia token starts with
+[ok]   Ben buys 1 ANN from Ann's LAU for 1 AFF (Purchase)  gas 94539
+[PASS] Ben holds 1 ANN, and the 1 AFF he paid sits in Ann's LAU
+[refused, as it should be] Ben takes the AFF out of Ann's LAU -> OwnableUnauthorizedAccount(0x3C44CdDdB6a900fa2b585dd299e03d12FA4293BC, 0x3C44CdDdB6a900fa2b585dd299e03d12FA4293BC, 0xD9F3B993B761bF5B3e6E447a2356A2f08a4b3B78)
+[ok]   Ann takes the 1 AFF out of her LAU (Withdraw: the owner can)  gas 130803
+[PASS] Ann earned the 1 AFF Ben paid for her LAU's stock
+[refused, as it should be] Ben sells his ANN back for 1 AFF after Ann took the AFF out -> unknown 0xe450d38c000000000000000000000000d9f3b993b761bf5b3e6e447a2356a2f08a4b3b78
+[PASS] so a LAU's buy-back holds only while its owner leaves the AFF in: unlike Tethys, CHEON and the other minted-out tokens, which have no Withdraw
+
+== 3. PowerBundle (ours): one token for a basket of the five power tokens, always fully backed ==
+[refused, as it should be] a bundle with a token listed twice -> a token is listed twice
+[refused, as it should be] a bundle with an amount of 0 -> every amount must be above 0
+[refused, as it should be] a bundle of 9 tokens -> 1 to 8 tokens, each with an amount
+[refused, as it should be] a bundle with a wallet in its basket -> every basket token must be a contract
+       the host's 10 baskets were bought on this copy's PulseX (test tokens)
+[ok]   PowerBundle "Power Five" (ours): 0.01 Fornax, 0.01 Fomalhaute, 0.01 Eris, 0.1 Tethys and 0.0005 Phobos a bundle at 0x965EF5eDcC3835D39456160F44a68d08Bf401789  gas 1534217
+[refused, as it should be] the host makes 10 without approving the basket -> approve every basket token first
+[ok]   the host hands in 10 baskets and makes 10 PWR5  gas 289479
+[PASS] the bundle holds exactly what its 10 units need, token by token
+       one PWR5 at PulseX prices: about 863.5 AFF (Fornax 211.0, Fomalhaute 133.9, Eris 284.6, Tethys 132.2, Phobos 101.8)
+[refused, as it should be] Cat unmakes 2 while holding 1 -> you do not hold that many
+[ok]   Cat unmakes 1 PWR5 and gets the basket  gas 232269
+[PASS] she got exactly one basket, the unit was burned (supply 9), and nothing was kept
+[PASS] after a rounding test the bundle still holds at least what its supply needs, token by token
+[refused, as it should be] send PWR5 to address 0 (burning goes through unmake) -> send to burn: use unmake
+[PASS] PowerBundle has no owner, withdraw, rescue, fee or setter: the basket cannot be changed or taken
+
+== 4. LoanDesk (ours): Ann borrows a bundle before a duel and uses it as a power-up ==
+[ok]   PowerLog (ours): cap +10%, cooldown 300 blocks, reveal window 30 blocks at 0x4443C58013aE5DB192a050378BCF97Be0cE5e242  gas 1756136
+[ok]   host lists PWR5 in PowerLog: +10% per whole bundle  gas 115188
+[ok]   host registers PowerLog on the gate (add-on 1)  gas 52719
+[ok]   LoanDesk (ours) at 0x938004E6911Cb5699851effA82211102e27C8150  gas 1557955
+[refused, as it should be] an offer with no collateral -> a loan needs collateral
+[refused, as it should be] an offer for 31 days -> 1 to 30 days
+[ok]   the host offers 5 PWR5: 1,000 AFF collateral and 4 AFF a day per bundle, up to 7 days  gas 248025
+[refused, as it should be] the host borrows from their own offer -> you cannot borrow from yourself
+[refused, as it should be] Ann borrows 6 when 5 are on offer -> the offer does not have that much right now
+[refused, as it should be] Ann borrows for 8 days -> more days than the offer allows
+[PASS] the desk quotes 0.5 PWR5 for 1 day: 500 AFF collateral and a 2 AFF fee
+[refused, as it should be] Ann borrows without approving the collateral -> payment failed: approve the desk first
+[ok]   Ann borrows 0.5 PWR5 for 1 day  gas 288571
+[PASS] Ann holds 0.5 PWR5 in her wallet, the host got the 2 AFF fee, the desk holds her 500 AFF
+[PASS] her debt shows as a balance below zero: -0.5 PWR5 (Maria's AD idea)
+[refused, as it should be] the host takes back more than is not lent (4.5) -> that much is not in the offer right now
+[refused, as it should be] the host claims Ann's collateral before it is due -> not due yet
+[ok]   duel 2: Ann seals a power-up (hidden: 0.5 PWR5)  gas 101559
+[ok]   duel 2: Ben seals (no power-up)  gas 101614
+[ok]   duel 2: Ann opens her seal  gas 180324
+[ok]   duel 2: Ben opens his seal  gas 73340
+[PASS] PowerLog counts Ann's borrowed bundle: +5% on her Charge, from 0.5 PWR5 she holds but does not own
+[PASS] nothing was spent: the bundle is still in her wallet
+[ok]   Ann repays the 0.5 PWR5  gas 99939
+[PASS] her 500 AFF came back, her debt is 0, and the offer holds 5 again
+[refused, as it should be] Ann repays the same loan twice -> that loan is not out
+[ok]   Ben borrows 0.5 PWR5 for 1 day  gas 271471
+[refused, as it should be] Cat claims Ben's collateral -> only the lender
+[ok]   a day later Ben has not repaid: the host claims his 500 AFF  gas 78336
+[PASS] the host has the 500 AFF, Ben keeps the 0.5 PWR5, and the loan is closed
+[refused, as it should be] Ben repays after the host claimed -> that loan is not out
+[ok]   the host takes back the 4.5 PWR5 still on offer  gas 59098
+[PASS] the desk is empty: nothing stays behind in it
+[PASS] LoanDesk has no owner, rescue, fee or setter: only lenders and borrowers act, each on their own loans
+
+22/22 checks passed; 20/20 refusals held.
+
+gas:
+     6563695  PKMinter(CHO): the market token
+      767851  Z-Machine (zmachine.yul)
+     2143150  escrow (CABSMarketMachine)
+     3150126  DuelGate (ours): refund window 600, move window 120
+       48691  escrow pointed at the gate
+       46892  relay gets level 5
+       46892  gate gets level 5
+       23974  host gives up control of the escrow: it stays tied to the gate
+      682301  duel 1: Ann moves (CHEON.Su in the Zurich room)
+      684435  duel 1: Ben moves (CHEON.Su in the Zurich room)
+       72053  Ann sells 1 Tethys back to Tethys itself (Redeem)
+      124944  Ann chats on her LAU
+       94539  Ben buys 1 ANN from Ann's LAU for 1 AFF (Purchase)
+      130803  Ann takes the 1 AFF out of her LAU (Withdraw: the owner can)
+     1534217  PowerBundle "Power Five" (ours): 0.01 Fornax, 0.01 Fomalhaute, 0.01 Eris, 0.1 Tethys and 0.0005 Phobos a bundle
+      289479  the host hands in 10 baskets and makes 10 PWR5
+      232269  Cat unmakes 1 PWR5 and gets the basket
+       61839  Cat unmakes 1 wei of a bundle (rounding: she gets what rounds down, nothing more)
+     1756136  PowerLog (ours): cap +10%, cooldown 300 blocks, reveal window 30 blocks
+      115188  host lists PWR5 in PowerLog: +10% per whole bundle
+       52719  host registers PowerLog on the gate (add-on 1)
+     1557955  LoanDesk (ours)
+      248025  the host offers 5 PWR5: 1,000 AFF collateral and 4 AFF a day per bundle, up to 7 days
+      288571  Ann borrows 0.5 PWR5 for 1 day
+      101559  duel 2: Ann seals a power-up (hidden: 0.5 PWR5)
+      101614  duel 2: Ben seals (no power-up)
+      665201  duel 2: Ann moves
+      667335  duel 2: Ben moves
+      180324  duel 2: Ann opens her seal
+       73340  duel 2: Ben opens his seal
+       99939  Ann repays the 0.5 PWR5
+      271471  Ben borrows 0.5 PWR5 for 1 day
+       78336  a day later Ben has not repaid: the host claims his 500 AFF
+       59098  the host takes back the 4.5 PWR5 still on offer
+exit 0
+== fork stopped

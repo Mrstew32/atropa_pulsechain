@@ -21,7 +21,9 @@ below. Nothing here has been sent to mainnet or testnet; every test ran on local
 | RoomToken | ours | optional, any builder | a plain token that names its builder, so Maria's `MAP.New` opens a room they own (a personal minter's token has no owner) |
 | Targets | ours | optional, one per hub | a World's owner posts goals with prizes in their World: a square, a Charge, a Yuan to enter. Players win with what is on their own LAU and YUE |
 | RoomWatch | ours | optional, with Targets | a public record of what each room holds; any drop is flagged for good |
-| Treasury (`contracts/Treasury.sol`) | ours | optional, one per market, not deployed | the relay pays each duel's cut into it; it splits the cut by fixed shares into gas, land rent, hall prizes, targets and locked PulseX liquidity, and shows the cut owed against the cut paid, duel by duel |
+| Treasury (`contracts/Treasury.sol`) | ours | optional, one per market, not deployed | the relay pays each duel's cut into it; it splits the cut by fixed shares into gas, land rent, hall prizes, targets and locked PulseX liquidity, and shows the cut owed against the cut paid, duel by duel. Its LP bucket can also pay a pool you charter (1 to 366 days, at most 2% of the pool's side a day), which pays every liquidity provider of that pool |
+| PowerBundle (`contracts/PowerBundle.sol`) | ours | optional, anyone makes one, not deployed | one token for a fixed basket of power tokens: made by handing in the basket, unmade by handing the bundle back. No owner, no fee. PowerLog can list it as one power-up |
+| LoanDesk (`contracts/LoanDesk.sol`) | ours | optional, one for everyone, not deployed | lenders offer tokens or bundles for AFF collateral and a daily fee; borrowers use them as power-ups and repay; a lender keeps the collateral of a loan not repaid. No owner |
 
 | Page | Who opens it | Link |
 |---|---|---|
@@ -66,6 +68,9 @@ desk records the duel for the arcade's points (PrizeHall).
 | The cut, with a Treasury | relay → Treasury (`payFor`) → GAS to the relay, RENT to LandRent, ARCADE to PrizeHall, TARGETS to targets, LP into PulseX pools | anyone releases gas, rent and arcade, only where they are fixed to go and only up to what is needed; you post targets and add liquidity; the pool tokens never leave |
 | Rent | your stock in LandRent → the deed holder | the holder collects; you can take back only stock not set aside |
 | Power-ups | nothing moves | PowerLog only logs; tokens stay in the player's wallet and LAU |
+| Bundles | basket → PowerBundle → bundle to the maker; bundle back → basket back | whoever holds the bundle; nobody else |
+| Loans | lender's tokens → LoanDesk → borrower; borrower's collateral → LoanDesk; fee → lender at once | the borrower (or anyone) repays; the lender claims the collateral only after the due time |
+| Charters | Treasury LP bucket → a chartered PulseX pool (no pool shares made) | you pay, within the charter, the day's cap and the price bounds; every share of the pool is paid |
 | Arcade passes | player → PrizeHall; you withdraw the fees | you |
 | Arcade prizes | your stock in PrizeHall → players by points | players claim after the day; nothing pays out more than was set aside |
 | Target prizes | a builder's stock in Targets → each winner | the winner, by winning; the builder takes back only what was not won, after the end |
@@ -114,8 +119,8 @@ In order. Nothing goes to mainnet until you decide to send it from your own wall
 
 - [ ] Check whether a staked game with a host cut counts as gambling where you and your players live.
 - [ ] Decide the second-mover rule (open item 1), or accept it for small stakes.
-- [ ] Get an outside audit of `DuelGate`, `LandDeeds`, `LandRent`, `PowerLog` and `PrizeHall`, or keep stakes small
-      until you do.
+- [ ] Get an outside audit of `DuelGate`, `LandDeeds`, `LandRent`, `PowerLog` and `PrizeHall` (and `Treasury`,
+      `PowerBundle` and `LoanDesk` if you use them), or keep stakes small until you do.
 - [ ] Write the plain-words notice for players: you keep 10% of each pot (and the pass fees), the market token and
       the five tokens are game items, not investments, prizes are game tokens.
 
@@ -139,6 +144,8 @@ In order. Nothing goes to mainnet until you decide to send it from your own wall
 - [ ] Optional, once per market: the Treasury (3,926,276 gas; no page yet). Set rent and the hall's prize in the
       stake token first, choose the shares for your stake (`economy/ECONOMY.md`, sections 4 and 10), and make it an
       owner of your World if it is to post targets.
+- [ ] Optional: a PowerBundle (1,534,217 gas) for a basket you choose, listed in PowerLog; a LoanDesk (1,557,955 gas)
+      if anyone will lend. Set loan collateral well above the bundle's value (`economy/ECONOMY.md`, section 11).
 - [ ] Put `play.html`, `duel-common.js`, `arena.js`, `ethers.umd.min.js` and `market.json` online (plus `calm.html`,
       `arena.css` and `calm-arena/` for the arcade).
 

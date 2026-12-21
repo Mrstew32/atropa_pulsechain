@@ -1,11 +1,12 @@
 // REHEARSAL on a LOCAL COPY of PulseChain mainnet (anvil fork, chain id 31337). Nothing is sent to the real chain.
 //   usage: node rehearse_treasury.js ALL_JSON SOLC_0_8_21 WORLD_BUILD_DIR
 // ALL_JSON: solc 0.8.21 --combined-json bin,bin-runtime,abi (optimizer 200 runs, shanghai) over own-chain/contracts/DuelGate.sol,
-//   LandDeeds.sol, LandRent.sol, PrizeHall.sol, WorldHub.sol, Targets.sol and Treasury.sol. WORLD_BUILD_DIR: the template World build.
+//   LandDeeds.sol, LandRent.sol, PrizeHall.sol, WorldHub.sol, Targets.sol and Treasury.sol (and any others). WORLD_BUILD_DIR: the template World build.
 // A market built as setup.html builds it (the dev's PKMinter, CABSMarketMachine and Z-Machine, unmodified, and our gate), from the
 // host wallet (the user's own, impersonated locally). Two players duel 100 AFF a side for real: 180 to the winner, 20 to the relay.
 // The relay pays the cut into the Treasury, which splits it by fixed shares and sends it back into the game: gas to the relay,
-// rent to the land, prizes to the hall, a target in the host's World, and liquidity on PulseX that stays locked.
+// rent to the land, prizes to the hall, a target in the host's World, liquidity on PulseX that stays locked, and payments to
+// every liquidity provider of a pool the host has chartered.
 const L = require("../scripts/lib.js"); const { ethers, fs, path, art, decErr } = L;
 const p = L.p; p.pollingInterval = 250; const { buildMarket, movedCharge, fromCombined } = require("../scripts/market.js");
 const [ALL, SOLC, BUILD] = process.argv.slice(2); if (!BUILD) throw new Error("usage: node rehearse_treasury.js ALL_JSON SOLC_0_8_21 WORLD_BUILD_DIR");
@@ -44,6 +45,23 @@ const events = (c, r, name) => r.logs.filter(l => l.address.toLowerCase() === St
   const [ann, ben, cat, relay, rr] = signers;
   for (const s of signers) await p.send("anvil_setBalance", [s.address, "0x" + E(1000000).toString(16)]);   // gas money on the local copy only
   const erc = (t, s = p) => new ethers.Contract(t, ERC, s), aff = erc(LIVE.AFF);
+  // Maria's LAU factory can revert with SigmaAlreadyInstalled when her random generator repeats a key that is already
+  // installed. One call to her math library's Random() moves the generator on; then the same New goes through.
+  const MATH = "0xB680F0cc810317933F234f67EB6A9E923407f05D";
+  async function newLau(s, name, S) {
+    const lauf = new ethers.Contract(LIVE.LAUF, ["function New(string,string) returns (address)"], s);
+    for (let k = 0; ; k++) {
+      try { const lau = await lauf.New.staticCall(name, S, { gasLimit: 25000000n }); await send(`${name}: LAU`, () => lauf.New(name, S, { gasLimit: 25000000n }), true); return lau; }
+      catch (e) { const why = String(err(e)); if (k >= 4 || !why.includes("SigmaAlreadyInstalled")) throw e;
+        console.log(`[note] ${name}'s LAU: Maria's factory reverted with ${why} (her random key repeated); one call to her math library's Random(), then again`);
+        await mined(await new ethers.Contract(MATH, ["function Random() returns (uint64)"], s).Random({ gasLimit: 500000n })); }
+    }
+  }
+  // Test tokens: a throwaway local account buys them on this copy's PulseX with local PLS, and hands them out (local only).
+  const bank = await p.getSigner(6); await p.send("anvil_setBalance", [bank.address, "0x" + (10n ** 30n).toString(16)]);
+  const RT = new ethers.Contract(LIVE.ROUTER, ["function swapETHForExactTokens(uint256,address[],address,uint256) payable returns (uint256[])", "function getAmountsIn(uint256,address[]) view returns (uint256[])"], bank);
+  async function buy(token, amount, to) { const path = [LIVE.WPLS, token], need = (await RT.getAmountsIn(amount, path))[0];
+    await mined(await RT.swapETHForExactTokens(amount, path, to, (await p.getBlock("latest")).timestamp + 3600, { value: need * 11n / 10n })); }
   const who = (a) => ({ [ann.address]: "Ann", [ben.address]: "Ben", [cat.address]: "Cat", [relay.address]: "the relay", [HOST]: "the host" })[a] || String(a).slice(0, 10);
 
   console.log("== 1. the host sets up a market (as setup.html does): AFF duels in the Zurich room ==");
@@ -54,14 +72,13 @@ const events = (c, r, name) => r.logs.filter(l => l.address.toLowerCase() === St
   const P = {};
   for (const [name, s] of [["Ann", ann], ["Ben", ben]]) {
     const sym = name.toUpperCase();
-    const lauf = new ethers.Contract(LIVE.LAUF, ["function New(string,string) returns (address)"], s); const lau = await lauf.New.staticCall(name, sym, { gasLimit: 25000000n });
-    await send(`${name}: LAU`, () => lauf.New(name, sym, { gasLimit: 25000000n }), true);
+    const lau = await newLau(s, name, sym);
     await send(`${name}: username`, () => new ethers.Contract(lau, ["function Username(string)"], s).Username(name + "Till", { gasLimit: 3000000n }), true);
     await send(`${name}: SEI.Start`, () => new ethers.Contract(LIVE.SEI, ["function Start(address,string,string)"], s).Start(lau, name + " YUE", sym, { gasLimit: 15000000n }), true);
     await send(`${name}: registers on the market (ha)`, () => mail.connect(s).ha(), true);
     P[name] = { s, lau, name };
-    for (const [t, v] of Object.entries({ [LIVE.ROOM]: "0.02", [LIVE.FOMAL]: "5", [LIVE.ERIS]: "1", [LIVE.FORNAX]: "1", [LIVE.CHO]: "1" })) await mined(await erc(t, host).transfer(lau, E(v)));
-    await mined(await erc(LIVE.AFF, host).transfer(s.address, E(1000)));
+    for (const [t, v] of Object.entries({ [LIVE.ROOM]: "0.02", [LIVE.FOMAL]: "5", [LIVE.ERIS]: "1", [LIVE.FORNAX]: "1", [LIVE.CHO]: "1" })) await buy(t, E(v), lau);
+    await buy(LIVE.AFF, E(1000), s.address);
     console.log(`[ok]   ${name}: LAU ${lau}; a starter pack on the LAU and 1,000 AFF in the wallet (rehearsal only)`);
   }
 
@@ -134,7 +151,7 @@ const events = (c, r, name) => r.logs.filter(l => l.address.toLowerCase() === St
   check((await tr.Host()) === HOST && (await tr.GasWallet()) === relay.address && (await tr.Factory()) === LIVE.FACTORY, "the Treasury names the host, the relay as its gas wallet, and PulseX's factory");
   check((await tr.shares()).map(Number).join() === SHARES.join(), "its shares read back as made: " + SHARES.join(", "));
   const fns = TR.abi.filter(x => x.type === "function" && x.stateMutability !== "view" && x.stateMutability !== "pure").map(x => x.name);
-  console.log(`       what anyone can call that changes it: ${fns.join(", ")} (postTarget and addLiquidity: the host only)`);
+  console.log(`       what anyone can call that changes it: ${fns.join(", ")} (postTarget, addLiquidity, charter and subsidize: the host only)`);
 
   console.log("\n== 6. the tally: owed (settled duels counted) against cuts paid, duel by duel ==");
   const [d1, d2, d3] = settled;
@@ -273,7 +290,67 @@ const events = (c, r, name) => r.logs.filter(l => l.address.toLowerCase() === St
   const pb = await send(`the relay pays duels ${d4.k} and ${d5.k} in one call (one is counted, one is not)`, () => tr.connect(relay).payFor([d4.id, d5.id]));
   check((await tr.short(LIVE.AFF)) === 0n && (await tr.cutsPaid(LIVE.AFF)) === E(100) && events(tr, pb, "CutPaid").length === 2, "square again: 5 duels, 100 AFF of cuts, each duel paid once, one CutPaid event each");
 
-  console.log("\n== 14. the books ==");
+
+  console.log("\n== 14. charters: the LP bucket pays everyone who holds shares of a chartered pool (Maria's articles, paid with money that came in, never new tokens) ==");
+  {   // its own block: the names below stay inside this section
+  const PAIR = ["function getReserves() view returns (uint112,uint112,uint32)", "function token0() view returns (address)", "function totalSupply() view returns (uint256)", "function balanceOf(address) view returns (uint256)"];
+  const fpool = await factory.getPair(LIVE.AFF, LIVE.FOMAL), fp = new ethers.Contract(fpool, PAIR, p);
+  const resv = async () => { const [r0, r1] = await fp.getReserves(); return (await fp.token0()) === LIVE.AFF ? [r0, r1] : [r1, r0]; };
+  const now = async () => Number((await p.send("eth_getBlockByNumber", ["latest", false])).timestamp);   // straight from the node: ethers can hand back a cached block just after a time jump
+  await refused("Ann charters a pool", () => tr.connect(ann).charter.staticCall(LIVE.AFF, LIVE.FOMAL, 30), "only the market creator");
+  await refused("the host charters a pool of a token that is not a partner (AFF/Fornax)", () => tr.connect(host).charter.staticCall(LIVE.AFF, LIVE.FORNAX, 30), "partner token");
+  await refused("the host charters a pool for 0 days", () => tr.connect(host).charter.staticCall(LIVE.AFF, LIVE.FOMAL, 0), "1 to 366 days");
+  await refused("the host charters a pool for 367 days", () => tr.connect(host).charter.staticCall(LIVE.AFF, LIVE.FOMAL, 367), "1 to 366 days");
+  await refused("the host pays a pool that has no charter", () => tr.connect(host).subsidize.staticCall(LIVE.AFF, LIVE.FOMAL, E(1), 0, ethers.MaxUint256, ethers.MaxUint256), "no running charter");
+  await send("the host charters the AFF/Fomalhaute pool for 30 days", () => tr.connect(host).charter(LIVE.AFF, LIVE.FOMAL, 30));
+  const ends = await tr.charterEnds(fpool);
+  check(ends > BigInt(await now()) + 29n * 86400n && (await tr.charterList()).length === 1, "the charter runs 30 days, and the charter list shows the pool");
+  await refused("the host charters it again while it runs (a charter cannot be stretched)", () => tr.connect(host).charter.staticCall(LIVE.AFF, LIVE.FOMAL, 60), "still running");
+  await buy(LIVE.AFF, E(2500), HOST); await mined(await aff.connect(host).approve(tr.target, E(2500)));
+  await send("the host pays in 2,500 AFF (a gift, split by the shares like any money that comes in)", () => tr.connect(host).payIn(LIVE.AFF, E(2500)));
+  const lpNow = (await tr.bucket(LIVE.AFF))[LP];
+  const [rA, rF] = await resv(); const sup0 = await fp.totalSupply(), mine0 = await fp.balanceOf(tr.target);
+  const price0 = rF * E(1) / rA, cap = rA * 200n / 10000n;
+  console.log(`       pool before: ${F(rA)} AFF and ${F(rF)} Fomalhaute, ${sup0} shares; the day's cap is 2% of the AFF side: ${F(cap)} AFF; LP bucket ${F(lpNow)} AFF`);
+  const dl2 = (await now()) + 3600;
+  await refused("the host pays while the pool's price is outside the bounds given (as if pushed just before)", () => tr.connect(host).subsidize.staticCall(LIVE.AFF, LIVE.FOMAL, E(10), price0 + 1n, price0 * 2n, dl2), "outside the bounds");
+  await refused("the host sends a payment after its deadline", () => tr.connect(host).subsidize.staticCall(LIVE.AFF, LIVE.FOMAL, E(10), 0, ethers.MaxUint256, dl2 - 7200), "past the deadline");
+  check(lpNow > cap, "the LP bucket holds more than the day's cap, so the cap is what stops the next try");
+  await refused("the host pays more than the day's cap", () => tr.connect(host).subsidize.staticCall(LIVE.AFF, LIVE.FOMAL, cap + 1n, price0 * 99n / 100n, price0 * 101n / 100n, dl2), "day's cap");
+  await refused("Ann pays the pool from the Treasury", () => tr.connect(ann).subsidize.staticCall(LIVE.AFF, LIVE.FOMAL, E(1), 0, ethers.MaxUint256, dl2), "only the market creator");
+  const amt = cap / 2n;
+  const sentBefore = (await tr.sent(LIVE.AFF))[LP], heldBefore = await tr.held(LIVE.AFF);
+  const sr = await send(`the host pays the pool ${F(amt)} AFF from the LP bucket, straight in, and the pool counts it`, () => tr.connect(host).subsidize(LIVE.AFF, LIVE.FOMAL, amt, price0 * 99n / 100n, price0 * 101n / 100n, dl2));
+  const sv = events(tr, sr, "Subsidized")[0].args;
+  const [rA1, rF1] = await resv(), sup1 = await fp.totalSupply(), price1 = rF1 * E(1) / rA1;
+  check(sup1 === sup0 && (await fp.balanceOf(tr.target)) === mine0, "no pool shares were made: the same shares now hold more");
+  const per0 = Number(rA) / Number(sup0), per1 = Number(rA1) / Number(sup1), gainPct = (per1 / per0 - 1) * 100;
+  check(rA1 === rA + amt && rF1 === rF, `every share of the pool holds ${gainPct.toFixed(3)}% more AFF and the same Fomalhaute, for every liquidity provider alike`);
+  const moved = (1 - Number(price1) / Number(price0)) * 100;
+  console.log(`       paid on one side, so Fomalhaute's price in this pool rose by ${moved.toFixed(3)}% (the payment's share of the AFF side); trades bring it back, and the traders who do it keep a small part of the payment`);
+  check(moved < 2.01, "the price moved no more than the day's cap allows (2%)");
+  check(sv.amount === amt && (await tr.sent(LIVE.AFF))[LP] - sentBefore === amt && heldBefore - (await tr.held(LIVE.AFF)) === amt, `the books: exactly ${F(amt)} AFF went out of the LP bucket into the pool`);
+  const capNow = rA1 * 200n / 10000n;
+  await refused("a second payment the same day that would pass the day's cap", () => tr.connect(host).subsidize.staticCall(LIVE.AFF, LIVE.FOMAL, capNow - amt + E(1), 0, ethers.MaxUint256, dl2), "day's cap");
+  const feeTo = await new ethers.Contract(LIVE.FACTORY, ["function feeTo() view returns (address)"], p).feeTo();
+  if (feeTo !== ethers.ZeroAddress) {
+    const f0 = await fp.balanceOf(feeTo); const lp3 = (await tr.bucket(LIVE.AFF))[LP] / 10n, q4 = (await router.getAmountsOut(lp3 / 2n, [LIVE.AFF, LIVE.FOMAL]))[1];
+    await send(`the host adds ${F(lp3)} AFF of liquidity to the same pool (the next deposit is when PulseX takes its protocol share)`, async () => tr.connect(host).addLiquidity(LIVE.AFF, LIVE.FOMAL, lp3, q4 * 97n / 100n, 0, 0, (await now()) + 3600));
+    const minted = (await fp.balanceOf(feeTo)) - f0, [rA2] = await resv(), sup2 = await fp.totalSupply();
+    const leak = Number(minted) * Number(rA2) / Number(sup2) * 2;
+    console.log(`       PulseX's fee address ${feeTo.slice(0, 10)} got ${minted} pool shares, worth about ${(leak / 1e18).toFixed(4)} AFF: the protocol's share of the pool's growth, from swap fees and the payment alike`);
+    check(leak < Number(amt), "most of the payment stays with the pool's liquidity providers", `the protocol took about ${(leak / Number(amt) * 100).toFixed(1)}% of what was paid in`);
+  } else console.log("       PulseX's factory has no fee address: all of it stays with the liquidity providers");
+  await p.send("evm_increaseTime", [86400]); await p.send("evm_mine", []);
+  const [rA3, rF3] = await resv(), small = rA3 * 200n / 10000n / 4n, b3 = (await tr.bucket(LIVE.AFF))[LP], amt2 = small < b3 ? small : b3 - 1n, pr3 = rF3 * E(1) / rA3;
+  await send(`a day later the cap starts over: the host pays ${F(amt2)} AFF again`, async () => tr.connect(host).subsidize(LIVE.AFF, LIVE.FOMAL, amt2, pr3 * 99n / 100n, pr3 * 101n / 100n, (await now()) + 3600));
+  await p.send("evm_increaseTime", [31 * 86400]); await p.send("evm_mine", []);
+  await refused("after the 30 days the pool is paid no more", () => tr.connect(host).subsidize.staticCall(LIVE.AFF, LIVE.FOMAL, E(1), 0, ethers.MaxUint256, ethers.MaxUint256), "no running charter");
+  await send("the host charters it again, a new charter after the old one ended", () => tr.connect(host).charter(LIVE.AFF, LIVE.FOMAL, 7));
+  check((await tr.charterList()).length === 1, "the charter list still shows the pool once");
+
+  }
+  console.log("\n== 15. the books ==");
   const toks = await tr.tokenList();
   for (const t of toks) {
     const bal = await erc(t).balanceOf(tr.target), h = await tr.held(t), b = await tr.bucket(t), s = await tr.sent(t), pd = await tr.received(t);

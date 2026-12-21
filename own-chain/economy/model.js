@@ -8,14 +8,27 @@ const fs = require("fs");
 const IN = {
   // ---- market snapshot (PLS per token, read-only, PulseX V2, block 28,358,427) ----
   gasPriceGwei: 850000,
-  pls: { AFF: 33.881, Fornax: 834360, Fomalhaute: 487890, Eris: 1043700, Tethys: 45668 },
+  pls: { AFF: 33.881, Fornax: 834360, Fomalhaute: 487890, Eris: 1043700, Tethys: 45668, Phobos: 6858900 },
   depthPls: { AFF: 161056749, Fornax: 25727900, Fomalhaute: 12017675, Eris: 10704030, Tethys: 3663917 }, // PLS side of each WPLS pair
   // ---- gas per action, measured on local copies of mainnet ----
   gas: {
     stake: 524599, match: 346151, move: 718442, promise: 69517, accept: 150762, post: 244776, payIn: 105000, // payIn: one duel's cut into the Treasury, in a batch
     landClaim: 2421787, rentCollect: 420000, pass: 89666, runStart: 72608, runHandIn: 66000, hallClaim: 128433,
     targetHit: 2950000, onboard: 13984819, // LAU + username + SEI.Start + joining the market
+    chat: 124944, lauBuy: 94539, lauWithdraw: 130803, redeem: 72053,
+    bundleMake10: 289479, bundleUnmake: 232269, offer: 248025, borrow: 288571, repay: 99939, claim: 78336, seal: 101559, open: 180324,
+    charter: 101471, subsidize: 118062,   // a payment on a later day (the first one: 152,262)
   },
+  // ---- Maria's power tokens as they stand (read-only, live): cap, and AFF inside each token's own contract ----
+  power: { Fornax: { cap: 50977, affInside: 50673 }, Fomalhaute: { cap: 25933, affInside: 24584 }, Eris: { cap: 99279, affInside: 97387 }, Tethys: { cap: 26995, affInside: 24870 } },
+  phobos: { cap: 58364, supply: 547, roomStock: 448.29 },
+  movesPerPlayerDay: 10, chatsPerPlayerDay: 5, players: 30,   // play that mints into each player's LAU
+  // ---- a bundle (PowerBundle) and a loan desk (LoanDesk): the rehearsal's settings ----
+  bundle: { Fornax: 0.01, Fomalhaute: 0.01, Eris: 0.01, Tethys: 0.1, Phobos: 0.0005 },
+  bundleBoost: 0.10,         // PowerLog: +10% per whole bundle held at the duel, up to the cap
+  loan: { collateralPer: 1400, feePerDay: 4, amount: 0.5, days: 1, loansPerDay: 10 },   // the rehearsal used 1,000; about 150% of a bundle's value is safer
+  // ---- a charter: the LP bucket pays one pool's LPs, at most 2% of that pool's side a day ----
+  charterPoolAff: 17996, charterCap: 0.02, protocolShare: 7 / 29,   // AFF/Fomalhaute pool; PulseX's pair code mints its fee address 7/29 of any √k growth (24.2% measured)
   // ---- the market (proposed defaults; all of them are choices) ----
   stakeToken: "AFF",
   stake: 500,               // per player, in stakeToken; pot = 2 x stake, winner 90%, host 10% (the fixed spec)
@@ -138,6 +151,54 @@ line("## A room (QING): raising its rate"); line();
 line("| | Amount |"); line("|---|---:|");
 row("Reserve / room tokens out / rate now", `${n(R.reserve, 0)} / ${n(R.outstanding, 0)} / ${n(R.rate, 3)}`);
 row("Highest rate every holder can still redeem at", `${n(safe, 3)} (reserve ÷ tokens out)`);
+line();
+
+// ---------- Maria's power tokens: fixed supply, and stock that play still mints ----------
+line("## The power tokens: what is fixed and what play still mints"); line();
+line("| Token | Cap = supply | AFF inside (Redeem pays 1 each) | PulseX price | Market ÷ Redeem |"); line("|---|---:|---:|---:|---:|");
+for (const [t, v] of Object.entries(IN.power)) { const px = IN.pls[t] / sp; line(`| ${t} | ${n(v.cap, 0)} (minted out, sold out) | ${n(v.affInside, 0)} (${pct(v.affInside / v.cap)}) | ${n(px, 0)} ${T} | ${n(px, 0)}× |`); }
+line();
+const Ph = IN.phobos, lauDay = IN.players * (IN.movesPerPlayerDay + IN.chatsPerPlayerDay);
+line("| | Amount |"); line("|---|---:|");
+row("Phobos (the Zürich room's token): cap / supply / unsold room stock", `${n(Ph.cap, 0)} / ${n(Ph.supply, 0)} / ${n(Ph.roomStock, 2)}: the one power token that can still grow, sold at the room owner's prices`);
+row(`New LAU stock a day: ${IN.players} players × (${IN.movesPerPlayerDay} moves + ${IN.chatsPerPlayerDay} chats), 1 unit each`, `${n(lauDay, 0)} units, each in its own player's LAU, sold at 1 ${T}`);
+row("A player's LAU stock, sold out", `${n(IN.movesPerPlayerDay + IN.chatsPerPlayerDay, 0)} ${T} a day to the player (the owner can withdraw it, so the 1-${T} buy-back holds only while they leave it in)`);
+row("Gas: a chat / buying 1 LAU unit / withdrawing the AFF", `${n(g2s(IN.gas.chat))} / ${n(g2s(IN.gas.lauBuy))} / ${n(g2s(IN.gas.lauWithdraw))} ${T}: more than the 1 ${T} a unit, so LAU stock is a record of play, not income`);
+line();
+
+// ---------- A bundle: one token for a basket of the five ----------
+const bVal = Object.entries(IN.bundle).map(([t, a]) => [t, a * IN.pls[t] / sp]), bTot = bVal.reduce((x, [, v]) => x + v, 0);
+line(`## A bundle (PowerBundle): ${Object.entries(IN.bundle).map(([t, a]) => `${a} ${t}`).join(" + ")}`); line();
+line("| | Amount |"); line("|---|---:|");
+row("Value of one bundle at these prices", `${n(bTot, 1)} ${T} (${bVal.map(([t, v]) => `${t} ${n(v, 1)}`).join(", ")})`);
+row("Gas: make 10 / unmake 1", `${n(g2s(IN.gas.bundleMake10))} / ${n(g2s(IN.gas.bundleUnmake))} ${T}`);
+row("Backing", "always 100%: a bundle is made only by handing in its basket, and unmade only by handing the bundle back; no owner, no fee");
+row(`Power-up for holding 1 at a duel (PowerLog, ${pct(IN.bundleBoost, 0)} a bundle)`, `+${pct(IN.bundleBoost, 0)} on Charge, nothing spent`);
+line();
+
+// ---------- A loan: borrow a bundle before a duel ----------
+const L = IN.loan, lColl = L.amount * L.collateralPer, lFee = L.amount * L.feePerDay * L.days, lGas = g2s(IN.gas.borrow + IN.gas.repay);
+const lBoost = L.amount * IN.bundleBoost, lCost = lFee + lGas + g2s(IN.gas.seal + IN.gas.open);
+line(`## A loan (LoanDesk): ${L.amount} bundle for ${L.days} day, ${n(L.collateralPer, 0)} ${T} collateral and ${n(L.feePerDay, 0)} ${T} a day per bundle`); line();
+line("| | Amount |"); line("|---|---:|");
+row("Borrower puts up / pays the lender", `${n(lColl, 0)} ${T} collateral (back on repay) / ${n(lFee, 1)} ${T} fee (paid at once)`);
+row("Borrower's whole cost: fee + borrow and repay gas + seal and open gas", `${n(lCost, 1)} ${T}, for +${pct(lBoost, 0)} on one duel`);
+row(`Worth it when +${pct(lBoost, 0)} on Charge moves the win rate by at least`, `${pct(lCost / (0.9 * 2 * S))} (cost ÷ the ${n(0.9 * 2 * S, 0)} ${T} a win pays)`);
+row(`Lender: ${L.loansPerDay} such loans a day`, `${n(L.loansPerDay * lFee, 0)} ${T} a day in fees, offer gas ${n(g2s(IN.gas.offer))} ${T} once`);
+row("Collateral vs the bundle's value", `${n(L.collateralPer, 0)} vs ${n(bTot, 0)} ${T} a bundle: ${L.collateralPer > bTot ? `a borrower who walks away loses ${n((L.collateralPer - bTot) * L.amount, 0)} ${T} more than they keep` : "UNDER the value: walking away pays the borrower, raise the collateral"}`);
+row("When the lender's collateral stops covering", `if a bundle climbs past ${n(L.collateralPer, 0)} ${T} (+${pct(L.collateralPer / bTot - 1, 0)} from here); offers can be taken back and re-made at a new rate`);
+line();
+
+// ---------- A charter: the LP bucket pays one pool's LPs ----------
+const chCap = IN.charterPoolAff * IN.charterCap, chPay = Math.min(bud.lp, chCap), chLp = chPay * (1 - IN.protocolShare);
+line(`## A charter (Treasury): the LP bucket pays the AFF/Fomalhaute pool's liquidity providers`); line();
+line("| | Amount |"); line("|---|---:|");
+row("LP bucket a day / the pool's cap a day (2% of its ~" + n(IN.charterPoolAff, 0) + " " + T + " side)", `${n(bud.lp, 0)} / ${n(chCap, 0)} ${T}: ${bud.lp <= chCap ? "the whole bucket fits" : `the cap holds it to ${n(chCap, 0)} ${T}`}`);
+row("Paid a day", `${n(chPay, 0)} ${T}: +${pct(chPay / IN.charterPoolAff, 2)} on every share's ${T}, the partner token's price in that pool up by as much until trades bring it back`);
+row("Traders who bring the price back keep", `about ${pct(chPay / (4 * IN.charterPoolAff), 2)} of the payment (x ÷ 4r of it): the rest stays with the LPs`);
+row(`To the pool's LPs, after PulseX's protocol share (7/29 of the growth, ${pct(IN.protocolShare, 1)})`, `${n(chLp, 0)} ${T} a day, by share; the host is paid too if they hold shares`);
+row("Gas: charter (once per term) / one payment", `${n(g2s(IN.gas.charter))} / ${n(g2s(IN.gas.subsidize))} ${T}`);
+row("On a deep pool (AFF/WPLS, ~4.75M AFF a side) the same payment is", `+${pct(chPay / 4.75e6, 4)}: charters only matter on small pools`);
 line();
 
 // ---------- The week: in vs out ----------
