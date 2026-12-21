@@ -134,3 +134,30 @@ Game designs in her pages worth borrowing. All run off chain in her code, so the
 - **A shop with stock** (`protecto.html:407-435`): prices in OTRT and a stock count per item.
 
 The NoNukes onboarding page (`nonukes_dashboard/app.js:506-509`) and several pages point at addresses with no code on mainnet: SEI `0xfDFB…c46A`, CHOA `0xe4BD…8F61`, and CABS `0x74ef…4865`. They are from her local and test chains.
+
+## 8. The docs and lore (96 findings, 53 backed by code)
+
+Most of it is about her C simulations (Saat, the Hogan bank, tax-rule checkers) or ideas with no code. These matter to us:
+
+- **Her duel design is ours.** In `lore/cabs_tcg_interactions.md:30-37`, both players stake into the CABS escrow, the Z-Machine judges, the winner takes the stakes, and a **10% fee goes to the treasury**. That is the 100 + 100 → 180 / 20 flow we built, in her own words.
+- **She meant LAU and YUE to trade separately** (`lore/lore_speculation.md:32-34`): keep the LAU and lease or hand over the YUE. `CHAN.TransferYue` (section 4) is the live way to do it.
+- The CABS fee goes to whoever sends the settle transaction (`CABSMarketMachine.sol:140`), confirmed again in her own `lore/cabs_security_recommendations.md:9-29`. Our setup already has the relay settle.
+- `RandomGenerator.sol:35-41` sends `tx.gasprice × 50,000` wei to her wallet from the contract's own balance on each call. The caller pays nothing extra, but the contract drains itself.
+- Her tax docs give three different COMTAX rules (`msd_tax_and_security_analysis.md`, `coprocessor_designs_analysis.md`, `yul_accounting_and_matrix_coprocessors.md`), and none matches `cpu6502.yul`. Several fees in the docs have no code at all.
+- The ㈞ treasury share is 87.83% in its own note but 0% in `lore/tokens/README.md:14`.
+- The 410 token files in `domain/data/` hold art and names only, with no economic fields.
+
+## 9. Checking an outside report on World (pasted in on 2026-12-21)
+
+| Claim | What the chain and her code show |
+|---|---|
+| Fork1 21,582 bytes and 79 functions; Fork2 18,202 and 59 | **Wrong unit.** Those are hex characters. Fork1 "Entropy World" `0xa2F3…aA9e` is **10,790 bytes** and Fork2 "Dysnomia World" `0xC6DC…9704` is **9,100**. Their dispatchers list 34 and 32 functions |
+| Fork2 dropped `Creator()` (`18bee97e`) and four others | **No.** Neither has `Creator()`. Fork1 has two that Fork2 lacks: `Gwat()` and one unnamed (`1e6a79f6`). Both keep the same game: `Code`, `Bun`, `Buzz`, `Tail`, `Distribute`, `Whitelist`, `Purchase`, `Redeem` |
+| Both forks moved `new VITUS` into an `Init()` | **No.** Neither has `Init` or `Genesis`. Each VITUS (`0x3551…296d`, `0x5f9a…1241`) was created by its World. |
+| Who deployed them | Not in the report. Fork1 is from Clad's wallet `0x1fbe…7E89`; Fork2 is from `0xEbE9…0980` |
+| `Distribute` pays `credit % share`, lowers the land credit, and is paid from the caller's own tokens | **Right** (`world.sol:65-87`) |
+| `Code` mints VITUS to the YUE | **Right**: to the YUE contract (`world.sol:108`), not to a wallet |
+| The cover charge guards `Join` and `Chat` but not `Su` | **Right, and new to us.** `CHEON.Su(room)` (`domain/tang/02_cheon.sol:26-40`) checks nothing about the room. Anyone can pump any room's Hypobar without paying its door. A door charge protects the chat, not the pump |
+| `CHAN.TransferYue` is one of the ways value leaves | **Right**, matching section 4 |
+| "Front-run or sybil the farming" | Out: it takes from the other players, against our rules |
+| Liquidity, active wallet counts, how fast backing drains, the `0x98dB…` and `0xB900…` contracts | Not checked here: partial addresses, or figures from earlier scans |
