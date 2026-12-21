@@ -1,0 +1,59 @@
+local copy of PulseChain mainnet, block 28361921
+
+[ok]   the live CHAN has TransferYue in its code (selector 0x2621e0f8)
+
+== 1. Ann and Ben enter the game and get a YUE ==
+[ok]   Ann: LAU factory New  gas 10924394
+[ok]   Ann: sets a username  gas 160435
+[ok]   Ann: SEI.Start (creates the YUE)  gas 2856328
+       Ann: wallet 0x70997970C51812dc3A010C7d01b50e0d17dc79C8 | LAU 0xD9F3B993B761bF5B3e6E447a2356A2f08a4b3B78 | YUE 0xaDe9E84705829BA2Aaf5eF67C519Be76f532780F
+[ok]   Ben: LAU factory New  gas 10924603
+[ok]   Ben: sets a username  gas 160435
+[ok]   Ben: SEI.Start (creates the YUE)  gas 2856328
+       Ben: wallet 0x3C44CdDdB6a900fa2b585dd299e03d12FA4293BC | LAU 0x16CED579604c2F4B165Bbc5Ea2Ef95B6ede7B15b | YUE 0x85c2B958F6b9212ef015a02e64Ce4c7B815896F5
+[ok]   Ann's YUE names Ann as its owner (Origin)
+
+== 2. Ann's YUE holds something ==
+[ok]   Ann: wraps 1,000 test PLS into WPLS  gas 44866
+[ok]   Ann: puts the 1,000 WPLS in her YUE  gas 46545
+[ok]   the YUE holds 1,000 WPLS  1000.0
+
+== 3. who may not move it ==
+[refused, as it should be] Eve (a stranger) moves Ann's YUE to herself: NotOrigin(0x70997970C51812dc3A010C7d01b50e0d17dc79C8, 0x9965507D1a55bcC2695C58ba16FB37d819B0A4dc)
+[refused, as it should be] Ben moves Ann's YUE to himself: AlreadyAdded(0x3C44CdDdB6a900fa2b585dd299e03d12FA4293BC, 0xaDe9E84705829BA2Aaf5eF67C519Be76f532780F, 0x3C44CdDdB6a900fa2b585dd299e03d12FA4293BC)
+[refused, as it should be] Ann hands it to Ben, who already has a YUE: AlreadyAdded(0x3C44CdDdB6a900fa2b585dd299e03d12FA4293BC, 0xaDe9E84705829BA2Aaf5eF67C519Be76f532780F, 0x3C44CdDdB6a900fa2b585dd299e03d12FA4293BC)
+
+== 4. Ann hands her YUE to Cid ==
+[ok]   before: CHAN maps Cid to no YUE
+[ok]   Ann: CHAN.TransferYue(her YUE, Cid)  gas 62067
+[ok]   CHAN now maps Cid to that YUE
+[ok]   CHAN now maps Ann to no YUE
+[ok]   the YUE names Cid as its owner
+[ok]   the 1,000 WPLS are still inside it
+[ok]   SEI.Chi() called by Cid finds that YUE
+[ok]   SEI.Chi() called by Ann now says she has not started: NotStarted(0x70997970C51812dc3A010C7d01b50e0d17dc79C8)
+
+== 5. after the hand-over ==
+[refused, as it should be] Ann tries to take it back: NotOrigin(0x90F79bf6EB2c4f870365E785982E1f101E93b906, 0x70997970C51812dc3A010C7d01b50e0d17dc79C8)
+[ok]   Cid: passes it on to Dan  gas 62067
+[ok]   the YUE names Dan as its owner
+[ok]   the 1,000 WPLS are still inside it
+
+== 6. what Ann can do now ==
+[ok]   Ann: SEI.Start again with her LAU  gas 2699964
+[ok]   Ann gets a new, empty YUE  0x80E797200E0E4Be4b9e86d78FB087AdB8411201c
+
+13 checks passed, 0 failed, 4 refusals as expected
+
+gas:
+   10924394  Ann: LAU factory New
+     160435  Ann: sets a username
+    2856328  Ann: SEI.Start (creates the YUE)
+   10924603  Ben: LAU factory New
+     160435  Ben: sets a username
+    2856328  Ben: SEI.Start (creates the YUE)
+      44866  Ann: wraps 1,000 test PLS into WPLS
+      46545  Ann: puts the 1,000 WPLS in her YUE
+      62067  Ann: CHAN.TransferYue(her YUE, Cid)
+      62067  Cid: passes it on to Dan
+    2699964  Ann: SEI.Start again with her LAU
